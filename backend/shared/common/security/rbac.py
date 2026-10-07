@@ -1,0 +1,78 @@
+"""Single source of truth for roles, account statuses and permissions."""
+
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    STUDENT = "STUDENT"
+    PROFESSOR = "PROFESSOR"
+    ADMIN = "ADMIN"
+
+
+class UserStatus(StrEnum):
+    ONBOARDING = "ONBOARDING"  # signed in with Google, has not chosen a role yet
+    ACTIVE = "ACTIVE"
+    PENDING_APPROVAL = "PENDING_APPROVAL"  # professor awaiting admin approval
+    REJECTED = "REJECTED"
+    SUSPENDED = "SUSPENDED"
+
+
+class Permission(StrEnum):
+    # attendance
+    ATTENDANCE_MARK = "attendance:mark"
+    ATTENDANCE_READ_OWN = "attendance:read_own"
+    ATTENDANCE_READ_SESSION = "attendance:read_session"
+    ATTENDANCE_READ_ALL = "attendance:read_all"
+    # sessions / courses
+    SESSION_CREATE = "session:create"
+    SESSION_MANAGE_OWN = "session:manage_own"
+    SESSION_READ_LIVE = "session:read_live"
+    SESSION_READ_ALL = "session:read_all"
+    COURSE_READ = "course:read"
+    COURSE_MANAGE = "course:manage"
+    # users
+    USER_READ = "user:read"
+    USER_APPROVE = "user:approve"
+    USER_MANAGE = "user:manage"
+    # devices
+    DEVICE_REGISTER_OWN = "device:register_own"
+    DEVICE_REQUEST_CHANGE = "device:request_change"
+    DEVICE_REVIEW = "device:review"
+    DEVICE_REVOKE = "device:revoke"
+    # audit
+    AUDIT_READ = "audit:read"
+
+
+_STUDENT = frozenset(
+    {
+        Permission.ATTENDANCE_MARK,
+        Permission.ATTENDANCE_READ_OWN,
+        Permission.SESSION_READ_LIVE,
+        Permission.COURSE_READ,
+        Permission.DEVICE_REGISTER_OWN,
+        Permission.DEVICE_REQUEST_CHANGE,
+    }
+)
+
+_PROFESSOR = frozenset(
+    {
+        Permission.SESSION_CREATE,
+        Permission.SESSION_MANAGE_OWN,
+        Permission.SESSION_READ_LIVE,
+        Permission.COURSE_READ,
+        Permission.ATTENDANCE_READ_SESSION,
+        Permission.USER_READ,
+        Permission.DEVICE_REVIEW,
+        Permission.DEVICE_REVOKE,
+    }
+)
+
+ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
+    Role.STUDENT: _STUDENT,
+    Role.PROFESSOR: _PROFESSOR,
+    Role.ADMIN: frozenset(Permission),
+}
+
+
+def permissions_for(role: Role | None) -> frozenset[Permission]:
+    return ROLE_PERMISSIONS.get(role, frozenset()) if role else frozenset()

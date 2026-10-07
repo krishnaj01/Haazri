@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+backend/infra/certs/*
+!backend/infra/certs/.gitkeep
+*.pem
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Reference material (not part of the project)
+attandence_backend.zip
