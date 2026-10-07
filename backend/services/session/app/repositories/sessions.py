@@ -3,9 +3,9 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, func, select
 
-from app.models import LectureSession, SessionStatus
+from app.models import Course, LectureSession, SessionStatus
 from common.repository import BaseRepository
 
 
@@ -69,3 +69,20 @@ class SessionRepository(BaseRepository[LectureSession]):
         if not ids:
             return []
         return list(await self.db.scalars(select(LectureSession).where(LectureSession.id.in_(ids))))
+
+    async def course_stats(self, course_ids: list[uuid.UUID]) -> list[tuple[Course, int]]:
+        if not course_ids:
+            return []
+        held = (
+            select(LectureSession.course_id, func.count().label("held"))
+            .where(LectureSession.status == SessionStatus.CLOSED)
+            .group_by(LectureSession.course_id)
+            .subquery()
+        )
+        rows = await self.db.execute(
+            select(Course, func.coalesce(held.c.held, 0))
+            .outerjoin(held, held.c.course_id == Course.id)
+            .where(Course.id.in_(course_ids))
+            .order_by(Course.code)
+        )
+        return [(course, int(n)) for course, n in rows.all()]

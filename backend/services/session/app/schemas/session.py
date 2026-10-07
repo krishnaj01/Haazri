@@ -64,3 +64,15 @@ class QRValidateResponse(APIModel):
 
 class SessionLookupRequest(APIModel):
     ids: list[uuid.UUID] = Field(max_length=500)
+
+
+class CourseStatsRequest(APIModel):
+    course_ids: list[uuid.UUID] = Field(max_length=500)
+
+
+class CourseStats(APIModel):
+    course_id: uuid.UUID
+    code: str
+    name: str
+    semester: str
+    lectures_held: int  # CLOSED lectures — the denominator for attendance percentages

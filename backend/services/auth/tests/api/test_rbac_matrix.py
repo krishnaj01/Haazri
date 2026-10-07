@@ -9,9 +9,9 @@ from common.security.rbac import Role, UserStatus
 U = str(uuid.uuid4())
 # (method, path, roles allowed)
 ROUTES = [
-    ("POST", "/api/v1/webauthn/register/options", {Role.STUDENT, Role.ADMIN}),
-    ("GET", "/api/v1/devices/me", {Role.STUDENT, Role.ADMIN}),
-    ("POST", "/api/v1/devices/change-request", {Role.STUDENT, Role.ADMIN}),
+    ("POST", "/api/v1/webauthn/register/options", {Role.STUDENT}),
+    ("GET", "/api/v1/devices/me", {Role.STUDENT}),
+    ("POST", "/api/v1/devices/change-request", {Role.STUDENT}),
     ("GET", "/api/v1/devices/change-requests", {Role.PROFESSOR, Role.ADMIN}),
     ("POST", f"/api/v1/devices/change-requests/{U}/approve", {Role.PROFESSOR, Role.ADMIN}),
     ("POST", f"/api/v1/devices/change-requests/{U}/reject", {Role.PROFESSOR, Role.ADMIN}),

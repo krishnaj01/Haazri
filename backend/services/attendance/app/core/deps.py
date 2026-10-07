@@ -1,0 +1,49 @@
+from typing import Annotated
+
+from fastapi import Depends, Request
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.services.clients import AuthGateway, SessionGateway
+from app.services.report_service import ReportService
+from app.services.scan_service import ScanService
+from common.db import get_db
+from common.redis import get_redis
+
+DbSession = Annotated[AsyncSession, Depends(get_db)]
+RedisClient = Annotated[Redis, Depends(get_redis)]
+
+
+def get_settings_dep(request: Request) -> Settings:
+    return request.app.state.settings  # type: ignore[no-any-return]
+
+
+def get_auth(request: Request) -> AuthGateway:
+    return request.app.state.auth_client  # type: ignore[no-any-return]
+
+
+def get_sessions(request: Request) -> SessionGateway:
+    return request.app.state.session_client  # type: ignore[no-any-return]
+
+
+def scan_service(
+    db: DbSession,
+    redis: RedisClient,
+    settings: Settings = Depends(get_settings_dep),
+    auth: AuthGateway = Depends(get_auth),
+    sessions: SessionGateway = Depends(get_sessions),
+) -> ScanService:
+    return ScanService(db, redis, settings, auth, sessions)
+
+
+def report_service(
+    db: DbSession,
+    auth: AuthGateway = Depends(get_auth),
+    sessions: SessionGateway = Depends(get_sessions),
+) -> ReportService:
+    return ReportService(db, auth, sessions)
+
+
+Scans = Annotated[ScanService, Depends(scan_service)]
+Reports = Annotated[ReportService, Depends(report_service)]

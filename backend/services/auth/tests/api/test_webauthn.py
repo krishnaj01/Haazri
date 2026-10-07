@@ -114,7 +114,7 @@ async def test_only_students_register(client, factory) -> None:
     for role in (Role.PROFESSOR, Role.ADMIN):
         _, headers = await factory.user_with_headers(role)
         resp = await client.post(OPTIONS, headers=headers)
-        # Professors lack the permission; admins have it but are not students.
+        # Only students hold device:register_own.
         assert resp.status_code == 403
 
 

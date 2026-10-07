@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends
 from app.core.deps import DbSession, Sessions
 from app.repositories.sessions import SessionRepository
 from app.schemas.session import (
+    CourseStats,
+    CourseStatsRequest,
     QRValidateRequest,
     QRValidateResponse,
     SessionLookupRequest,
@@ -29,3 +31,12 @@ async def get_session(session_id: uuid.UUID, db: DbSession) -> SessionOut:
 @router.post("/sessions/lookup", response_model=list[SessionOut])
 async def lookup_sessions(body: SessionLookupRequest, db: DbSession) -> list[SessionOut]:
     return [session_out(s) for s in await SessionRepository(db).many(body.ids)]
+
+
+@router.post("/courses/stats", response_model=list[CourseStats])
+async def course_stats(body: CourseStatsRequest, db: DbSession) -> list[CourseStats]:
+    rows = await SessionRepository(db).course_stats(body.course_ids)
+    return [
+        CourseStats(course_id=c.id, code=c.code, name=c.name, semester=c.semester, lectures_held=n)
+        for c, n in rows
+    ]

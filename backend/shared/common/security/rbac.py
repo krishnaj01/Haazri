@@ -67,10 +67,21 @@ _PROFESSOR = frozenset(
     }
 )
 
+# Acting *as a student* (marking attendance, owning a device) is never delegated, so admins
+# get every permission except those.
+STUDENT_ONLY = frozenset(
+    {
+        Permission.ATTENDANCE_MARK,
+        Permission.ATTENDANCE_READ_OWN,
+        Permission.DEVICE_REGISTER_OWN,
+        Permission.DEVICE_REQUEST_CHANGE,
+    }
+)
+
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.STUDENT: _STUDENT,
     Role.PROFESSOR: _PROFESSOR,
-    Role.ADMIN: frozenset(Permission),
+    Role.ADMIN: frozenset(Permission) - STUDENT_ONLY,
 }
 
 

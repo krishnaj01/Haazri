@@ -292,3 +292,21 @@ async def test_internal_session_lookup(client, world, internal) -> None:
     assert (
         await client.post("/internal/sessions/lookup", headers=internal, json={"ids": []})
     ).json() == []
+
+
+async def test_internal_course_stats(client, world, internal) -> None:
+    done, headers = await live_session(client, world, end=True)
+    await client.post(f"/api/v1/sessions/{done['id']}/close", headers=headers)
+    await client.post("/api/v1/sessions", headers=headers, json={"course_id": done["course_id"]})
+    prof, _ = world.professor()
+    empty = await world.course(prof)
+    resp = await client.post(
+        "/internal/courses/stats",
+        headers=internal,
+        json={"course_ids": [done["course_id"], str(empty.id), str(uuid.uuid4())]},
+    )
+    stats = {s["course_id"]: s["lectures_held"] for s in resp.json()}
+    assert stats == {done["course_id"]: 1, str(empty.id): 0}
+    assert (
+        await client.post("/internal/courses/stats", headers=internal, json={"course_ids": []})
+    ).json() == []
