@@ -5,7 +5,8 @@ Required environment:
   E2E_DATABASE_URL     superuser asyncpg URL (only seeds users; Google login can't be automated)
   E2E_JWT_PRIVATE_KEY  the stack's JWT_PRIVATE_KEY (PEM, literal \\n allowed) to mint access tokens
 Optional:
-  E2E_JWT_KID (auth-key-1), E2E_ORIGIN (https://localhost:5173), E2E_RP_ID (localhost)
+  E2E_JWT_KID (auth-key-1), E2E_ORIGIN (https://localhost:5173), E2E_RP_ID (localhost),
+  E2E_INSECURE_TLS=1 to accept a self-signed certificate (local nginx)
 """
 
 import os
@@ -28,6 +29,7 @@ pytestmark = pytest.mark.skipif(not BASE_URL, reason="E2E_BASE_URL not set (no r
 
 ORIGIN = os.getenv("E2E_ORIGIN", "https://localhost:5173")
 RP_ID = os.getenv("E2E_RP_ID", "localhost")
+INSECURE_TLS = os.getenv("E2E_INSECURE_TLS") == "1"
 
 
 @dataclass
@@ -88,7 +90,7 @@ async def seed(issuer):  # type: ignore[no-untyped-def]
 
 @pytest.fixture(scope="session")
 async def http() -> AsyncIterator[httpx.AsyncClient]:
-    async with httpx.AsyncClient(base_url=BASE_URL or "", timeout=20) as client:
+    async with httpx.AsyncClient(base_url=BASE_URL or "", timeout=20, verify=not INSECURE_TLS) as client:
         yield client
 
 

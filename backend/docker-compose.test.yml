@@ -1,0 +1,9 @@
+# E2E overrides: docker compose -f docker-compose.yml -f docker-compose.test.yml up -d
+# Exposes Postgres on localhost (to seed users) and makes the sweeper fast.
+services:
+  postgres:
+    ports: ["127.0.0.1:55433:5432"]
+  session:
+    environment:
+      EXPIRY_GRACE_SECONDS: "2"
+      SWEEPER_INTERVAL_SECONDS: "1"

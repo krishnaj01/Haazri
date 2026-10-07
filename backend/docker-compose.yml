@@ -2,10 +2,11 @@
 #             Prod: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 name: attendance
 
+x-build: &build
+  context: .
+  dockerfile: Dockerfile
+
 x-backend: &backend
-  build: &build
-    context: .
-    dockerfile: Dockerfile
   restart: unless-stopped
   env_file: .env
   networks: [internal]
@@ -59,8 +60,8 @@ services:
   # ---- one-shot migrations (auth first: it owns the shared audit schema) ----
   migrate-auth:
     <<: *backend
-    build: { <<: *build, args: { PACKAGE: auth-service, SERVICE_DIR: services/auth } }
-    image: attendance/auth:latest
+    image: attendance/auth:latest  # built by the `auth` service below
+    pull_policy: never
     restart: "no"
     command: ["alembic", "upgrade", "head"]
     environment:
@@ -69,8 +70,8 @@ services:
 
   migrate-session:
     <<: *backend
-    image: attendance/session:latest
-    build: { <<: *build, args: { PACKAGE: session-service, SERVICE_DIR: services/session } }
+    image: attendance/session:latest  # built by the `session` service below
+    pull_policy: never
     restart: "no"
     command: ["alembic", "upgrade", "head"]
     environment:
@@ -80,8 +81,8 @@ services:
 
   migrate-attendance:
     <<: *backend
-    image: attendance/attendance:latest
-    build: { <<: *build, args: { PACKAGE: attendance-service, SERVICE_DIR: services/attendance } }
+    image: attendance/attendance:latest  # built by the `attendance` service below
+    pull_policy: never
     restart: "no"
     command: ["alembic", "upgrade", "head"]
     environment:
@@ -93,6 +94,7 @@ services:
   auth:
     <<: *backend
     image: attendance/auth:latest
+    build: { <<: *build, args: { PACKAGE: auth-service, SERVICE_DIR: services/auth } }
     environment:
       <<: *common-env
       DATABASE_URL: postgresql+asyncpg://auth_svc:${AUTH_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -104,6 +106,7 @@ services:
   session:
     <<: *backend
     image: attendance/session:latest
+    build: { <<: *build, args: { PACKAGE: session-service, SERVICE_DIR: services/session } }
     environment:
       <<: *common-env
       DATABASE_URL: postgresql+asyncpg://session_svc:${SESSION_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -112,6 +115,7 @@ services:
   attendance:
     <<: *backend
     image: attendance/attendance:latest
+    build: { <<: *build, args: { PACKAGE: attendance-service, SERVICE_DIR: services/attendance } }
     environment:
       <<: *common-env
       DATABASE_URL: postgresql+asyncpg://attendance_svc:${ATTENDANCE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}

@@ -2,13 +2,14 @@
 
 import asyncio
 import json
+import ssl
 import time
 
 import pytest
 import websockets
 
 from common.security.rbac import Role
-from tests.e2e.conftest import BASE_URL, register_device
+from tests.e2e.conftest import BASE_URL, INSECURE_TLS, register_device
 
 pytestmark = pytest.mark.skipif(not BASE_URL, reason="E2E_BASE_URL not set (no running stack)")
 
@@ -85,7 +86,12 @@ async def test_full_lecture(http, seed) -> None:
     ]
     ws_url = BASE_URL.replace("http", "ws", 1) + f"/api/v1/ws/sessions/{sid}?ticket={ticket}"
 
-    async with websockets.connect(ws_url) as ws:
+    ssl_ctx = None
+    if ws_url.startswith("wss://") and INSECURE_TLS:
+        ssl_ctx = ssl.create_default_context()
+        ssl_ctx.check_hostname = False
+        ssl_ctx.verify_mode = ssl.CERT_NONE
+    async with websockets.connect(ws_url, ssl=ssl_ctx) as ws:
         first = json.loads(await asyncio.wait_for(ws.recv(), 5))
         assert first["type"] == "status" and first["session"]["status"] == "ACTIVE"
 

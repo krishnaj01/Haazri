@@ -48,7 +48,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - [x] Phase 5 Attendance — scan options/verify, scan-time validation, reports, expiry
 - [x] Phase 6 Frontend foundation — tokens, UI kit, layouts, store, RTK Query + single-flight refresh, guards
 - [x] Phase 7 Frontend features — auth/onboarding, student scan/device/history, professor live QR/lectures, admin approvals/users/courses/audit, shared device requests
-- [ ] Phase 8 Hardening — e2e suite written & passing against a local process stack; still to do: run it against docker compose, backups, monitoring
+- [ ] Phase 8 Hardening — e2e passing against docker compose (`-f docker-compose.test.yml`, `E2E_INSECURE_TLS=1` for self-signed certs); still to do: backups, monitoring
 
 ## Decisions log
 - 2026-10-08 Tailwind **v4** (CSS-first `@theme` tokens) instead of v3. Approved.

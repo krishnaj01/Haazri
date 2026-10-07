@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1.7
 # One image recipe for every backend app (gateway + services), selected by build args:
 #   --build-arg PACKAGE=auth-service --build-arg SERVICE_DIR=services/auth
 ARG PYTHON_VERSION=3.12
