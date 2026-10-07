@@ -42,7 +42,9 @@ def get_oidc(request: Request) -> OIDCProvider:
     return oidc
 
 
-def token_service(db: DbSession, settings: SettingsDep, issuer: JWTIssuer = Depends(get_issuer)) -> TokenService:
+def token_service(
+    db: DbSession, settings: SettingsDep, issuer: JWTIssuer = Depends(get_issuer)
+) -> TokenService:
     return TokenService(db, issuer, settings)
 
 

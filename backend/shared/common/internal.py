@@ -10,7 +10,7 @@ from common.context import request_id_ctx
 from common.errors import AppError, BadGateway, Forbidden, ServiceUnavailable
 from common.logging import REQUEST_ID_HEADER, get_logger
 
-INTERNAL_TOKEN_HEADER = "X-Internal-Token"
+INTERNAL_TOKEN_HEADER = "X-Internal-Token"  # noqa: S105
 log = get_logger(__name__)
 
 
@@ -20,7 +20,9 @@ async def require_internal(
     """Allow only callers holding INTERNAL_TOKEN. Fails closed when unconfigured."""
     expected = request.app.state.settings.internal_token.get_secret_value()
     if not expected:
-        raise ServiceUnavailable("Internal auth is not configured", code="internal_auth_unconfigured")
+        raise ServiceUnavailable(
+            "Internal auth is not configured", code="internal_auth_unconfigured"
+        )
     if not x_internal_token or not hmac.compare_digest(x_internal_token, expected):
         raise Forbidden("Internal endpoint", code="internal_only")
 

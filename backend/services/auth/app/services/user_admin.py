@@ -43,7 +43,8 @@ class UserAdminService:
             guard(user)
         if user.status not in allowed_from:
             raise Conflict(
-                f"Cannot move a {user.status.value} account to {to.value}", code="invalid_status_transition"
+                f"Cannot move a {user.status.value} account to {to.value}",
+                code="invalid_status_transition",
             )
         user.status = to
         user.status_reason = reason
@@ -76,35 +77,56 @@ class UserAdminService:
 
     async def approve(self, actor: CurrentUser, user_id: uuid.UUID) -> User:
         return await self._transition(
-            actor, user_id, allowed_from={UserStatus.PENDING_APPROVAL}, to=UserStatus.ACTIVE,
-            event=AuditEventType.PROFESSOR_APPROVED, reason=None, guard=self._must_be_professor,
+            actor,
+            user_id,
+            allowed_from={UserStatus.PENDING_APPROVAL},
+            to=UserStatus.ACTIVE,
+            event=AuditEventType.PROFESSOR_APPROVED,
+            reason=None,
+            guard=self._must_be_professor,
         )
 
     async def reject(self, actor: CurrentUser, user_id: uuid.UUID, reason: str | None) -> User:
         return await self._transition(
-            actor, user_id, allowed_from={UserStatus.PENDING_APPROVAL}, to=UserStatus.REJECTED,
-            event=AuditEventType.PROFESSOR_REJECTED, reason=reason, guard=self._must_be_professor,
+            actor,
+            user_id,
+            allowed_from={UserStatus.PENDING_APPROVAL},
+            to=UserStatus.REJECTED,
+            event=AuditEventType.PROFESSOR_REJECTED,
+            reason=reason,
+            guard=self._must_be_professor,
             revoke_sessions=True,
         )
 
     async def suspend(self, actor: CurrentUser, user_id: uuid.UUID, reason: str | None) -> User:
         return await self._transition(
-            actor, user_id, allowed_from={UserStatus.ACTIVE, UserStatus.PENDING_APPROVAL},
-            to=UserStatus.SUSPENDED, event=AuditEventType.USER_SUSPENDED, reason=reason,
-            guard=self._not_admin, revoke_sessions=True,
+            actor,
+            user_id,
+            allowed_from={UserStatus.ACTIVE, UserStatus.PENDING_APPROVAL},
+            to=UserStatus.SUSPENDED,
+            event=AuditEventType.USER_SUSPENDED,
+            reason=reason,
+            guard=self._not_admin,
+            revoke_sessions=True,
         )
 
     async def reactivate(self, actor: CurrentUser, user_id: uuid.UUID) -> User:
         return await self._transition(
-            actor, user_id, allowed_from={UserStatus.SUSPENDED, UserStatus.REJECTED},
-            to=UserStatus.ACTIVE, event=AuditEventType.USER_REACTIVATED, reason=None,
+            actor,
+            user_id,
+            allowed_from={UserStatus.SUSPENDED, UserStatus.REJECTED},
+            to=UserStatus.ACTIVE,
+            event=AuditEventType.USER_REACTIVATED,
+            reason=None,
             guard=self._not_admin,
         )
 
     async def stats(self) -> AdminStats:
         return AdminStats(
             users_by_role=await self.users.count_by_role(),
-            pending_professors=await self.users.count_status(UserStatus.PENDING_APPROVAL, Role.PROFESSOR),
+            pending_professors=await self.users.count_status(
+                UserStatus.PENDING_APPROVAL, Role.PROFESSOR
+            ),
             pending_device_requests=await DeviceRequestRepository(self.db).count_pending(),
             suspended_users=await self.users.count_status(UserStatus.SUSPENDED),
         )

@@ -32,7 +32,9 @@ async def my_devices(user: Owner, svc: Devices) -> MyDevices:
 
 
 @router.post("/change-request", response_model=DeviceRequestOut, status_code=201)
-async def create_change_request(body: ChangeRequestCreate, user: Student, svc: Devices) -> DeviceRequestOut:
+async def create_change_request(
+    body: ChangeRequestCreate, user: Student, svc: Devices
+) -> DeviceRequestOut:
     return DeviceRequestOut.model_validate(await svc.create_request(user, body.reason))
 
 
@@ -67,12 +69,16 @@ async def student_device_history(student_id: uuid.UUID, _: Reviewer, svc: Device
 
 
 @router.post("/{credential_id}/revoke", response_model=Message)
-async def revoke_device(credential_id: uuid.UUID, body: RevokeRequest, user: Revoker, svc: Devices) -> Message:
+async def revoke_device(
+    credential_id: uuid.UUID, body: RevokeRequest, user: Revoker, svc: Devices
+) -> Message:
     await svc.revoke(user, credential_id, body.reason)
     return Message(message="Device revoked")
 
 
 @router.post("/register-window", response_model=RegistrationWindowOut, status_code=201)
-async def open_registration_window(body: OpenWindowRequest, user: Revoker, svc: Devices) -> RegistrationWindowOut:
+async def open_registration_window(
+    body: OpenWindowRequest, user: Revoker, svc: Devices
+) -> RegistrationWindowOut:
     window = await svc.open_window(user, body.student_id, body.hours, body.reason)
     return RegistrationWindowOut.model_validate(window)

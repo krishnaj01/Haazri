@@ -93,12 +93,12 @@ def create_service_app(
                 async with app.state.db.engine.connect() as conn:
                     await conn.execute(text("SELECT 1"))
                 checks["db"] = "ok"
-            except Exception:  # noqa: BLE001 - health must never raise
+            except Exception:
                 checks["db"] = "down"
         try:
             await app.state.redis.ping()
             checks["redis"] = "ok"
-        except Exception:  # noqa: BLE001
+        except Exception:
             checks["redis"] = "down"
         status = "ok" if all(v == "ok" for v in checks.values()) else "degraded"
         return {"status": status, "service": settings.service_name, "checks": checks}

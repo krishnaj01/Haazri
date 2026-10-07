@@ -65,9 +65,13 @@ class AuthFlowService:
     async def begin_login(self, next_path: str | None) -> str:
         state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         verifier, challenge = pkce_pair()
-        payload = json.dumps({"nonce": nonce, "verifier": verifier, "next": safe_next_path(next_path)})
+        payload = json.dumps(
+            {"nonce": nonce, "verifier": verifier, "next": safe_next_path(next_path)}
+        )
         async with redis_guard():
-            await self.redis.set(STATE_PREFIX + state, payload, ex=self.settings.oauth_state_ttl_seconds)
+            await self.redis.set(
+                STATE_PREFIX + state, payload, ex=self.settings.oauth_state_ttl_seconds
+            )
         return self.oidc.authorization_url(state=state, nonce=nonce, code_challenge=challenge)
 
     def _frontend(self, path: str, **params: str) -> str:
@@ -94,7 +98,9 @@ class AuthFlowService:
         saved = json.loads(raw_state)
 
         try:
-            ident = await self.oidc.exchange(code=code, code_verifier=saved["verifier"], nonce=saved["nonce"])
+            ident = await self.oidc.exchange(
+                code=code, code_verifier=saved["verifier"], nonce=saved["nonce"]
+            )
         except AppError as exc:
             return LoginResult(self._frontend("/login", error=exc.code))
 
@@ -125,7 +131,9 @@ class AuthFlowService:
     async def _upsert_user(self, ident: OIDCIdentity) -> User:
         user = await self.users.by_google_sub(ident.sub) or await self.users.by_email(ident.email)
         if user is None:
-            user = self.users.add(User(email=ident.email, name=ident.name, status=UserStatus.ONBOARDING))
+            user = self.users.add(
+                User(email=ident.email, name=ident.name, status=UserStatus.ONBOARDING)
+            )
         user.google_sub = ident.sub
         user.name = ident.name or user.name
         user.avatar_url = ident.picture

@@ -15,6 +15,6 @@ class RegisterRequest(APIModel):
 
 class TokenResponse(APIModel):
     access_token: str
-    token_type: Literal["bearer"] = "bearer"
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105
     expires_in: int = Field(description="Access token lifetime in seconds")
     user: MeResponse

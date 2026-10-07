@@ -102,7 +102,9 @@ class WebAuthnService:
         async with redis_guard():
             challenge = await self.redis.getdel(REG_CHALLENGE_PREFIX + str(student.id))
         if not challenge:
-            raise BadRequest("Registration challenge expired, start again", code="challenge_expired")
+            raise BadRequest(
+                "Registration challenge expired, start again", code="challenge_expired"
+            )
         try:
             verified = verify_registration_response(
                 credential=credential,
@@ -112,19 +114,24 @@ class WebAuthnService:
                 require_user_verification=True,
             )
         except (WebAuthnException, ValueError, KeyError, TypeError) as exc:
-            raise BadRequest(f"Registration verification failed: {exc}", code="webauthn_invalid") from exc
+            raise BadRequest(
+                f"Registration verification failed: {exc}", code="webauthn_invalid"
+            ) from exc
 
         # Serialise concurrent attempts per student, then re-check eligibility under lock.
-        await self.users.get_or_404(student.id, for_update=True)
+        locked = await self.users.get_or_404(student.id, for_update=True)
         allowed, window = await self.registration_eligibility(student.id, for_update=True)
         if not allowed:
             raise Conflict("Device registration is not allowed", code="registration_not_allowed")
+        credential_id = bytes_to_base64url(verified.credential_id)
+        if await self.credentials.by_credential_id(credential_id):
+            raise Conflict("This credential is already registered", code="credential_exists")
 
         now = utcnow()
         row = self.credentials.add(
             WebAuthnCredential(
                 student_id=student.id,
-                credential_id=bytes_to_base64url(verified.credential_id),
+                credential_id=credential_id,
                 public_key=verified.credential_public_key,
                 aaguid=verified.aaguid,
                 sign_count=verified.sign_count,
@@ -138,8 +145,7 @@ class WebAuthnService:
         )
         if window:
             window.used_at = now
-        db_student = await self.users.get_or_404(student.id)
-        db_student.devices_used += 1
+        locked.devices_used += 1
         write_audit(
             self.db,
             AuditEventType.DEVICE_REGISTERED,
@@ -154,7 +160,9 @@ class WebAuthnService:
             await self.db.commit()
         except IntegrityError as exc:
             await self.db.rollback()
-            raise Conflict("This credential is already registered", code="credential_exists") from exc
+            raise Conflict(
+                "This credential is already registered", code="credential_exists"
+            ) from exc
         return row
 
     # ---- assertion (called internally by attendance-service) --------------------------------
@@ -167,7 +175,8 @@ class WebAuthnService:
             timeout=self.settings.webauthn_timeout_ms,
             allow_credentials=[
                 PublicKeyCredentialDescriptor(
-                    id=base64url_to_bytes(cred.credential_id), transports=_transports(cred.transports)
+                    id=base64url_to_bytes(cred.credential_id),
+                    transports=_transports(cred.transports),
                 )
             ],
             user_verification=UserVerificationRequirement.REQUIRED,
@@ -180,7 +189,9 @@ class WebAuthnService:
         cred_id = str(credential.get("rawId") or credential.get("id") or "")
         cred = await self.credentials.by_credential_id(cred_id)
         if cred is None or cred.student_id != student_id:
-            raise Forbidden("Credential is not registered to this student", code="credential_mismatch")
+            raise Forbidden(
+                "Credential is not registered to this student", code="credential_mismatch"
+            )
         if cred.status != CredentialStatus.ACTIVE:
             raise Forbidden("This device has been revoked", code="credential_revoked")
         try:
@@ -206,7 +217,9 @@ class WebAuthnService:
                 )
                 await self.db.commit()
                 raise Forbidden("Authenticator counter regressed", code="clone_suspected") from exc
-            raise Forbidden(f"Assertion verification failed: {exc}", code="webauthn_invalid") from exc
+            raise Forbidden(
+                f"Assertion verification failed: {exc}", code="webauthn_invalid"
+            ) from exc
         except (ValueError, KeyError, TypeError) as exc:
             raise BadRequest("Malformed assertion", code="webauthn_invalid") from exc
 

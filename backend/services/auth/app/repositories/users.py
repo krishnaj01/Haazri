@@ -38,7 +38,7 @@ class UserRepository(BaseRepository[User]):
 
     async def count_by_role(self) -> dict[str, int]:
         rows = await self.db.execute(select(User.role, func.count()).group_by(User.role))
-        return {(r.value if r else "UNASSIGNED"): c for r, c in rows.tuples()}
+        return {(r.value if r else "UNASSIGNED"): c for r, c in rows.all()}
 
     async def count_status(self, status: UserStatus, role: Role | None = None) -> int:
         stmt = select(func.count()).select_from(User).where(User.status == status)

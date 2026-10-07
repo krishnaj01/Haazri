@@ -4,7 +4,12 @@ import uuid
 from datetime import timedelta
 from functools import lru_cache
 
-from common.security.jwt import JWTIssuer, JWTVerifier, generate_rsa_private_key_pem, public_pem_from_private
+from common.security.jwt import (
+    JWTIssuer,
+    JWTVerifier,
+    generate_rsa_private_key_pem,
+    public_pem_from_private,
+)
 from common.security.rbac import Role, UserStatus
 
 TEST_ISSUER = "attendance-auth"
@@ -28,7 +33,9 @@ def make_issuer(ttl: timedelta = timedelta(minutes=15)) -> JWTIssuer:
 
 
 def make_verifier() -> JWTVerifier:
-    return JWTVerifier(issuer=TEST_ISSUER, audience=TEST_AUDIENCE, public_key_pem=test_public_key_pem())
+    return JWTVerifier(
+        issuer=TEST_ISSUER, audience=TEST_AUDIENCE, public_key_pem=test_public_key_pem()
+    )
 
 
 def make_token(

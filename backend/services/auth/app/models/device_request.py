@@ -26,7 +26,9 @@ class DeviceChangeRequest(UUIDPrimaryKeyMixin, Base):  # type: ignore[misc,valid
         ),
     )
 
-    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     reason: Mapped[str] = mapped_column(String(500))
     status: Mapped[DeviceRequestStatus] = mapped_column(
         str_enum(DeviceRequestStatus, "device_request_status"),

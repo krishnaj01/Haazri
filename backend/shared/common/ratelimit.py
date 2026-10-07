@@ -36,7 +36,9 @@ class RateLimiter:
         self._redis = redis
         self._script = redis.register_script(_SLIDING_WINDOW)
 
-    async def hit(self, key: str, *, limit: int, window_seconds: int, now: float) -> RateLimitResult:
+    async def hit(
+        self, key: str, *, limit: int, window_seconds: int, now: float
+    ) -> RateLimitResult:
         bucket = int(now // window_seconds)
         elapsed = now - bucket * window_seconds
         allowed, count = await self._script(

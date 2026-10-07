@@ -68,7 +68,9 @@ async def google_callback(
     return response
 
 
-@router.post("/refresh", response_model=TokenResponse, summary="Rotate refresh cookie, get access token")
+@router.post(
+    "/refresh", response_model=TokenResponse, summary="Rotate refresh cookie, get access token"
+)
 async def refresh(
     request: Request, response: Response, tokens: Tokens, flow: AuthFlow, settings: SettingsDep
 ) -> TokenResponse:
@@ -83,7 +85,9 @@ async def refresh(
 
 
 @router.post("/register", response_model=TokenResponse, summary="Choose role on first login")
-async def register(body: RegisterRequest, user: AnyUser, tokens: Tokens, flow: AuthFlow) -> TokenResponse:
+async def register(
+    body: RegisterRequest, user: AnyUser, tokens: Tokens, flow: AuthFlow
+) -> TokenResponse:
     if user.status != UserStatus.ONBOARDING:
         raise Forbidden("Onboarding already completed", code="already_registered")
     db_user = await flow.register(user.id, body.role)
@@ -96,7 +100,9 @@ async def me(user: DbUser, flow: AuthFlow) -> MeResponse:
 
 
 @router.post("/logout", response_model=Message)
-async def logout(request: Request, response: Response, tokens: Tokens, settings: SettingsDep) -> Message:
+async def logout(
+    request: Request, response: Response, tokens: Tokens, settings: SettingsDep
+) -> Message:
     await tokens.revoke(request.cookies.get(settings.refresh_cookie_name))
     _clear_refresh_cookie(response, settings)
     return Message(message="Logged out")

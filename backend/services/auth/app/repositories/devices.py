@@ -18,7 +18,9 @@ class CredentialRepository(BaseRepository[WebAuthnCredential]):
     model = WebAuthnCredential
     not_found_code = "device_not_found"
 
-    async def active_for(self, student_id: uuid.UUID, *, for_update: bool = False) -> WebAuthnCredential | None:
+    async def active_for(
+        self, student_id: uuid.UUID, *, for_update: bool = False
+    ) -> WebAuthnCredential | None:
         stmt = select(WebAuthnCredential).where(
             WebAuthnCredential.student_id == student_id,
             WebAuthnCredential.status == CredentialStatus.ACTIVE,

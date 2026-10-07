@@ -20,13 +20,17 @@ router = APIRouter(prefix="/internal", tags=["internal"], dependencies=[Depends(
 
 
 @router.post("/webauthn/assertion/options", response_model=AssertionOptionsResponse)
-async def assertion_options(body: AssertionOptionsRequest, svc: WebAuthnSvc) -> AssertionOptionsResponse:
+async def assertion_options(
+    body: AssertionOptionsRequest, svc: WebAuthnSvc
+) -> AssertionOptionsResponse:
     options, challenge = await svc.assertion_options(body.student_id)
     return AssertionOptionsResponse(options=options, challenge=challenge)
 
 
 @router.post("/webauthn/assertion/verify", response_model=AssertionVerifyResponse)
-async def assertion_verify(body: AssertionVerifyRequest, svc: WebAuthnSvc) -> AssertionVerifyResponse:
+async def assertion_verify(
+    body: AssertionVerifyRequest, svc: WebAuthnSvc
+) -> AssertionVerifyResponse:
     cred = await svc.verify_assertion(body.student_id, body.credential, body.expected_challenge)
     return AssertionVerifyResponse(credential_id=cred.id, sign_count=cred.sign_count)
 

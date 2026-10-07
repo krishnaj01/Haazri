@@ -50,7 +50,9 @@ class DeviceService:
         self.windows = RegistrationWindowRepository(db)
         self.users = UserRepository(db)
 
-    def _audit(self, actor: CurrentUser, event: AuditEventType, entity: str, entity_id: Any, **meta: Any) -> None:
+    def _audit(
+        self, actor: CurrentUser, event: AuditEventType, entity: str, entity_id: Any, **meta: Any
+    ) -> None:
         write_audit(
             self.db,
             event,
@@ -115,16 +117,22 @@ class DeviceService:
     async def create_request(self, actor: CurrentUser, reason: str) -> DeviceChangeRequest:
         await self._student(actor.id, for_update=True)
         if await self.requests.pending_for(actor.id):
-            raise Conflict("You already have a pending device change request", code="request_pending")
+            raise Conflict(
+                "You already have a pending device change request", code="request_pending"
+            )
         req = self.requests.add(DeviceChangeRequest(student_id=actor.id, reason=reason))
         await self.db.flush()
         # A request alone never revokes the current credential (PDF §7.3).
-        self._audit(actor, AuditEventType.DEVICE_CHANGE_REQUESTED, "device_request", req.id, reason=reason)
+        self._audit(
+            actor, AuditEventType.DEVICE_CHANGE_REQUESTED, "device_request", req.id, reason=reason
+        )
         try:
             await self.db.commit()
         except IntegrityError as exc:
             await self.db.rollback()
-            raise Conflict("You already have a pending device change request", code="request_pending") from exc
+            raise Conflict(
+                "You already have a pending device change request", code="request_pending"
+            ) from exc
         return req
 
     # ---- reviewer actions (professor / admin) ----------------------------------------------
@@ -136,8 +144,14 @@ class DeviceService:
         cred.revoked_at = utcnow()
         cred.revoked_by = actor.id
         cred.revocation_reason = reason
-        self._audit(actor, AuditEventType.DEVICE_REVOKED, "credential", cred.credential_id,
-                    student_id=str(student_id), reason=reason)
+        self._audit(
+            actor,
+            AuditEventType.DEVICE_REVOKED,
+            "credential",
+            cred.credential_id,
+            student_id=str(student_id),
+            reason=reason,
+        )
 
     async def _open_window(
         self, actor: CurrentUser, student_id: uuid.UUID, hours: int | None, reason: str | None
@@ -154,8 +168,14 @@ class DeviceService:
             )
         )
         await self.db.flush()
-        self._audit(actor, AuditEventType.REGISTRATION_WINDOW_OPENED, "registration_window", window.id,
-                    student_id=str(student_id), expires_at=window.expires_at.isoformat())
+        self._audit(
+            actor,
+            AuditEventType.REGISTRATION_WINDOW_OPENED,
+            "registration_window",
+            window.id,
+            student_id=str(student_id),
+            expires_at=window.expires_at.isoformat(),
+        )
         return window
 
     async def _pending_request(self, request_id: uuid.UUID) -> DeviceChangeRequest:
@@ -164,24 +184,38 @@ class DeviceService:
             raise Conflict("Request has already been reviewed", code="request_already_reviewed")
         return req
 
-    async def approve(self, actor: CurrentUser, request_id: uuid.UUID, note: str | None) -> DeviceChangeRequest:
+    async def approve(
+        self, actor: CurrentUser, request_id: uuid.UUID, note: str | None
+    ) -> DeviceChangeRequest:
         """Revoke the old credential and open a registration window — one transaction."""
         req = await self._pending_request(request_id)
         await self._revoke_active(actor, req.student_id, note or "Device change approved")
         await self._open_window(actor, req.student_id, None, f"Device change request {req.id}")
         req.status = DeviceRequestStatus.APPROVED
         req.reviewed_by, req.reviewed_at, req.review_note = actor.id, utcnow(), note
-        self._audit(actor, AuditEventType.DEVICE_CHANGE_APPROVED, "device_request", req.id,
-                    student_id=str(req.student_id))
+        self._audit(
+            actor,
+            AuditEventType.DEVICE_CHANGE_APPROVED,
+            "device_request",
+            req.id,
+            student_id=str(req.student_id),
+        )
         await self.db.commit()
         return req
 
-    async def reject(self, actor: CurrentUser, request_id: uuid.UUID, note: str | None) -> DeviceChangeRequest:
+    async def reject(
+        self, actor: CurrentUser, request_id: uuid.UUID, note: str | None
+    ) -> DeviceChangeRequest:
         req = await self._pending_request(request_id)
         req.status = DeviceRequestStatus.REJECTED
         req.reviewed_by, req.reviewed_at, req.review_note = actor.id, utcnow(), note
-        self._audit(actor, AuditEventType.DEVICE_CHANGE_REJECTED, "device_request", req.id,
-                    student_id=str(req.student_id))
+        self._audit(
+            actor,
+            AuditEventType.DEVICE_CHANGE_REJECTED,
+            "device_request",
+            req.id,
+            student_id=str(req.student_id),
+        )
         await self.db.commit()
         return req
 
@@ -197,7 +231,9 @@ class DeviceService:
     ) -> RegistrationWindow:
         await self._student(student_id, for_update=True)
         if await self.credentials.active_for(student_id):
-            raise Conflict("Revoke the active device before opening a window", code="device_still_active")
+            raise Conflict(
+                "Revoke the active device before opening a window", code="device_still_active"
+            )
         window = await self._open_window(actor, student_id, hours, reason)
         await self.db.commit()
         return window

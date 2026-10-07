@@ -43,10 +43,16 @@ class FakeOIDC:
         return self.identities[code]
 
 
-def identity(email: str, *, hd: str | None = "iitbhilai.ac.in", verified: bool = True) -> OIDCIdentity:
+def identity(
+    email: str, *, hd: str | None = "iitbhilai.ac.in", verified: bool = True
+) -> OIDCIdentity:
     return OIDCIdentity(
-        sub=f"google-{email}", email=email, email_verified=verified, hosted_domain=hd,
-        name=email.split("@")[0].title(), picture=None,
+        sub=f"google-{email}",
+        email=email,
+        email_verified=verified,
+        hosted_domain=hd,
+        name=email.split("@")[0].title(),
+        picture=None,
     )
 
 
@@ -95,7 +101,9 @@ def redis() -> fakeredis.aioredis.FakeRedis:
 
 
 @pytest.fixture
-def app(settings: Settings, engine: AsyncEngine, redis: fakeredis.aioredis.FakeRedis, oidc: FakeOIDC):  # type: ignore[no-untyped-def]
+def app(
+    settings: Settings, engine: AsyncEngine, redis: fakeredis.aioredis.FakeRedis, oidc: FakeOIDC
+):  # type: ignore[no-untyped-def]
     application = create_app(settings)
     application.state.db = Database.from_engine(engine)
     application.state.redis = redis
@@ -133,7 +141,9 @@ class Factory:
         email: str | None = None,
     ) -> User:
         email = email or f"{uuid.uuid4().hex[:10]}@iitbhilai.ac.in"
-        user = User(email=email, name=email.split("@")[0], role=role, status=status, google_sub=f"g-{email}")
+        user = User(
+            email=email, name=email.split("@")[0], role=role, status=status, google_sub=f"g-{email}"
+        )
         self.db.add(user)
         await self.db.commit()
         return user
@@ -144,7 +154,9 @@ class Factory:
         )
         return {"Authorization": f"Bearer {token}"}
 
-    async def user_with_headers(self, role: Role | None = Role.STUDENT, status: UserStatus = UserStatus.ACTIVE):  # type: ignore[no-untyped-def]
+    async def user_with_headers(
+        self, role: Role | None = Role.STUDENT, status: UserStatus = UserStatus.ACTIVE
+    ):  # type: ignore[no-untyped-def]
         user = await self.user(role, status)
         return user, self.headers(user)
 
@@ -154,7 +166,9 @@ def factory(db: AsyncSession, app) -> Factory:  # type: ignore[no-untyped-def]
     return Factory(db, app)
 
 
-async def login(client: httpx.AsyncClient, oidc: FakeOIDC, ident: OIDCIdentity, next_path: str = "/") -> httpx.Response:
+async def login(
+    client: httpx.AsyncClient, oidc: FakeOIDC, ident: OIDCIdentity, next_path: str = "/"
+) -> httpx.Response:
     """Drive the full Google redirect dance; returns the callback response."""
     start = await client.get("/api/v1/auth/google/login", params={"next": next_path})
     assert start.status_code == 302

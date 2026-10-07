@@ -33,7 +33,9 @@ async def redis_guard() -> AsyncIterator[None]:
     try:
         yield
     except RedisError as exc:
-        raise ServiceUnavailable("Cache is unavailable, please retry", code="cache_unavailable") from exc
+        raise ServiceUnavailable(
+            "Cache is unavailable, please retry", code="cache_unavailable"
+        ) from exc
 
 
 @asynccontextmanager

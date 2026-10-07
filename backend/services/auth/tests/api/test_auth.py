@@ -25,7 +25,9 @@ async def refresh_with(client: httpx.AsyncClient, raw: str) -> httpx.Response:
 
 
 class TestGoogleLogin:
-    async def test_login_redirects_to_google_with_state(self, client: httpx.AsyncClient, redis) -> None:
+    async def test_login_redirects_to_google_with_state(
+        self, client: httpx.AsyncClient, redis
+    ) -> None:
         resp = await client.get("/api/v1/auth/google/login")
         assert resp.status_code == 302
         state = query(resp)["state"][0]
@@ -60,16 +62,22 @@ class TestGoogleLogin:
         assert events == ["LOGIN_DENIED_DOMAIN"]
 
     async def test_invalid_state_rejected(self, client) -> None:
-        resp = await client.get("/api/v1/auth/google/callback", params={"code": "x", "state": "nope"})
+        resp = await client.get(
+            "/api/v1/auth/google/callback", params={"code": "x", "state": "nope"}
+        )
         assert query(resp)["error"] == ["invalid_state"]
 
     async def test_state_is_single_use(self, client, oidc) -> None:
         start = await client.get("/api/v1/auth/google/login")
         state = query(start)["state"][0]
         oidc.identities["c"] = identity("a@iitbhilai.ac.in")
-        first = await client.get("/api/v1/auth/google/callback", params={"code": "c", "state": state})
+        first = await client.get(
+            "/api/v1/auth/google/callback", params={"code": "c", "state": state}
+        )
         assert "error" not in query(first)
-        replay = await client.get("/api/v1/auth/google/callback", params={"code": "c", "state": state})
+        replay = await client.get(
+            "/api/v1/auth/google/callback", params={"code": "c", "state": state}
+        )
         assert query(replay)["error"] == ["invalid_state"]
 
     async def test_provider_error_and_cancel(self, client) -> None:
@@ -79,7 +87,9 @@ class TestGoogleLogin:
     async def test_bad_code_exchange(self, client) -> None:
         start = await client.get("/api/v1/auth/google/login")
         state = query(start)["state"][0]
-        resp = await client.get("/api/v1/auth/google/callback", params={"code": "unknown", "state": state})
+        resp = await client.get(
+            "/api/v1/auth/google/callback", params={"code": "unknown", "state": state}
+        )
         assert query(resp)["error"] == ["oidc_exchange_failed"]
 
     @pytest.mark.parametrize("bad_next", ["//evil.com", "https://evil.com", "\\\\evil", "evil"])
@@ -108,7 +118,9 @@ class TestOnboarding:
     async def test_student_becomes_active(self, client, oidc) -> None:
         token = await self._onboard(client, oidc, "stu@iitbhilai.ac.in")
         resp = await client.post(
-            "/api/v1/auth/register", json={"role": "STUDENT"}, headers={"Authorization": f"Bearer {token}"}
+            "/api/v1/auth/register",
+            json={"role": "STUDENT"},
+            headers={"Authorization": f"Bearer {token}"},
         )
         assert resp.status_code == 200
         body = resp.json()
@@ -118,33 +130,45 @@ class TestOnboarding:
     async def test_professor_needs_approval(self, client, oidc) -> None:
         token = await self._onboard(client, oidc, "prof@iitbhilai.ac.in")
         resp = await client.post(
-            "/api/v1/auth/register", json={"role": "PROFESSOR"}, headers={"Authorization": f"Bearer {token}"}
+            "/api/v1/auth/register",
+            json={"role": "PROFESSOR"},
+            headers={"Authorization": f"Bearer {token}"},
         )
         assert resp.json()["user"]["status"] == "PENDING_APPROVAL"
         # A pending professor is blocked from protected routes.
         pending = resp.json()["access_token"]
-        blocked = await client.get("/api/v1/admin/users", headers={"Authorization": f"Bearer {pending}"})
+        blocked = await client.get(
+            "/api/v1/admin/users", headers={"Authorization": f"Bearer {pending}"}
+        )
         assert blocked.status_code == 403
         assert blocked.json()["error"]["code"] == "pending_approval"
 
     async def test_cannot_self_select_admin(self, client, oidc) -> None:
         token = await self._onboard(client, oidc, "x@iitbhilai.ac.in")
         resp = await client.post(
-            "/api/v1/auth/register", json={"role": "ADMIN"}, headers={"Authorization": f"Bearer {token}"}
+            "/api/v1/auth/register",
+            json={"role": "ADMIN"},
+            headers={"Authorization": f"Bearer {token}"},
         )
         assert resp.status_code == 422
 
     async def test_cannot_register_twice(self, client, factory) -> None:
         _, headers = await factory.user_with_headers(Role.STUDENT)
-        resp = await client.post("/api/v1/auth/register", json={"role": "PROFESSOR"}, headers=headers)
+        resp = await client.post(
+            "/api/v1/auth/register", json={"role": "PROFESSOR"}, headers=headers
+        )
         assert resp.status_code == 403
         assert resp.json()["error"]["code"] == "already_registered"
 
     async def test_stale_onboarding_token_after_register(self, client, factory) -> None:
         user = await factory.user(None, UserStatus.ONBOARDING)
         headers = factory.headers(user)
-        assert (await client.post("/api/v1/auth/register", json={"role": "STUDENT"}, headers=headers)).status_code == 200
-        again = await client.post("/api/v1/auth/register", json={"role": "STUDENT"}, headers=headers)
+        assert (
+            await client.post("/api/v1/auth/register", json={"role": "STUDENT"}, headers=headers)
+        ).status_code == 200
+        again = await client.post(
+            "/api/v1/auth/register", json={"role": "STUDENT"}, headers=headers
+        )
         assert again.status_code == 409
 
     async def test_onboarding_user_blocked_elsewhere(self, client, factory) -> None:

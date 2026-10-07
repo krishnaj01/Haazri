@@ -69,7 +69,10 @@ class SoftAuthenticator:
             + self._cose_public_key()
         )
         auth_data = (
-            self._rp_hash() + bytes([self._flags(FLAG_AT)]) + struct.pack(">I", self.sign_count) + attested
+            self._rp_hash()
+            + bytes([self._flags(FLAG_AT)])
+            + struct.pack(">I", self.sign_count)
+            + attested
         )
         att_obj = cbor2.dumps({"fmt": "none", "attStmt": {}, "authData": auth_data})
         client_data = self._client_data("webauthn.create", challenge, origin)

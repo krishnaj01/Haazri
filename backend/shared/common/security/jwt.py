@@ -49,9 +49,11 @@ def generate_rsa_private_key_pem() -> str:
 
 def public_pem_from_private(private_pem: str) -> str:
     key = serialization.load_pem_private_key(private_pem.encode(), password=None)
-    return key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
-    ).decode()
+    return (
+        key.public_key()
+        .public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+        .decode()
+    )
 
 
 class JWTIssuer:
@@ -81,12 +83,18 @@ class JWTIssuer:
             "iss": self.issuer,
             "aud": self.audience,
         }
-        return jwt.encode(payload, self._private_key, algorithm=ALGORITHM, headers={"kid": self.kid})  # type: ignore[arg-type]
+        return jwt.encode(
+            payload, self._private_key, algorithm=ALGORITHM, headers={"kid": self.kid}
+        )  # type: ignore[arg-type]
 
     def public_key_pem(self) -> str:
-        return self._private_key.public_key().public_bytes(
-            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
-        ).decode()
+        return (
+            self._private_key.public_key()
+            .public_bytes(
+                serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+            )
+            .decode()
+        )
 
     def jwks(self) -> dict[str, Any]:
         jwk: dict[str, Any] = RSAAlgorithm.to_jwk(self._private_key.public_key(), as_dict=True)  # type: ignore[arg-type]

@@ -36,7 +36,9 @@ class TokenService:
         return int(self.issuer.ttl.total_seconds())
 
     def access_token(self, user: User) -> str:
-        return self.issuer.issue(user_id=user.id, email=user.email, role=user.role, status=user.status)
+        return self.issuer.issue(
+            user_id=user.id, email=user.email, role=user.role, status=user.status
+        )
 
     def new_refresh(
         self, user: User, *, family_id: uuid.UUID | None = None, user_agent: str | None = None
@@ -77,7 +79,9 @@ class TokenService:
             raise Unauthorized("Refresh token expired", code="refresh_expired")
 
         user = await self.users.get_or_404(current.user_id)
-        new_raw, new_row = self.new_refresh(user, family_id=current.family_id, user_agent=user_agent)
+        new_raw, new_row = self.new_refresh(
+            user, family_id=current.family_id, user_agent=user_agent
+        )
         current.revoked_at = now
         current.replaced_by = new_row.id
         await self.db.commit()

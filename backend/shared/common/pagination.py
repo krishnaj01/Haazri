@@ -20,9 +20,7 @@ class PageParams:
         return (self.page - 1) * self.size
 
 
-def page_params(
-    page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100)
-) -> PageParams:
+def page_params(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100)) -> PageParams:
     return PageParams(page=page, size=size)
 
 
@@ -44,7 +42,9 @@ class Page[T](BaseModel):
         )
 
 
-async def paginate(db: AsyncSession, stmt: Select[Any], params: PageParams) -> tuple[list[Any], int]:
+async def paginate(
+    db: AsyncSession, stmt: Select[Any], params: PageParams
+) -> tuple[list[Any], int]:
     """Run `stmt` for one page and return (scalars, total)."""
     total = await db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
     rows = await db.scalars(stmt.limit(params.size).offset(params.offset))

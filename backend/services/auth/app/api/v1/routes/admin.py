@@ -43,12 +43,16 @@ async def approve_user(user_id: uuid.UUID, actor: Approver, svc: UserAdmin) -> U
 
 
 @router.post("/users/{user_id}/reject", response_model=UserDetail)
-async def reject_user(user_id: uuid.UUID, body: StatusChange, actor: Approver, svc: UserAdmin) -> UserDetail:
+async def reject_user(
+    user_id: uuid.UUID, body: StatusChange, actor: Approver, svc: UserAdmin
+) -> UserDetail:
     return UserDetail.model_validate(await svc.reject(actor, user_id, body.reason))
 
 
 @router.post("/users/{user_id}/suspend", response_model=UserDetail)
-async def suspend_user(user_id: uuid.UUID, body: StatusChange, actor: Manager, svc: UserAdmin) -> UserDetail:
+async def suspend_user(
+    user_id: uuid.UUID, body: StatusChange, actor: Manager, svc: UserAdmin
+) -> UserDetail:
     return UserDetail.model_validate(await svc.suspend(actor, user_id, body.reason))
 
 
@@ -75,8 +79,12 @@ async def audit_log(
     params: PageParams = Depends(page_params),
 ) -> Page[AuditEventOut]:
     stmt = audit_query(
-        event_type=event_type, actor_id=actor_id, session_id=session_id,
-        entity_id=entity_id, since=since, until=until,
+        event_type=event_type,
+        actor_id=actor_id,
+        session_id=session_id,
+        entity_id=entity_id,
+        since=since,
+        until=until,
     )
     rows, total = await paginate(db, stmt, params)
     return Page.build([AuditEventOut.model_validate(r) for r in rows], total, params)
