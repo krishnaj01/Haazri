@@ -1,0 +1,66 @@
+import uuid
+from datetime import datetime
+
+from pydantic import Field
+
+from app.models import SessionStatus
+from app.services.qr import QRPhase
+from common.schemas import APIModel
+
+
+class SessionCreate(APIModel):
+    course_id: uuid.UUID
+    room: str | None = Field(default=None, max_length=64)
+
+
+class SessionEnd(APIModel):
+    final_window_seconds: int | None = Field(default=None, ge=1)
+
+
+class SessionOut(APIModel):
+    id: uuid.UUID
+    course_id: uuid.UUID
+    course_code: str
+    course_name: str
+    professor_id: uuid.UUID
+    room: str | None
+    status: SessionStatus
+    created_at: datetime
+    started_at: datetime | None
+    ended_at: datetime | None
+    final_verification_expires_at: datetime | None
+    closed_at: datetime | None
+
+
+class QROut(APIModel):
+    token: str
+    url: str
+    phase: QRPhase
+    issued_at: int  # epoch ms
+    expires_at: int  # epoch ms
+    rotation_seconds: int
+    server_time: int  # epoch ms, lets the client correct its countdown for clock drift
+
+
+class WSTicket(APIModel):
+    ticket: str
+    expires_in: int
+
+
+class QRValidateRequest(APIModel):
+    token: str = Field(max_length=2048)
+    student_id: uuid.UUID
+    scanned_at: int = Field(description="Client-recorded scan time, epoch ms")
+    received_at: int = Field(description="Server time the scan first reached the backend, epoch ms")
+
+
+class QRValidateResponse(APIModel):
+    session_id: uuid.UUID
+    course_id: uuid.UUID
+    professor_id: uuid.UUID
+    phase: QRPhase
+    qr_fingerprint: str
+
+
+class SessionLookupRequest(APIModel):
+    ids: list[uuid.UUID] = Field(max_length=500)
