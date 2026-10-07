@@ -46,8 +46,14 @@ async def _token_response(user: User, tokens: TokenService, flow: AuthFlowServic
 
 
 @router.get("/google/login", summary="Start Google sign-in (redirect)")
-async def google_login(flow: AuthFlow, next: str | None = Query(default=None)) -> RedirectResponse:
-    return RedirectResponse(await flow.begin_login(next), status_code=302)
+async def google_login(
+    flow: AuthFlow,
+    next: str | None = Query(default=None),
+    origin: str | None = Query(
+        default=None, description="SPA origin to return to (must be allow-listed)"
+    ),
+) -> RedirectResponse:
+    return RedirectResponse(await flow.begin_login(next, origin), status_code=302)
 
 
 @router.get("/google/callback", summary="Google OAuth redirect target", include_in_schema=False)

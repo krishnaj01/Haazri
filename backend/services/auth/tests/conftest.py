@@ -85,6 +85,7 @@ def settings() -> Settings:
         google_client_id="test-client",
         bootstrap_admin_emails=["boss@iitbhilai.ac.in"],
         frontend_url=FRONTEND,
+        frontend_origins=["https://second.test"],
         webauthn_rp_id="localhost",
         webauthn_origins=[ORIGIN],
     )
@@ -167,10 +168,15 @@ def factory(db: AsyncSession, app) -> Factory:  # type: ignore[no-untyped-def]
 
 
 async def login(
-    client: httpx.AsyncClient, oidc: FakeOIDC, ident: OIDCIdentity, next_path: str = "/"
+    client: httpx.AsyncClient,
+    oidc: FakeOIDC,
+    ident: OIDCIdentity,
+    next_path: str = "/",
+    origin: str | None = None,
 ) -> httpx.Response:
     """Drive the full Google redirect dance; returns the callback response."""
-    start = await client.get("/api/v1/auth/google/login", params={"next": next_path})
+    params = {"next": next_path} | ({"origin": origin} if origin else {})
+    start = await client.get("/api/v1/auth/google/login", params=params)
     assert start.status_code == 302
     state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
     code = uuid.uuid4().hex

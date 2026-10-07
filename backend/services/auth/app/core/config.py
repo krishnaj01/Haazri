@@ -15,6 +15,8 @@ class Settings(BaseServiceSettings):
     allowed_domain: str = "iitbhilai.ac.in"
     bootstrap_admin_emails: CommaList = Field(default_factory=list)
     frontend_url: str = "https://localhost:5173"
+    # Extra SPA origins allowed to start a login and be redirected back to (e.g. a second UI).
+    frontend_origins: CommaList = Field(default_factory=list)
 
     # Token issuing (RS256). The private key must be shared by every auth replica.
     jwt_private_key: SecretStr = SecretStr("")

@@ -7,7 +7,8 @@ approved implementation plan: `~/.claude/plans/go-through-the-attached-jaunty-en
 
 ## Layout
 - `backend/` — uv workspace: `shared/common` (library), `gateway/`, `services/{auth,session,attendance}/`. See [backend/CLAUDE.md](backend/CLAUDE.md).
-- `frontend/` — Vite + React + TS + Tailwind v4 + Redux Toolkit. See [frontend/CLAUDE.md](frontend/CLAUDE.md).
+- `frontend/` — Vite + React + TS + Tailwind v4 + Redux Toolkit, served at https://localhost. See [frontend/CLAUDE.md](frontend/CLAUDE.md).
+- `frontend-daisyui/` — second client built on the DaisyUI template (Zustand + Axios), served at https://localhost:8443. See [frontend-daisyui/CLAUDE.md](frontend-daisyui/CLAUDE.md).
 
 ## Architecture
 ```
@@ -56,4 +57,5 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - 2026-10-08 RabbitMQ queue proposed then **removed** by the user; scans are processed synchronously.
 - 2026-10-08 Professors may review device-change requests and revoke devices alongside admins; device history + count kept. Approved (user request).
 - 2026-10-08 Frontend toolchain pinned for compatibility: TypeScript 6.0 (typescript-eslint needs <6.1), ESLint 10 (raw-element ban via core `no-restricted-syntax`, no eslint-plugin-react), React Router 7.
+- 2026-10-08 Second frontend `frontend-daisyui/` from the user's DaisyUI template: Zustand + Axios (template stack), template base + attendance features (demo pages dropped), separate docker service on :8443. Approved. Supporting backend change: `GET /auth/google/login?origin=` returns to an allow-listed SPA origin (`FRONTEND_ORIGINS`); WebAuthn origins include :8443.
 - Implementation choices (no design change): Google OIDC via PyJWT + httpx (no authlib); one parameterized backend `Dockerfile`; gateway rate limiter fails open if Redis is down (services still fail closed); X-Forwarded-For trusted only from `TRUSTED_PROXIES`; admins hold every permission except student-only ones (marking attendance, owning a device).

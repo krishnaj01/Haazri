@@ -15,6 +15,7 @@ services:
   gateway: *prod
 
   frontend: !reset null
+  frontend-daisyui: !reset null
 
   nginx:
     build:

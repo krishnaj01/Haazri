@@ -62,11 +62,22 @@ class AuthFlowService:
         self.users = UserRepository(db)
 
     # ---- Google login -------------------------------------------------------------------
-    async def begin_login(self, next_path: str | None) -> str:
+    def allowed_origin(self, origin: str | None) -> str:
+        """The SPA to return to: an allow-listed origin, else the default frontend."""
+        default = self.settings.frontend_url.rstrip("/")
+        allowed = {default, *(o.rstrip("/") for o in self.settings.frontend_origins)}
+        return origin.rstrip("/") if origin and origin.rstrip("/") in allowed else default
+
+    async def begin_login(self, next_path: str | None, origin: str | None = None) -> str:
         state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         verifier, challenge = pkce_pair()
         payload = json.dumps(
-            {"nonce": nonce, "verifier": verifier, "next": safe_next_path(next_path)}
+            {
+                "nonce": nonce,
+                "verifier": verifier,
+                "next": safe_next_path(next_path),
+                "origin": self.allowed_origin(origin),
+            }
         )
         async with redis_guard():
             await self.redis.set(
@@ -74,9 +85,9 @@ class AuthFlowService:
             )
         return self.oidc.authorization_url(state=state, nonce=nonce, code_challenge=challenge)
 
-    def _frontend(self, path: str, **params: str) -> str:
+    def _frontend(self, path: str, origin: str | None = None, **params: str) -> str:
         query = f"?{urlencode(params)}" if params else ""
-        return f"{self.settings.frontend_url.rstrip('/')}{path}{query}"
+        return f"{origin or self.settings.frontend_url.rstrip('/')}{path}{query}"
 
     def _domain_allowed(self, ident: OIDCIdentity) -> bool:
         domain = self.settings.allowed_domain.lower()
@@ -96,13 +107,15 @@ class AuthFlowService:
         if not raw_state:
             return LoginResult(self._frontend("/login", error="invalid_state"))
         saved = json.loads(raw_state)
+        origin = self.allowed_origin(saved.get("origin"))
+        origin = self.allowed_origin(saved.get("origin"))
 
         try:
             ident = await self.oidc.exchange(
                 code=code, code_verifier=saved["verifier"], nonce=saved["nonce"]
             )
         except AppError as exc:
-            return LoginResult(self._frontend("/login", error=exc.code))
+            return LoginResult(self._frontend("/login", origin, error=exc.code))
 
         if not self._domain_allowed(ident):
             write_audit(
@@ -112,7 +125,7 @@ class AuthFlowService:
                 metadata={"email": ident.email, "hd": ident.hosted_domain},
             )
             await self.db.commit()
-            return LoginResult(self._frontend("/login", error="domain_not_allowed"))
+            return LoginResult(self._frontend("/login", origin, error="domain_not_allowed"))
 
         user = await self._upsert_user(ident)
         raw, _ = self.tokens.new_refresh(user, user_agent=user_agent)
@@ -126,7 +139,7 @@ class AuthFlowService:
             entity_id=user.id,
         )
         await self.db.commit()
-        return LoginResult(self._frontend("/auth/callback", next=saved["next"]), raw)
+        return LoginResult(self._frontend("/auth/callback", origin, next=saved["next"]), raw)
 
     async def _upsert_user(self, ident: OIDCIdentity) -> User:
         user = await self.users.by_google_sub(ident.sub) or await self.users.by_email(ident.email)

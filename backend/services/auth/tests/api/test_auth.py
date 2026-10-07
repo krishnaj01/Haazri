@@ -97,6 +97,27 @@ class TestGoogleLogin:
         resp = await login(client, oidc, identity("x@iitbhilai.ac.in"), bad_next)
         assert query(resp)["next"] == ["/"]
 
+    async def test_returns_to_allow_listed_origin(self, client, oidc) -> None:
+        resp = await login(
+            client, oidc, identity("o@iitbhilai.ac.in"), "/student", origin="https://second.test/"
+        )
+        assert resp.headers["location"].startswith("https://second.test/auth/callback")
+
+    @pytest.mark.parametrize(
+        "origin", ["https://evil.test", "https://second.test.evil.com", "javascript:alert(1)"]
+    )
+    async def test_unknown_origin_falls_back_to_default(self, client, oidc, origin) -> None:
+        resp = await login(client, oidc, identity("o2@iitbhilai.ac.in"), origin=origin)
+        assert resp.headers["location"].startswith(f"{FRONTEND}/auth/callback")
+
+    async def test_error_redirect_uses_origin(self, client, oidc) -> None:
+        resp = await login(
+            client, oidc, identity("x@gmail.com", hd=None), origin="https://second.test"
+        )
+        assert resp.headers["location"].startswith(
+            "https://second.test/login?error=domain_not_allowed"
+        )
+
     async def test_bootstrap_admin(self, client, oidc, db) -> None:
         await login(client, oidc, identity("boss@iitbhilai.ac.in"))
         data = (await refresh(client)).json()
