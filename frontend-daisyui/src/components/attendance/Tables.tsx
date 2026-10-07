@@ -1,0 +1,154 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { AttendanceStatusBadge, SessionStatusBadge } from '@/components/attendance/StatusBadges';
+import { UserCell } from '@/components/attendance/UserCell';
+import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
+import { Typography } from '@/components/Typography';
+import type { AuditEvent, LectureSession, MyAttendance, Page, SessionRosterRow } from '@/types';
+import { formatDate, formatDateTime, formatTime, titleCase } from '@/utils';
+
+/** Pagination props for InfinityTable from an API page. */
+export const pageProps = (page: Page<unknown> | undefined, onPageChange: (p: number) => void) =>
+  page && page.pages > 1
+    ? { currentPage: page.page, totalPages: page.pages, pageSize: page.size, totalItems: page.total, onPageChange }
+    : undefined;
+
+const twoLine = (top: React.ReactNode, bottom: React.ReactNode) => (
+  <div>
+    <Typography variant="body2" className="font-medium">
+      {top}
+    </Typography>
+    <Typography variant="caption" className="text-base-content/60">
+      {bottom}
+    </Typography>
+  </div>
+);
+
+interface TableProps<T> {
+  rows: T[] | undefined;
+  loading?: boolean;
+  title?: string;
+  pagination?: ReturnType<typeof pageProps>;
+  headerActions?: React.ReactNode;
+}
+
+const MY_COLUMNS: ColumnConfig<MyAttendance>[] = [
+  { key: 'course', header: 'Lecture', customRender: (_v, r) => twoLine(r.session?.course_code ?? '—', r.session?.course_name) },
+  { key: 'started_at', header: 'Date', customRender: (_v, r) => formatDate(r.started_at) },
+  { key: 'start_scanned_at', header: 'Checked in', customRender: (_v, r) => formatTime(r.start_scanned_at) },
+  { key: 'final_scanned_at', header: 'Final check', customRender: (_v, r) => formatTime(r.final_scanned_at) },
+  { key: 'status', header: 'Status', align: 'right', customRender: (_v, r) => <AttendanceStatusBadge status={r.status} /> },
+];
+
+export const MyAttendanceTable: React.FC<TableProps<MyAttendance>> = ({ rows, loading, title, pagination, headerActions }) => (
+  <InfinityTable
+    data={(rows ?? []) as MyAttendance[] & Record<string, unknown>[]}
+    columns={MY_COLUMNS}
+    loading={loading}
+    title={title}
+    pagination={pagination}
+    headerActions={headerActions}
+    emptyTitle="No attendance yet"
+    emptyDescription="Scan the QR in your next lecture."
+  />
+);
+
+const ROSTER_COLUMNS: ColumnConfig<SessionRosterRow>[] = [
+  { key: 'student', header: 'Student', customRender: (_v, r) => <UserCell name={r.student?.name ?? 'Unknown'} email={r.student?.email ?? r.student_id} /> },
+  { key: 'start_scanned_at', header: 'Checked in', customRender: (_v, r) => formatTime(r.start_scanned_at) },
+  { key: 'final_scanned_at', header: 'Final check', customRender: (_v, r) => formatTime(r.final_scanned_at) },
+  { key: 'status', header: 'Status', align: 'right', customRender: (_v, r) => <AttendanceStatusBadge status={r.status} /> },
+];
+
+export const RosterTable: React.FC<TableProps<SessionRosterRow>> = ({ rows, loading, title, headerActions }) => (
+  <InfinityTable
+    data={(rows ?? []) as SessionRosterRow[] & Record<string, unknown>[]}
+    columns={ROSTER_COLUMNS}
+    loading={loading}
+    title={title}
+    headerActions={headerActions}
+    emptyTitle="No scans yet"
+    emptyDescription="Students appear here as they check in."
+  />
+);
+
+const SESSION_COLUMNS: ColumnConfig<LectureSession>[] = [
+  { key: 'course_code', header: 'Course', customRender: (_v, s) => twoLine(s.course_code, s.course_name) },
+  { key: 'started_at', header: 'Date', customRender: (_v, s) => formatDate(s.started_at ?? s.created_at) },
+  {
+    key: 'time',
+    header: 'Time',
+    customRender: (_v, s) => (s.started_at ? `${formatTime(s.started_at)} – ${formatTime(s.closed_at ?? s.ended_at, 'now')}` : '—'),
+  },
+  { key: 'room', header: 'Room', customRender: (_v, s) => s.room ?? '—' },
+  { key: 'status', header: 'Status', align: 'right', customRender: (_v, s) => <SessionStatusBadge status={s.status} /> },
+];
+
+export const SessionsTable: React.FC<TableProps<LectureSession> & { basePath: string }> = ({
+  rows,
+  loading,
+  title,
+  pagination,
+  headerActions,
+  basePath,
+}) => {
+  const navigate = useNavigate();
+  return (
+    <InfinityTable
+      data={(rows ?? []) as LectureSession[] & Record<string, unknown>[]}
+      columns={SESSION_COLUMNS}
+      loading={loading}
+      title={title}
+      pagination={pagination}
+      headerActions={headerActions}
+      onRowClick={(s) => navigate(`${basePath}/${s.id}`)}
+      emptyTitle="No lectures yet"
+      emptyDescription="Start a lecture to see it here."
+    />
+  );
+};
+
+const auditVariant = (type: string) =>
+  /REJECT|DENIED|REVOKED|SUSPEND|CLONE|REUSE|EXPIRED/.test(type)
+    ? 'badge-error'
+    : /CONFIRMED|APPROVED|REGISTERED|ACCEPTED/.test(type)
+      ? 'badge-success'
+      : /REQUESTED|WINDOW|FINAL/.test(type)
+        ? 'badge-warning'
+        : 'badge-ghost';
+
+const AUDIT_COLUMNS: ColumnConfig<AuditEvent>[] = [
+  { key: 'ts', header: 'When', customRender: (_v, e) => <span className="font-mono text-xs">{formatDateTime(e.ts)}</span> },
+  { key: 'event_type', header: 'Event', customRender: (_v, e) => <span className={`badge badge-sm whitespace-nowrap ${auditVariant(e.event_type)}`}>{titleCase(e.event_type)}</span> },
+  { key: 'actor', header: 'Actor', customRender: (_v, e) => twoLine(<span className="font-mono text-xs">{e.actor_id?.slice(0, 8) ?? 'system'}</span>, e.actor_role ? titleCase(e.actor_role) : '—') },
+  { key: 'service', header: 'Service' },
+  {
+    key: 'metadata',
+    header: 'Details',
+    customRender: (_v, e) => (
+      <span className="block max-w-xs truncate font-mono text-xs text-base-content/60" title={JSON.stringify(e.metadata)}>
+        {Object.entries(e.metadata)
+          .filter(([, v]) => v !== null && v !== '')
+          .map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+          .join(' ') || '—'}
+      </span>
+    ),
+  },
+];
+
+export const AuditLogTable: React.FC<TableProps<AuditEvent> & { filters?: React.ComponentProps<typeof InfinityTable>['filters'] }> = ({
+  rows,
+  loading,
+  pagination,
+  filters,
+}) => (
+  <InfinityTable
+    data={(rows ?? []) as AuditEvent[] & Record<string, unknown>[]}
+    columns={AUDIT_COLUMNS}
+    loading={loading}
+    pagination={pagination}
+    filters={filters}
+    emptyTitle="No matching events"
+  />
+);
