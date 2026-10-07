@@ -42,7 +42,8 @@ def run_migrations(metadatas: Sequence[MetaData], *, version_schema: str, url: s
         # one if it is genuinely missing, since service roles lack CREATE on the database.
         for schema in sorted(owned | {version_schema}):
             exists = connection.execute(
-                text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s"), {"s": schema}
+                text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s"),
+                {"s": schema},
             ).scalar()
             if not exists:
                 connection.execute(text(f'CREATE SCHEMA "{schema}"'))

@@ -1,6 +1,6 @@
 """Create backend/.env with fresh secrets (keeps any existing file untouched).
 
-    uv run python scripts/gen_secrets.py [--host attendance.local]
+uv run python scripts/gen_secrets.py [--host attendance.local]
 """
 
 import argparse
@@ -41,7 +41,8 @@ def main() -> None:
         lines.append(f'{key}="{values[key]}"' if key in values else line)
     target.write_text("\n".join(lines) + "\n")
     target.chmod(0o600)
-    print(f"Wrote {target}. Fill in GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / BOOTSTRAP_ADMIN_EMAILS.")
+    print(f"Wrote {target}.")
+    print("Now fill in GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and BOOTSTRAP_ADMIN_EMAILS.")
 
 
 if __name__ == "__main__":

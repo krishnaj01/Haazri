@@ -37,6 +37,8 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 ## Running
 - Backend tests (per package): `cd backend/services/auth && uv run pytest` (needs Docker for testcontainers, or `TEST_DATABASE_URL=postgresql+asyncpg://…`).
 - Full stack: `cd backend && uv run python scripts/gen_secrets.py && docker compose up --build` (needs `infra/certs/{cert,key}.pem`, see `backend/infra/certs/README.md`).
+- E2E (against any running stack): `cd backend && E2E_BASE_URL=… E2E_DATABASE_URL=<superuser asyncpg url> E2E_JWT_PRIVATE_KEY="$(…)" uv run pytest tests/e2e`. Users are seeded in SQL (Google login can't be automated); tokens are minted with the stack's key; WebAuthn uses `SoftAuthenticator` (stack must use `WEBAUTHN_RP_ID=localhost`, origin `https://localhost:5173`, or set `E2E_RP_ID`/`E2E_ORIGIN`). Set `EXPIRY_GRACE_SECONDS=2 SWEEPER_INTERVAL_SECONDS=1` on the session service so the expiry assertion doesn't wait 90s.
+- Frontend dev without docker: `cd frontend && VITE_PROXY_TARGET=http://127.0.0.1:<gateway port> npm run dev`.
 
 ## Progress
 - [x] Phase 1 Foundation — common lib, workspace, Postgres schemas/roles, Alembic, gateway
@@ -46,7 +48,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - [x] Phase 5 Attendance — scan options/verify, scan-time validation, reports, expiry
 - [x] Phase 6 Frontend foundation — tokens, UI kit, layouts, store, RTK Query + single-flight refresh, guards
 - [x] Phase 7 Frontend features — auth/onboarding, student scan/device/history, professor live QR/lectures, admin approvals/users/courses/audit, shared device requests
-- [ ] Phase 8 Hardening — e2e suite against compose, backups, monitoring
+- [ ] Phase 8 Hardening — e2e suite written & passing against a local process stack; still to do: run it against docker compose, backups, monitoring
 
 ## Decisions log
 - 2026-10-08 Tailwind **v4** (CSS-first `@theme` tokens) instead of v3. Approved.

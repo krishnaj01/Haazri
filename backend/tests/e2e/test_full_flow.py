@@ -1,0 +1,194 @@
+"""One lecture, end to end, through the public gateway only."""
+
+import asyncio
+import json
+import time
+
+import pytest
+import websockets
+
+from common.security.rbac import Role
+from tests.e2e.conftest import BASE_URL, register_device
+
+pytestmark = pytest.mark.skipif(not BASE_URL, reason="E2E_BASE_URL not set (no running stack)")
+
+
+def now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+async def scan(http, actor, qr_token):  # type: ignore[no-untyped-def]
+    opts = await http.post(
+        "/api/v1/attendance/scan/options",
+        headers=actor.headers,
+        json={"qr_token": qr_token, "scanned_at": now_ms()},
+    )
+    assert opts.status_code == 200, opts.text
+    body = opts.json()
+    if body["outcome"] != "challenge":
+        return body
+    assertion = actor.authenticator.get(body["options"])
+    resp = await http.post(
+        "/api/v1/attendance/scan/verify",
+        headers=actor.headers,
+        json={"session_id": body["session_id"], "phase": body["phase"], "assertion": assertion},
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+async def test_platform_health(http) -> None:
+    body = (await http.get("/health")).json()
+    assert body["status"] == "ok", body
+
+
+async def test_internal_routes_are_not_exposed(http) -> None:
+    assert (await http.post("/internal/qr/validate", json={})).status_code == 404
+    assert (await http.get("/api/v1/internal/users/x")).status_code == 404
+
+
+async def test_full_lecture(http, seed) -> None:
+    admin, prof = await seed(Role.ADMIN), await seed(Role.PROFESSOR)
+    alice, bob = await seed(Role.STUDENT), await seed(Role.STUDENT)
+    for student in (alice, bob):
+        await register_device(http, student)
+
+    # Admin creates a course for the professor.
+    code = f"E2E{prof.id.hex[:5].upper()}"
+    course = await http.post(
+        "/api/v1/courses",
+        headers=admin.headers,
+        json={
+            "code": code,
+            "name": "E2E Systems",
+            "semester": "2026-ODD",
+            "professor_id": str(prof.id),
+        },
+    )
+    assert course.status_code == 201, course.text
+    course_id = course.json()["id"]
+
+    # Professor starts a lecture and opens the live socket.
+    session = (
+        await http.post(
+            "/api/v1/sessions",
+            headers=prof.headers,
+            json={"course_id": course_id, "room": "LH-E2E"},
+        )
+    ).json()
+    sid = session["id"]
+    assert (await http.post(f"/api/v1/sessions/{sid}/start", headers=prof.headers)).json()[
+        "status"
+    ] == "ACTIVE"
+    ticket = (await http.post(f"/api/v1/sessions/{sid}/ws-ticket", headers=prof.headers)).json()[
+        "ticket"
+    ]
+    ws_url = BASE_URL.replace("http", "ws", 1) + f"/api/v1/ws/sessions/{sid}?ticket={ticket}"
+
+    async with websockets.connect(ws_url) as ws:
+        first = json.loads(await asyncio.wait_for(ws.recv(), 5))
+        assert first["type"] == "status" and first["session"]["status"] == "ACTIVE"
+
+        # Both students scan the same shared START QR.
+        qr = (await http.get(f"/api/v1/sessions/{sid}/qr", headers=prof.headers)).json()
+        assert qr["phase"] == "START"
+        assert (await scan(http, alice, qr["token"]))["outcome"] == "marked"
+        assert (await scan(http, bob, qr["token"]))["outcome"] == "marked"
+        assert (await scan(http, alice, qr["token"]))["outcome"] == "already_marked"
+
+        # The professor's socket sees the live counts.
+        seen = []
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            msg = json.loads(await asyncio.wait_for(ws.recv(), 8))
+            seen.append(msg["type"])
+            if msg["type"] == "counts" and msg["temporary"] == 2:
+                break
+        else:
+            pytest.fail(f"never saw temporary=2 counts, got {seen}")
+        assert "qr" in seen
+
+    # End -> final QR; only Alice confirms.
+    assert (
+        await http.post(
+            f"/api/v1/sessions/{sid}/end", headers=prof.headers, json={"final_window_seconds": 60}
+        )
+    ).json()["status"] == "FINAL_VERIFICATION"
+    final_qr = (await http.get(f"/api/v1/sessions/{sid}/qr", headers=prof.headers)).json()
+    assert final_qr["phase"] == "FINAL"
+    # A START QR scanned now (after End) is rejected.
+    late = await http.post(
+        "/api/v1/attendance/scan/options",
+        headers=bob.headers,
+        json={"qr_token": qr["token"], "scanned_at": now_ms()},
+    )
+    assert late.status_code == 409
+    assert (await scan(http, alice, final_qr["token"]))["outcome"] == "confirmed"
+
+    assert (await http.post(f"/api/v1/sessions/{sid}/close", headers=prof.headers)).json()[
+        "status"
+    ] == "CLOSED"
+    roster = (await http.get(f"/api/v1/attendance/sessions/{sid}", headers=prof.headers)).json()
+    assert (
+        roster["counts"]["confirmed"] == 1
+        and roster["counts"]["temporary"] + roster["counts"]["expired"] == 1
+    )
+
+    # The sweeper expires Bob's unconfirmed record after the grace period.
+    for _ in range(60):
+        roster = (await http.get(f"/api/v1/attendance/sessions/{sid}", headers=prof.headers)).json()
+        if roster["counts"]["expired"] == 1:
+            break
+        await asyncio.sleep(1)
+    assert roster["counts"] == {"temporary": 0, "confirmed": 1, "expired": 1}
+
+    summary = {
+        s["course_code"]: s
+        for s in (await http.get("/api/v1/attendance/me/summary", headers=alice.headers)).json()
+    }
+    assert summary[code]["percentage"] == 100.0
+    bob_summary = {
+        s["course_code"]: s
+        for s in (await http.get("/api/v1/attendance/me/summary", headers=bob.headers)).json()
+    }
+    assert bob_summary[code]["percentage"] == 0.0 and bob_summary[code]["expired"] == 1
+
+    csv = await http.get(f"/api/v1/attendance/sessions/{sid}/export.csv", headers=prof.headers)
+    assert csv.status_code == 200 and alice.email in csv.text
+
+    audit = (
+        await http.get(
+            "/api/v1/admin/audit", headers=admin.headers, params={"session_id": sid, "size": 100}
+        )
+    ).json()
+    events = {e["event_type"] for e in audit["items"]}
+    assert {
+        "SESSION_CREATED",
+        "SESSION_STARTED",
+        "START_ATTENDANCE_ACCEPTED",
+        "FINAL_VERIFICATION_STARTED",
+        "ATTENDANCE_CONFIRMED",
+        "SESSION_CLOSED",
+        "ATTENDANCE_EXPIRED",
+    } <= events
+
+
+async def test_device_change_by_professor(http, seed) -> None:
+    prof, student = await seed(Role.PROFESSOR), await seed(Role.STUDENT)
+    await register_device(http, student)
+    req = await http.post(
+        "/api/v1/devices/change-request", headers=student.headers, json={"reason": "New phone"}
+    )
+    assert req.status_code == 201
+    approved = await http.post(
+        f"/api/v1/devices/change-requests/{req.json()['id']}/approve", headers=prof.headers, json={}
+    )
+    assert approved.json()["status"] == "APPROVED"
+    await register_device(http, student)
+    history = (
+        await http.get(f"/api/v1/devices/students/{student.id}/history", headers=prof.headers)
+    ).json()
+    assert history["devices_used"] == 2 and [c["status"] for c in history["history"]] == [
+        "ACTIVE",
+        "REVOKED",
+    ]
