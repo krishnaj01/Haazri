@@ -15,7 +15,8 @@ log = get_logger(__name__)
 
 
 def build_issuer(settings: Settings) -> JWTIssuer:
-    key = settings.jwt_private_key.get_secret_value()
+    # .env files store the PEM on one line with literal "\n" separators.
+    key = settings.jwt_private_key.get_secret_value().replace("\\n", "\n")
     if not key:
         if settings.is_prod:
             raise RuntimeError("JWT_PRIVATE_KEY must be set in production")

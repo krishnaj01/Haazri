@@ -38,8 +38,14 @@ def run_migrations(metadatas: Sequence[MetaData], *, version_schema: str, url: s
         return
 
     def do_run(connection: Connection) -> None:
+        # Schemas are normally pre-created by infra (owned by each service role); only create
+        # one if it is genuinely missing, since service roles lack CREATE on the database.
         for schema in sorted(owned | {version_schema}):
-            connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{schema}"'))
+            exists = connection.execute(
+                text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s"), {"s": schema}
+            ).scalar()
+            if not exists:
+                connection.execute(text(f'CREATE SCHEMA "{schema}"'))
         configure(connection)
         with context.begin_transaction():
             context.run_migrations()

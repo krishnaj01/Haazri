@@ -1,0 +1,56 @@
+# College Attendance System (IIT Bhilai)
+
+Website-only, two-phase attendance: a professor shows a rotating QR; students scan it and pass
+WebAuthn (biometric/PIN) on their single registered device at lecture START → `TEMPORARY`, and
+again at the FINAL window → `CONFIRMED`. Design source: `distributed_attendance_system_plan_v2.pdf`;
+approved implementation plan: `~/.claude/plans/go-through-the-attached-jaunty-engelbart.md`.
+
+## Layout
+- `backend/` — uv workspace: `shared/common` (library), `gateway/`, `services/{auth,session,attendance}/`. See [backend/CLAUDE.md](backend/CLAUDE.md).
+- `frontend/` — Vite + React + TS + Tailwind v4 + Redux Toolkit. See [frontend/CLAUDE.md](frontend/CLAUDE.md).
+
+## Architecture
+```
+browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.yaml, WS relay)
+                                 ├─▶ auth        (Google OIDC, users/RBAC, WebAuthn, devices, audit read)
+                                 ├─▶ session     (courses, lecture lifecycle, shared QR, WebSocket, sweeper)
+                                 └─▶ attendance  (scan options/verify, records, reports)
+      services ⇄ each other only via /internal/* (X-Internal-Token); one Postgres, schema per service
+      (+ append-only `audit` schema); Redis = ephemeral only (challenges, tickets, rate limits, pub/sub)
+```
+
+## Invariants (do not break)
+- Login only for verified `@iitbhilai.ac.in` Google accounts (`hd` claim + email suffix, server-side).
+- First login picks STUDENT (active) or PROFESSOR (`PENDING_APPROVAL` until an admin approves). Admins come from `BOOTSTRAP_ADMIN_EMAILS`.
+- One ACTIVE WebAuthn credential per student (partial unique index). Credentials are never deleted — they are the device history; `users.devices_used` counts them. Professors **and** admins review device changes / revoke.
+- The QR is **shared** by the whole class and never globally consumed. A scan is judged at the client's `scanned_at`: inside the QR's own window, inside the lecture window (`started_at`/`ended_at`/`closed_at`), and within anti-forgery bounds of server `received_at` (`CLOCK_SKEW`, `MAX_SCAN_LAG`).
+- "Consumed" = the student's attendance row for that phase exists. Rejected scans never mutate attendance (only audit).
+- Postgres is authoritative; Redis failures fail closed (503) for challenge operations.
+- Every mutation writes `audit.events` in the same transaction.
+- No message queue (RabbitMQ was explicitly removed by the user).
+
+## Working agreement (from the user)
+- The plan is a rough guide; improvements are welcome, but **any change to design, scope, data model, API contract or dependencies must be proposed and approved (AskUserQuestion) before implementing**. Record approved changes in the Decisions log below.
+- Commit regularly after each important chunk. Use path aliases for imports (`@/…` in the frontend; absolute `app.…`/`common.…` in Python).
+- Use react-icons (no hand-written SVGs), own UI components (no raw HTML controls in pages), and design tokens from `frontend/src/styles/globals.css` only.
+
+## Running
+- Backend tests (per package): `cd backend/services/auth && uv run pytest` (needs Docker for testcontainers, or `TEST_DATABASE_URL=postgresql+asyncpg://…`).
+- Full stack: `cd backend && uv run python scripts/gen_secrets.py && docker compose up --build` (needs `infra/certs/{cert,key}.pem`, see `backend/infra/certs/README.md`).
+
+## Progress
+- [x] Phase 1 Foundation — common lib, workspace, Postgres schemas/roles, Alembic, gateway
+- [x] Phase 2 Auth — Google OIDC, onboarding, approval, refresh rotation, admin users/audit
+- [x] Phase 3 WebAuthn & devices — registration, assertion, history/count, change requests, windows
+- [x] Phase 4 Session — courses, lifecycle, HMAC bucket QR, WebSocket, sweeper
+- [x] Phase 5 Attendance — scan options/verify, scan-time validation, reports, expiry
+- [ ] Phase 6 Frontend foundation
+- [ ] Phase 7 Frontend features
+- [ ] Phase 8 Hardening — e2e suite against compose, backups, monitoring
+
+## Decisions log
+- 2026-10-08 Tailwind **v4** (CSS-first `@theme` tokens) instead of v3. Approved.
+- 2026-10-08 **uv workspace** for Python deps (one lockfile). Approved.
+- 2026-10-08 RabbitMQ queue proposed then **removed** by the user; scans are processed synchronously.
+- 2026-10-08 Professors may review device-change requests and revoke devices alongside admins; device history + count kept. Approved (user request).
+- Implementation choices (no design change): Google OIDC via PyJWT + httpx (no authlib); one parameterized backend `Dockerfile`; gateway rate limiter fails open if Redis is down (services still fail closed); X-Forwarded-For trusted only from `TRUSTED_PROXIES`; admins hold every permission except student-only ones (marking attendance, owning a device).

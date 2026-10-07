@@ -1,0 +1,28 @@
+# Production overrides: no dev server, static SPA baked into nginx, replicated services.
+x-prod: &prod
+  environment:
+    ENVIRONMENT: prod
+    LOG_JSON: "true"
+  deploy:
+    replicas: 2
+    resources:
+      limits: { cpus: "1.0", memory: 512M }
+
+services:
+  auth: *prod
+  session: *prod
+  attendance: *prod
+  gateway: *prod
+
+  frontend: !reset null
+
+  nginx:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    image: attendance/web:latest
+    volumes:
+      - ./infra/nginx/prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/nginx/snippets:/etc/nginx/snippets:ro
+      - ./infra/certs:/etc/nginx/certs:ro
+    depends_on: !override [gateway]
