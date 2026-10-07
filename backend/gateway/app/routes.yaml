@@ -1,0 +1,22 @@
+# Public route table. Anything not listed here (notably /internal/*) is never reachable.
+# auth:  required -> a valid access token is needed at the edge
+#        none     -> passed through (endpoint does its own auth, e.g. OAuth redirects, WS tickets)
+# tier:  rate-limit tier (see `tiers`)
+routes:
+  - { prefix: /api/v1/auth/google, upstream: auth, auth: none, tier: auth }
+  - { prefix: /api/v1/auth/refresh, upstream: auth, auth: none, tier: auth }
+  - { prefix: /api/v1/auth/logout, upstream: auth, auth: none, tier: auth }
+  - { prefix: /api/v1/auth, upstream: auth, auth: required, tier: default }
+  - { prefix: /api/v1/webauthn, upstream: auth, auth: required, tier: sensitive }
+  - { prefix: /api/v1/devices, upstream: auth, auth: required, tier: default }
+  - { prefix: /api/v1/admin, upstream: auth, auth: required, tier: default }
+  - { prefix: /api/v1/courses, upstream: session, auth: required, tier: default }
+  - { prefix: /api/v1/sessions, upstream: session, auth: required, tier: default }
+  - { prefix: /api/v1/ws, upstream: session, auth: none, tier: default, websocket: true }
+  - { prefix: /api/v1/attendance/scan, upstream: attendance, auth: required, tier: sensitive }
+  - { prefix: /api/v1/attendance, upstream: attendance, auth: required, tier: default }
+
+tiers:
+  default: { limit: 240, window: 60 }
+  auth: { limit: 30, window: 60 }
+  sensitive: { limit: 40, window: 60 }

@@ -44,6 +44,9 @@ class BaseServiceSettings(BaseSettings):
     # Optional static PEM public key; takes precedence over JWKS (used in tests/dev).
     jwt_public_key: str | None = None
 
+    # CIDRs of proxies allowed to set X-Forwarded-For (nginx, the gateway's network).
+    trusted_proxies: CommaList = Field(default_factory=list)
+
     cors_origins: CommaList = Field(default_factory=lambda: ["https://localhost:5173"])
 
     @property

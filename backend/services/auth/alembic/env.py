@@ -5,4 +5,6 @@ from app.models import Base
 from common.alembic_env import run_migrations
 from common.audit import AuditBase
 
-run_migrations([Base.metadata, AuditBase.metadata], version_schema="auth", url=get_settings().database_url)
+run_migrations(
+    [Base.metadata, AuditBase.metadata], version_schema="auth", url=get_settings().database_url
+)

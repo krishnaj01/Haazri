@@ -74,7 +74,7 @@ def create_service_app(
 
     app = FastAPI(title=title, lifespan=lifespan, **fastapi_kwargs)
     app.state.settings = settings
-    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(RequestContextMiddleware, trusted_proxies=settings.trusted_proxies)
     if cors:
         app.add_middleware(
             CORSMiddleware,
