@@ -44,8 +44,8 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - [x] Phase 3 WebAuthn & devices — registration, assertion, history/count, change requests, windows
 - [x] Phase 4 Session — courses, lifecycle, HMAC bucket QR, WebSocket, sweeper
 - [x] Phase 5 Attendance — scan options/verify, scan-time validation, reports, expiry
-- [ ] Phase 6 Frontend foundation
-- [ ] Phase 7 Frontend features
+- [x] Phase 6 Frontend foundation — tokens, UI kit, layouts, store, RTK Query + single-flight refresh, guards
+- [x] Phase 7 Frontend features — auth/onboarding, student scan/device/history, professor live QR/lectures, admin approvals/users/courses/audit, shared device requests
 - [ ] Phase 8 Hardening — e2e suite against compose, backups, monitoring
 
 ## Decisions log
@@ -53,4 +53,5 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - 2026-10-08 **uv workspace** for Python deps (one lockfile). Approved.
 - 2026-10-08 RabbitMQ queue proposed then **removed** by the user; scans are processed synchronously.
 - 2026-10-08 Professors may review device-change requests and revoke devices alongside admins; device history + count kept. Approved (user request).
+- 2026-10-08 Frontend toolchain pinned for compatibility: TypeScript 6.0 (typescript-eslint needs <6.1), ESLint 10 (raw-element ban via core `no-restricted-syntax`, no eslint-plugin-react), React Router 7.
 - Implementation choices (no design change): Google OIDC via PyJWT + httpx (no authlib); one parameterized backend `Dockerfile`; gateway rate limiter fails open if Redis is down (services still fail closed); X-Forwarded-For trusted only from `TRUSTED_PROXIES`; admins hold every permission except student-only ones (marking attendance, owning a device).
