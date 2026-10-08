@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import AttendanceEvent, AttendanceStatus
 from app.repositories.attendance import AttendanceRepository
 from app.schemas.attendance import (
+    Counts,
     CourseSummary,
     MyAttendance,
     SessionAttendance,
@@ -17,7 +18,7 @@ from app.schemas.attendance import (
     SessionBrief,
     StudentRef,
 )
-from app.services.clients import AuthGateway, SessionGateway
+from app.services.clients import AcademicGateway, AuthGateway, SessionGateway
 from app.services.realtime import publish_counts
 from common.audit import AuditEventType, write_audit
 from common.errors import NotFound
@@ -31,10 +32,17 @@ SERVICE = "attendance"
 
 
 class ReportService:
-    def __init__(self, db: AsyncSession, auth: AuthGateway, sessions: SessionGateway) -> None:
+    def __init__(
+        self,
+        db: AsyncSession,
+        auth: AuthGateway,
+        sessions: SessionGateway,
+        academic: AcademicGateway,
+    ) -> None:
         self.db = db
         self.auth = auth
         self.sessions = sessions
+        self.academic = academic
         self.records = AttendanceRepository(db)
 
     async def my_history(
@@ -42,11 +50,11 @@ class ReportService:
         actor: CurrentUser,
         params: PageParams,
         *,
-        course_id: uuid.UUID | None,
+        offering_id: uuid.UUID | None,
         status: AttendanceStatus | None,
     ) -> tuple[list[MyAttendance], int]:
         rows, total = await self.records.page(
-            self.records.for_student(actor.id, course_id=course_id, status=status), params
+            self.records.for_student(actor.id, offering_id=offering_id, status=status), params
         )
         briefs = await self.sessions.lookup([r.lecture_session_id for r in rows])
         items = []
@@ -58,18 +66,24 @@ class ReportService:
         return items, total
 
     async def my_summary(self, actor: CurrentUser) -> list[CourseSummary]:
-        per_course = await self.records.per_course_for_student(actor.id)
-        stats = await self.sessions.course_stats(list(per_course))
+        per_offering = await self.records.per_offering_for_student(actor.id)
+        enrolled = set(await self.academic.student_offerings(actor.id))
+        ids = sorted(enrolled | set(per_offering))
+        offerings = await self.academic.lookup(ids)
+        held_by = await self.sessions.lectures_held(ids)
         out = []
-        for s in stats:
-            counts = per_course[uuid.UUID(s["course_id"])]
-            held = int(s["lectures_held"])
+        for oid in ids:
+            if (o := offerings.get(oid)) is None:
+                continue
+            counts = per_offering.get(oid, Counts())
+            held = held_by.get(oid, 0)
             out.append(
                 CourseSummary(
-                    course_id=s["course_id"],
-                    course_code=s["code"],
-                    course_name=s["name"],
-                    semester=s["semester"],
+                    offering_id=oid,
+                    course_code=o["course_code"],
+                    course_name=o["course_name"],
+                    semester=o["semester_name"],
+                    enrolled=oid in enrolled,
                     lectures_held=held,
                     confirmed=counts.confirmed,
                     expired=counts.expired,
@@ -77,7 +91,7 @@ class ReportService:
                     percentage=round(100 * counts.confirmed / held, 1) if held else 0.0,
                 )
             )
-        return out
+        return sorted(out, key=lambda c: (c.semester, c.course_code))
 
     async def _session_for(self, actor: CurrentUser, session_id: uuid.UUID) -> SessionBrief:
         """Owning professor or admin only; everyone else gets a 404."""
@@ -87,22 +101,28 @@ class ReportService:
             if exc.status_code == 404:
                 raise NotFound("Session not found", code="session_not_found") from exc
             raise
-        if actor.role != Role.ADMIN and data["professor_id"] != str(actor.id):
+        if actor.role != Role.ADMIN and str(actor.id) not in data.get("professor_ids", []):
             raise NotFound("Session not found", code="session_not_found")
         return SessionBrief.model_validate(data)
 
     async def session_roster(self, actor: CurrentUser, session_id: uuid.UUID) -> SessionAttendance:
         brief = await self._session_for(actor, session_id)
         rows = await self.records.for_session(session_id)
-        people = await self.auth.lookup([r.student_id for r in rows])
+        present = {r.student_id for r in rows}
+        missing = [s for s in await self.academic.roster(brief.offering_id) if s not in present]
+        people = await self.auth.lookup([*present, *missing])
         records = []
         for r in rows:
             row = SessionAttendanceRow.model_validate(r)
             if person := people.get(r.student_id):
                 row.student = StudentRef.model_validate(person)
             records.append(row)
+        absent = [StudentRef.model_validate(people[s]) for s in missing if s in people]
         return SessionAttendance(
-            session=brief, counts=await self.records.counts(session_id), records=records
+            session=brief,
+            counts=await self.records.counts(session_id),
+            records=records,
+            absent=sorted(absent, key=lambda p: p.name),
         )
 
     async def session_csv(self, actor: CurrentUser, session_id: uuid.UUID) -> tuple[str, str]:
@@ -123,6 +143,8 @@ class ReportService:
                     r.confirmed_at.isoformat() if r.confirmed_at else "",
                 ]
             )
+        for p in roster.absent:
+            writer.writerow([p.name, p.email, "ABSENT", "", "", ""])
         started = (
             roster.session.started_at.date().isoformat() if roster.session.started_at else "draft"
         )

@@ -5,7 +5,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.services.clients import AuthGateway, SessionGateway
+from app.services.clients import AcademicGateway, AuthGateway, SessionGateway
 from app.services.report_service import ReportService
 from app.services.scan_service import ScanService
 from common.db import get_db
@@ -27,6 +27,10 @@ def get_sessions(request: Request) -> SessionGateway:
     return request.app.state.session_client  # type: ignore[no-any-return]
 
 
+def get_academic(request: Request) -> AcademicGateway:
+    return request.app.state.academic_client  # type: ignore[no-any-return]
+
+
 def scan_service(
     db: DbSession,
     redis: RedisClient,
@@ -41,8 +45,9 @@ def report_service(
     db: DbSession,
     auth: AuthGateway = Depends(get_auth),
     sessions: SessionGateway = Depends(get_sessions),
+    academic: AcademicGateway = Depends(get_academic),
 ) -> ReportService:
-    return ReportService(db, auth, sessions)
+    return ReportService(db, auth, sessions, academic)
 
 
 Scans = Annotated[ScanService, Depends(scan_service)]

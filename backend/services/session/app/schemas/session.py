@@ -9,7 +9,10 @@ from common.schemas import APIModel
 
 
 class SessionCreate(APIModel):
-    course_id: uuid.UUID
+    offering_id: uuid.UUID
+    open_to_all: bool = Field(
+        default=False, description="Let any student mark attendance, not only those enrolled"
+    )
 
 
 class SessionEnd(APIModel):
@@ -18,10 +21,13 @@ class SessionEnd(APIModel):
 
 class SessionOut(APIModel):
     id: uuid.UUID
-    course_id: uuid.UUID
+    offering_id: uuid.UUID
     course_code: str
     course_name: str
+    semester_name: str
     professor_id: uuid.UUID
+    professor_ids: list[uuid.UUID]
+    open_to_all: bool
     status: SessionStatus
     created_at: datetime
     started_at: datetime | None
@@ -54,7 +60,7 @@ class QRValidateRequest(APIModel):
 
 class QRValidateResponse(APIModel):
     session_id: uuid.UUID
-    course_id: uuid.UUID
+    offering_id: uuid.UUID
     professor_id: uuid.UUID
     phase: QRPhase
     qr_fingerprint: str
@@ -64,13 +70,14 @@ class SessionLookupRequest(APIModel):
     ids: list[uuid.UUID] = Field(max_length=500)
 
 
-class CourseStatsRequest(APIModel):
-    course_ids: list[uuid.UUID] = Field(max_length=500)
+class OfferingStatsRequest(APIModel):
+    offering_ids: list[uuid.UUID] = Field(max_length=1000)
 
 
-class CourseStats(APIModel):
-    course_id: uuid.UUID
-    code: str
-    name: str
-    semester: str
+class OfferingStats(APIModel):
+    offering_id: uuid.UUID
     lectures_held: int  # CLOSED lectures — the denominator for attendance percentages
+
+
+class LectureCount(APIModel):
+    count: int

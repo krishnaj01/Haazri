@@ -16,7 +16,7 @@ class TestCreate:
     async def test_professor_creates_for_own_course(self, client, world) -> None:
         prof, headers = world.professor()
         course = await world.course(prof)
-        resp = await client.post(SESSIONS, headers=headers, json={"course_id": str(course.id)})
+        resp = await client.post(SESSIONS, headers=headers, json={"offering_id": str(course.id)})
         assert resp.status_code == 201
         body = resp.json()
         assert body["status"] == "CREATED" and body["course_code"] == course.code
@@ -27,33 +27,60 @@ class TestCreate:
         owner, _ = world.professor()
         _, intruder = world.professor()
         course = await world.course(owner)
-        resp = await client.post(SESSIONS, headers=intruder, json={"course_id": str(course.id)})
-        assert resp.status_code == 404 and resp.json()["error"]["code"] == "course_not_found"
+        resp = await client.post(SESSIONS, headers=intruder, json={"offering_id": str(course.id)})
+        assert resp.status_code == 404 and resp.json()["error"]["code"] == "offering_not_found"
 
     async def test_admin_can_create_for_any_course(self, client, world) -> None:
         owner, _ = world.professor()
         _, admin = world.admin()
         course = await world.course(owner)
-        resp = await client.post(SESSIONS, headers=admin, json={"course_id": str(course.id)})
+        resp = await client.post(SESSIONS, headers=admin, json={"offering_id": str(course.id)})
         assert resp.status_code == 201 and resp.json()["professor_id"] == str(owner)
 
     async def test_inactive_course(self, client, world) -> None:
         prof, headers = world.professor()
         course = await world.course(prof, active=False)
-        resp = await client.post(SESSIONS, headers=headers, json={"course_id": str(course.id)})
-        assert resp.json()["error"]["code"] == "course_inactive"
+        resp = await client.post(SESSIONS, headers=headers, json={"offering_id": str(course.id)})
+        assert resp.json()["error"]["code"] == "offering_inactive"
+
+    async def test_unknown_offering(self, client, world) -> None:
+        _, headers = world.professor()
+        resp = await client.post(SESSIONS, headers=headers, json={"offering_id": str(uuid.uuid4())})
+        assert resp.status_code == 404 and resp.json()["error"]["code"] == "offering_not_found"
+
+    async def test_snapshot_and_open_to_all(self, client, world) -> None:
+        prof, headers = world.professor()
+        course = await world.course(prof, code="CS301")
+        body = (
+            await client.post(
+                SESSIONS, headers=headers, json={"offering_id": str(course.id), "open_to_all": True}
+            )
+        ).json()
+        assert body["open_to_all"] is True and body["semester_name"] == "Monsoon 2026"
+        assert body["course_code"] == "CS301" and body["professor_ids"] == [str(prof)]
+
+    async def test_co_professor_can_run_lecture(self, client, world, fake_academic) -> None:
+        p1, h1 = world.professor()
+        p2, h2 = world.professor()
+        course = await world.course(p1)
+        fake_academic.offerings[course.id].professor_ids.append(p2)
+        s = (await client.post(SESSIONS, headers=h2, json={"offering_id": str(course.id)})).json()
+        assert s["professor_id"] == str(p2)
+        assert (await client.post(f"{SESSIONS}/{s['id']}/start", headers=h1)).status_code == 200
+        listed = (await client.get(SESSIONS, headers=h1)).json()
+        assert [x["id"] for x in listed["items"]] == [s["id"]]
 
     async def test_one_open_lecture_per_course(self, client, world) -> None:
         prof, headers = world.professor()
         course = await world.course(prof)
-        await client.post(SESSIONS, headers=headers, json={"course_id": str(course.id)})
-        dup = await client.post(SESSIONS, headers=headers, json={"course_id": str(course.id)})
+        await client.post(SESSIONS, headers=headers, json={"offering_id": str(course.id)})
+        dup = await client.post(SESSIONS, headers=headers, json={"offering_id": str(course.id)})
         assert dup.status_code == 409 and dup.json()["error"]["code"] == "session_already_open"
 
     async def test_new_lecture_after_close(self, client, world) -> None:
         s, headers = await live_session(client, world, end=True)
         await client.post(f"{SESSIONS}/{s['id']}/close", headers=headers)
-        again = await client.post(SESSIONS, headers=headers, json={"course_id": s["course_id"]})
+        again = await client.post(SESSIONS, headers=headers, json={"offering_id": s["offering_id"]})
         assert again.status_code == 201
 
     async def test_student_cannot_create(self, client, world) -> None:
@@ -61,7 +88,7 @@ class TestCreate:
         _, student = world.student()
         course = await world.course(prof)
         assert (
-            await client.post(SESSIONS, headers=student, json={"course_id": str(course.id)})
+            await client.post(SESSIONS, headers=student, json={"offering_id": str(course.id)})
         ).status_code == 403
 
 
@@ -71,7 +98,7 @@ class TestLifecycle:
         course = await world.course(prof)
         pubsub = redis.pubsub()
         s = (
-            await client.post(SESSIONS, headers=headers, json={"course_id": str(course.id)})
+            await client.post(SESSIONS, headers=headers, json={"offering_id": str(course.id)})
         ).json()
         await pubsub.subscribe(f"session:{s['id']}")
 
@@ -118,7 +145,7 @@ class TestLifecycle:
         prof, headers = world.professor()
         course = await world.course(prof)
         s = (
-            await client.post(SESSIONS, headers=headers, json={"course_id": str(course.id)})
+            await client.post(SESSIONS, headers=headers, json={"offering_id": str(course.id)})
         ).json()
         for step in steps:
             assert (
@@ -180,7 +207,7 @@ class TestListing:
             "total"
         ] == 0
         assert (
-            await client.get(SESSIONS, headers=headers, params={"course_id": s["course_id"]})
+            await client.get(SESSIONS, headers=headers, params={"offering_id": s["offering_id"]})
         ).json()["total"] == 1
 
     async def test_students_see_only_live(self, client, world) -> None:
@@ -188,11 +215,13 @@ class TestListing:
         prof, headers = world.professor()
         course = await world.course(prof)
         await client.post(
-            SESSIONS, headers=headers, json={"course_id": str(course.id)}
+            SESSIONS, headers=headers, json={"offering_id": str(course.id)}
         )  # CREATED, not live
         _, student = world.student()
         resp = await client.get(f"{SESSIONS}/live", headers=student)
         assert [s["id"] for s in resp.json()["items"]] == [live["id"]]
+        # Professors only see their own live lectures.
+        assert (await client.get(f"{SESSIONS}/live", headers=headers)).json()["total"] == 0
         assert (await client.get(SESSIONS, headers=student)).status_code == 403
         assert (await client.get(f"{SESSIONS}/{live['id']}", headers=student)).status_code == 403
 
@@ -219,7 +248,7 @@ class TestQREndpoint:
         prof, headers = world.professor()
         course = await world.course(prof)
         s = (
-            await client.post(SESSIONS, headers=headers, json={"course_id": str(course.id)})
+            await client.post(SESSIONS, headers=headers, json={"offering_id": str(course.id)})
         ).json()
         resp = await client.get(f"{SESSIONS}/{s['id']}/qr", headers=headers)
         assert resp.status_code == 409 and resp.json()["error"]["code"] == "session_not_live"
@@ -252,7 +281,6 @@ async def test_rbac_requires_auth(client) -> None:
         ("GET", SESSIONS),
         ("POST", SESSIONS),
         ("GET", f"{SESSIONS}/live"),
-        ("GET", "/api/v1/courses"),
     ]:
         assert (await client.request(method, path, json={})).status_code == 401
 
@@ -265,3 +293,23 @@ async def test_students_cannot_manage(client, world, role) -> None:
         assert (
             await client.post(f"{SESSIONS}/{s['id']}/{action}", headers=headers, json={})
         ).status_code == 403
+
+
+class TestEnrollmentScoping:
+    async def test_live_list_only_enrolled_or_open(self, client, world, fake_academic) -> None:
+        fake_academic.strict = True
+        enrolled_live, _ = await live_session(client, world)
+        other_live, _ = await live_session(client, world)
+        prof, ph = world.professor()
+        open_course = await world.course(prof)
+        opened = (
+            await client.post(
+                SESSIONS, headers=ph, json={"offering_id": str(open_course.id), "open_to_all": True}
+            )
+        ).json()
+        await client.post(f"{SESSIONS}/{opened['id']}/start", headers=ph)
+        sid, student = world.student()
+        fake_academic.enrolled.add((uuid.UUID(enrolled_live["offering_id"]), sid))
+        page = (await client.get(f"{SESSIONS}/live", headers=student)).json()
+        ids = {s["id"] for s in page["items"]}
+        assert ids == {enrolled_live["id"], opened["id"]} and other_live["id"] not in ids

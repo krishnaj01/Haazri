@@ -43,15 +43,19 @@ class AttendanceRepository(BaseRepository[Attendance]):
         return Counts(**{status.value.lower(): n for status, n in rows.all()})
 
     def for_student(
-        self, student_id: uuid.UUID, *, course_id: uuid.UUID | None, status: AttendanceStatus | None
+        self,
+        student_id: uuid.UUID,
+        *,
+        offering_id: uuid.UUID | None,
+        status: AttendanceStatus | None,
     ) -> Select[Any]:
         stmt = (
             select(Attendance)
             .where(Attendance.student_id == student_id)
             .order_by(Attendance.started_at.desc())
         )
-        if course_id:
-            stmt = stmt.where(Attendance.course_id == course_id)
+        if offering_id:
+            stmt = stmt.where(Attendance.offering_id == offering_id)
         if status:
             stmt = stmt.where(Attendance.status == status)
         return stmt
@@ -65,15 +69,15 @@ class AttendanceRepository(BaseRepository[Attendance]):
             )
         )
 
-    async def per_course_for_student(self, student_id: uuid.UUID) -> dict[uuid.UUID, Counts]:
+    async def per_offering_for_student(self, student_id: uuid.UUID) -> dict[uuid.UUID, Counts]:
         rows = await self.db.execute(
-            select(Attendance.course_id, Attendance.status, func.count())
+            select(Attendance.offering_id, Attendance.status, func.count())
             .where(Attendance.student_id == student_id)
-            .group_by(Attendance.course_id, Attendance.status)
+            .group_by(Attendance.offering_id, Attendance.status)
         )
         out: dict[uuid.UUID, Counts] = {}
-        for course_id, status, n in rows.all():
-            setattr(out.setdefault(course_id, Counts()), status.value.lower(), n)
+        for offering_id, status, n in rows.all():
+            setattr(out.setdefault(offering_id, Counts()), status.value.lower(), n)
         return out
 
     async def expire_temporary(self, session_id: uuid.UUID, at: datetime) -> list[uuid.UUID]:

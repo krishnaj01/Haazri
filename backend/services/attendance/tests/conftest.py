@@ -28,7 +28,7 @@ INTERNAL_TOKEN = "internal-test-token"
 @dataclass
 class FakeSession:
     id: uuid.UUID
-    course_id: uuid.UUID
+    offering_id: uuid.UUID
     professor_id: uuid.UUID
     phase: str = "START"
     status: str = "ACTIVE"
@@ -43,10 +43,13 @@ class FakeSession:
         now = utcnow().isoformat()
         return {
             "id": str(self.id),
-            "course_id": str(self.course_id),
+            "offering_id": str(self.offering_id),
             "course_code": self.course_code,
             "course_name": self.course_name,
             "professor_id": str(self.professor_id),
+            "professor_ids": [str(self.professor_id)],
+            "semester_name": "Monsoon 2026",
+            "open_to_all": False,
             "status": self.status,
             "created_at": now,
             "started_at": now,
@@ -64,14 +67,14 @@ class FakeSessions:
     fail_with: AppError | None = None
     fail_on_call: int | None = None  # fail only the N-th validate call (1-based)
     calls: list[dict[str, Any]] = field(default_factory=list)
-    lectures_held: dict[uuid.UUID, int] = field(default_factory=dict)
+    held: dict[uuid.UUID, int] = field(default_factory=dict)
 
     def add(
-        self, professor_id: uuid.UUID | None = None, course_id: uuid.UUID | None = None
+        self, professor_id: uuid.UUID | None = None, offering_id: uuid.UUID | None = None
     ) -> FakeSession:
         s = FakeSession(
             id=uuid.uuid4(),
-            course_id=course_id or uuid.uuid4(),
+            offering_id=offering_id or uuid.uuid4(),
             professor_id=professor_id or uuid.uuid4(),
         )
         self.sessions[s.id] = s
@@ -97,7 +100,7 @@ class FakeSessions:
             raise UpstreamError("bad", code="qr_malformed", status_code=400) from None
         return {
             "session_id": str(s.id),
-            "course_id": str(s.course_id),
+            "offering_id": str(s.offering_id),
             "professor_id": str(s.professor_id),
             "phase": phase,
             "qr_fingerprint": "f" * 64,
@@ -111,17 +114,30 @@ class FakeSessions:
     async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
         return {i: self.sessions[i].as_dict() for i in ids if i in self.sessions}
 
-    async def course_stats(self, course_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
-        return [
-            {
-                "course_id": str(c),
-                "code": f"C-{str(c)[:4]}",
-                "name": "Course",
-                "semester": "2026-ODD",
-                "lectures_held": self.lectures_held.get(c, 0),
+    async def lectures_held(self, offering_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+        return {o: self.held.get(o, 0) for o in offering_ids}
+
+
+@dataclass
+class FakeAcademic:
+    enrolled: dict[uuid.UUID, set[uuid.UUID]] = field(default_factory=dict)  # offering -> students
+
+    async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
+        return {
+            o: {
+                "id": str(o),
+                "course_code": f"C-{str(o)[:4]}",
+                "course_name": "Course",
+                "semester_name": "2026-ODD",
             }
-            for c in course_ids
-        ]
+            for o in ids
+        }
+
+    async def student_offerings(self, student_id: uuid.UUID) -> list[uuid.UUID]:
+        return [o for o, students in self.enrolled.items() if student_id in students]
+
+    async def roster(self, offering_id: uuid.UUID) -> list[uuid.UUID]:
+        return sorted(self.enrolled.get(offering_id, set()))
 
 
 @dataclass
@@ -206,13 +222,19 @@ def auth() -> FakeAuth:
 
 
 @pytest.fixture
-def app(settings, engine, redis, sessions, auth):  # type: ignore[no-untyped-def]
+def academic() -> FakeAcademic:
+    return FakeAcademic()
+
+
+@pytest.fixture
+def app(settings, engine, redis, sessions, auth, academic):  # type: ignore[no-untyped-def]
     application = create_app(settings)
     application.state.db = Database.from_engine(engine)
     application.state.redis = redis
     application.state.jwt_verifier = make_verifier()
     application.state.auth_client = auth
     application.state.session_client = sessions
+    application.state.academic_client = academic
     return application
 
 

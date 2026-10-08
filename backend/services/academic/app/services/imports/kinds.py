@@ -91,6 +91,19 @@ def _dupes(rows: list[tuple[int, Any]], key: Any, column: str, errors: Errors) -
             seen[k] = n
 
 
+def account_problem(user: dict[str, Any] | None, role: Role) -> str | None:
+    """Exact reason an account cannot be used in the given role, or None if it can."""
+    want = role.value.lower()
+    if user is None:
+        return f"No account with this email — upload the {want} first"
+    if user.get("role") != role:
+        have = (user.get("role") or "unregistered user").lower()
+        return f"This account is a {have}, not a {want}"
+    if user.get("status") != UserStatus.ACTIVE:
+        return f"The {want}'s account is {str(user.get('status')).lower().replace('_', ' ')}"
+    return None
+
+
 def _record(inserted: list[Any], keyed: dict[Any, int], out: Outcome) -> None:
     """Rows the database accepted are created; the rest lost a unique-key race → skipped."""
     got = {tuple(r) if len(r) > 1 else r[0] for r in inserted}
@@ -343,7 +356,7 @@ class OfferingsImporter(Importer[OfferingRow]):
         profs = {
             e: uuid.UUID(u["id"])
             for e, u in people.items()
-            if u.get("role") == Role.PROFESSOR and u.get("status") == UserStatus.ACTIVE
+            if account_problem(u, Role.PROFESSOR) is None
         }
         for n, r in rows:
             course = courses.get(r.course_code)
@@ -354,8 +367,8 @@ class OfferingsImporter(Importer[OfferingRow]):
             if r.semester_code not in semesters:
                 errors.add(n, "semester_code", r.semester_code, "Unknown semester")
             for e in r.professor_emails:
-                if e not in profs:
-                    errors.add(n, "professor_emails", e, "Not an active professor")
+                if problem := account_problem(people.get(e), Role.PROFESSOR):
+                    errors.add(n, "professor_emails", e, problem)
         ok = errors.ok(rows)
         existing = await OfferingRepository(self.db).for_pairs(
             (courses[r.course_code].id, semesters[r.semester_code].id) for _, r in ok
@@ -616,6 +629,8 @@ class EnrollmentsImporter(Importer[EnrollmentRow]):
                 errors.add(
                     n, "course_code", r.course_code, "Course is not offered in this semester"
                 )
+            elif offering is not None and not (offering.is_active and offering.course.is_active):
+                errors.add(n, "course_code", r.course_code, "This course offering is inactive")
 
             student: uuid.UUID | None = None
             if r.roll_no:
@@ -634,10 +649,18 @@ class EnrollmentsImporter(Importer[EnrollmentRow]):
                 acc = accounts.get(r.student_email)
                 if p is not None and p.role == Role.STUDENT:
                     student = p.user_id
-                elif p is None and acc and acc.get("role") == Role.STUDENT:
+                elif p is not None:
+                    errors.add(
+                        n,
+                        "student_email",
+                        r.student_email,
+                        f"This person is a {p.role.value.lower()}, not a student",
+                    )
+                    continue
+                elif (problem := account_problem(acc, Role.STUDENT)) is None and acc:
                     student = uuid.UUID(acc["id"])
                 else:
-                    errors.add(n, "student_email", r.student_email, "No student with this email")
+                    errors.add(n, "student_email", r.student_email, problem or "No such student")
                     continue
             if offering and student:
                 resolved.append((n, (offering.id, student)))

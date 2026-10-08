@@ -41,7 +41,7 @@ class TestMyAttendance:
         ).json()["total"] == 1
         assert (
             await client.get(
-                "/api/v1/attendance/me", headers=me, params={"course_id": str(a.course_id)}
+                "/api/v1/attendance/me", headers=me, params={"offering_id": str(a.offering_id)}
             )
         ).json()["total"] == 1
 
@@ -49,15 +49,16 @@ class TestMyAttendance:
         _, me = user()
         course = uuid.uuid4()
         for confirm in (True, True, False):
-            await _mark(client, sessions, me, sessions.add(course_id=course), confirm=confirm)
-        sessions.lectures_held[course] = 4
+            await _mark(client, sessions, me, sessions.add(offering_id=course), confirm=confirm)
+        sessions.held[course] = 4
         summary = (await client.get("/api/v1/attendance/me/summary", headers=me)).json()
         assert summary == [
             {
-                "course_id": str(course),
+                "offering_id": str(course),
                 "course_code": f"C-{str(course)[:4]}",
                 "course_name": "Course",
                 "semester": "2026-ODD",
+                "enrolled": False,
                 "lectures_held": 4,
                 "confirmed": 2,
                 "expired": 0,
@@ -65,6 +66,18 @@ class TestMyAttendance:
                 "percentage": 50.0,
             }
         ]
+
+    async def test_summary_includes_enrolled_without_attendance(
+        self, client, sessions, academic
+    ) -> None:
+        sid, me = user()
+        quiet = uuid.uuid4()
+        academic.enrolled[quiet] = {sid}
+        sessions.held[quiet] = 3
+        summary = (await client.get("/api/v1/attendance/me/summary", headers=me)).json()
+        assert [
+            (c["offering_id"], c["enrolled"], c["lectures_held"], c["percentage"]) for c in summary
+        ] == [(str(quiet), True, 3, 0.0)]
 
     async def test_summary_no_lectures_held(self, client, sessions) -> None:
         _, me = user()
@@ -97,6 +110,36 @@ class TestSessionRoster:
         assert body["session"]["course_code"] == s.course_code
         names = {r["student"]["name"] for r in body["records"]}
         assert "Alice" in names and len(body["records"]) == 2
+
+    async def test_roster_lists_enrolled_absentees(self, client, sessions, academic) -> None:
+        prof_id, prof = user(Role.PROFESSOR)
+        s = sessions.add(professor_id=prof_id)
+        here_id, here = user()
+        away_id, _ = user()
+        academic.enrolled[s.offering_id] = {here_id, away_id}
+        await _mark(client, sessions, here, s)
+        body = (await client.get(f"/api/v1/attendance/sessions/{s.id}", headers=prof)).json()
+        assert [p["id"] for p in body["absent"]] == [str(away_id)]
+        csv_text = (
+            await client.get(f"/api/v1/attendance/sessions/{s.id}/export.csv", headers=prof)
+        ).text
+        assert "ABSENT" in csv_text
+
+    async def test_co_professor_sees_roster(self, client, sessions) -> None:
+        s = sessions.add()
+        co_id, co = user(Role.PROFESSOR)
+        sessions.sessions[s.id].professor_id = s.professor_id
+        orig = s.as_dict
+
+        def with_co():  # type: ignore[no-untyped-def]
+            d = orig()
+            d["professor_ids"].append(str(co_id))
+            return d
+
+        s.as_dict = with_co  # type: ignore[method-assign]
+        assert (
+            await client.get(f"/api/v1/attendance/sessions/{s.id}", headers=co)
+        ).status_code == 200
 
     async def test_other_professor_gets_404(self, client, sessions) -> None:
         s = sessions.add(professor_id=uuid.uuid4())

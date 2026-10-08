@@ -3,7 +3,7 @@ import uuid
 import httpx
 import respx
 
-from app.services.clients import AuthClient, SessionClient
+from app.services.clients import AcademicClient, AuthClient, SessionClient
 from common.internal import InternalClient
 
 BASE = "http://svc.test"
@@ -42,8 +42,8 @@ async def test_session_client() -> None:
     respx.post(f"{BASE}/internal/sessions/lookup").mock(
         return_value=httpx.Response(200, json=[{"id": str(sid)}])
     )
-    respx.post(f"{BASE}/internal/courses/stats").mock(
-        return_value=httpx.Response(200, json=[{"course_id": "x"}])
+    respx.post(f"{BASE}/internal/offerings/stats").mock(
+        return_value=httpx.Response(200, json=[{"offering_id": str(sid), "lectures_held": 3}])
     )
     c = SessionClient(InternalClient(BASE, "t"))
     assert (await c.validate(token="t", student_id=sid, scanned_at=1, received_at=2))[
@@ -52,5 +52,24 @@ async def test_session_client() -> None:
     assert (await c.get(sid))["id"] == str(sid)
     assert await c.lookup([sid]) == {sid: {"id": str(sid)}}
     assert await c.lookup([]) == {}
-    assert await c.course_stats([sid]) == [{"course_id": "x"}]
-    assert await c.course_stats([]) == []
+    assert await c.lectures_held([sid]) == {sid: 3}
+    assert await c.lectures_held([]) == {}
+
+
+@respx.mock
+async def test_academic_client() -> None:
+    oid, sid = uuid.uuid4(), uuid.uuid4()
+    respx.post(f"{BASE}/internal/offerings/lookup").mock(
+        return_value=httpx.Response(200, json=[{"id": str(oid), "course_code": "CS1"}])
+    )
+    respx.get(f"{BASE}/internal/students/{sid}/offerings").mock(
+        return_value=httpx.Response(200, json={"offering_ids": [str(oid)]})
+    )
+    respx.get(f"{BASE}/internal/offerings/{oid}/roster").mock(
+        return_value=httpx.Response(200, json={"student_ids": [str(sid)]})
+    )
+    c = AcademicClient(InternalClient(BASE, "t"))
+    assert (await c.lookup([oid]))[oid]["course_code"] == "CS1"
+    assert await c.lookup([]) == {}
+    assert await c.student_offerings(sid) == [oid]
+    assert await c.roster(oid) == [sid]

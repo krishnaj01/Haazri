@@ -25,12 +25,12 @@ def server() -> fakeredis.FakeServer:
 
 
 @pytest.fixture
-async def ws_env(pg_url, settings, fake_auth, fake_attendance, server, client, world):  # type: ignore[no-untyped-def]
+async def ws_env(pg_url, settings, fake_academic, fake_attendance, server, client, world):  # type: ignore[no-untyped-def]
     """A live lecture (created through the normal async client) + a TestClient app for sockets."""
     session, headers = await live_session(client, world)
     engine = create_async_engine(pg_url, poolclass=NullPool)
     redis = fakeredis.aioredis.FakeRedis(server=server, decode_responses=True)
-    app = build_app(settings, Database.from_engine(engine), redis, fake_auth, fake_attendance)
+    app = build_app(settings, Database.from_engine(engine), redis, fake_academic, fake_attendance)
     yield app, session, headers
     await engine.dispose()
 

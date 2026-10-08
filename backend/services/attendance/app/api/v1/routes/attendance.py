@@ -45,11 +45,11 @@ async def scan_verify(body: ScanVerifyRequest, actor: Marker, svc: Scans) -> Sca
 async def my_attendance(
     actor: Own,
     svc: Reports,
-    course_id: uuid.UUID | None = None,
+    offering_id: uuid.UUID | None = None,
     status: AttendanceStatus | None = None,
     params: PageParams = Depends(page_params),
 ) -> Page[MyAttendance]:
-    items, total = await svc.my_history(actor, params, course_id=course_id, status=status)
+    items, total = await svc.my_history(actor, params, offering_id=offering_id, status=status)
     return Page.build(items, total, params)
 
 

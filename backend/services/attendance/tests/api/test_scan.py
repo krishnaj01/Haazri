@@ -63,7 +63,7 @@ class TestStartPhase:
         assert resp.json()["outcome"] == "marked" and resp.json()["record"]["status"] == "TEMPORARY"
 
         rec = await record_for(db, sid, s.id)
-        assert rec.status == AttendanceStatus.TEMPORARY and rec.course_id == s.course_id
+        assert rec.status == AttendanceStatus.TEMPORARY and rec.offering_id == s.offering_id
         assert int(rec.start_scanned_at.timestamp() * 1000) == scanned
         assert rec.start_received_at >= rec.start_scanned_at
         events = (await db.scalars(select(AttendanceEvent.event_type))).all()
@@ -435,7 +435,7 @@ class TestFinalPhase:
                 setup, app.state.redis, app.state.settings, app.state.auth_client, sessions
             )
             pending = {
-                "course_id": str(s.course_id),
+                "offering_id": str(s.offering_id),
                 "qr_fingerprint": "a" * 64,
                 "scanned_at": now_ms(),
                 "received_at": now_ms(),
@@ -474,7 +474,7 @@ class TestFinalPhase:
             id=sid, email="s@iitbhilai.ac.in", role=Role.STUDENT, status=UserStatus.ACTIVE
         )
         pending = {
-            "course_id": str(s.course_id),
+            "offering_id": str(s.offering_id),
             "qr_fingerprint": "a" * 64,
             "scanned_at": now_ms(),
             "received_at": now_ms(),

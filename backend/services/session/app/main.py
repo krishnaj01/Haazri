@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from app.api.v1.router import routers
 from app.core.config import Settings, get_settings
-from app.services.clients import AttendanceClient, AuthClient
+from app.services.clients import AcademicClient, AttendanceClient
 from app.services.qr import SecretBox
 from app.services.sweeper import Sweeper
 from common.app_factory import create_service_app
@@ -34,10 +34,10 @@ def create_app(settings: Settings | None = None, *, run_sweeper: bool = True) ->
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         token = settings.internal_token.get_secret_value()
         owned: list[InternalClient] = []
-        if not hasattr(app.state, "auth_client"):
-            client = InternalClient(settings.auth_service_url, token)
+        if not hasattr(app.state, "academic_client"):
+            client = InternalClient(settings.academic_service_url, token)
             owned.append(client)
-            app.state.auth_client = AuthClient(client)
+            app.state.academic_client = AcademicClient(client)
         if not hasattr(app.state, "attendance_client"):
             client = InternalClient(settings.attendance_service_url, token)
             owned.append(client)

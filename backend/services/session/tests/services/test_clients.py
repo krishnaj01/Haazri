@@ -4,7 +4,7 @@ import httpx
 import pytest
 import respx
 
-from app.services.clients import AttendanceClient, AuthClient
+from app.services.clients import AcademicClient, AttendanceClient
 from common.errors import ServiceUnavailable
 from common.internal import InternalClient, UpstreamError
 
@@ -17,19 +17,23 @@ def internal() -> InternalClient:
 
 
 @respx.mock
-async def test_auth_client(internal) -> None:
-    uid = uuid.uuid4()
-    route = respx.get(f"{BASE}/internal/users/{uid}").mock(
-        return_value=httpx.Response(200, json={"id": str(uid)})
+async def test_academic_client(internal) -> None:
+    oid, sid = uuid.uuid4(), uuid.uuid4()
+    route = respx.get(f"{BASE}/internal/offerings/{oid}").mock(
+        return_value=httpx.Response(200, json={"id": str(oid)})
     )
-    respx.post(f"{BASE}/internal/users/lookup").mock(
-        return_value=httpx.Response(200, json=[{"id": str(uid), "name": "P"}])
+    check = respx.post(f"{BASE}/internal/enrollments/check").mock(
+        return_value=httpx.Response(200, json={"enrolled": True})
     )
-    client = AuthClient(internal)
-    assert (await client.get_user(uid))["id"] == str(uid)
+    respx.get(f"{BASE}/internal/students/{sid}/offerings").mock(
+        return_value=httpx.Response(200, json={"offering_ids": [str(oid)]})
+    )
+    client = AcademicClient(internal)
+    assert (await client.get_offering(oid))["id"] == str(oid)
     assert route.calls[0].request.headers["X-Internal-Token"] == "tok"
-    assert await client.lookup([uid, uid]) == {uid: {"id": str(uid), "name": "P"}}
-    assert await client.lookup([]) == {}
+    assert await client.is_enrolled(oid, sid) is True
+    assert b'"student_id"' in check.calls[0].request.content
+    assert await client.student_offerings(sid) == [oid]
 
 
 @respx.mock

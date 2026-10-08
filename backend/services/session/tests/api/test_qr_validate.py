@@ -132,7 +132,7 @@ class TestStartPhase:
         course = await world.course(prof)
         s = (
             await client.post(
-                "/api/v1/sessions", headers=headers, json={"course_id": str(course.id)}
+                "/api/v1/sessions", headers=headers, json={"offering_id": str(course.id)}
             )
         ).json()
         token, _, _ = await token_at(db, s["id"], QRPhase.START, now_ms(), settings)
@@ -294,19 +294,57 @@ async def test_internal_session_lookup(client, world, internal) -> None:
     ).json() == []
 
 
-async def test_internal_course_stats(client, world, internal) -> None:
+async def test_internal_offering_stats_and_count(client, world, internal) -> None:
     done, headers = await live_session(client, world, end=True)
     await client.post(f"/api/v1/sessions/{done['id']}/close", headers=headers)
-    await client.post("/api/v1/sessions", headers=headers, json={"course_id": done["course_id"]})
-    prof, _ = world.professor()
-    empty = await world.course(prof)
-    resp = await client.post(
-        "/internal/courses/stats",
-        headers=internal,
-        json={"course_ids": [done["course_id"], str(empty.id), str(uuid.uuid4())]},
+    await client.post(
+        "/api/v1/sessions", headers=headers, json={"offering_id": done["offering_id"]}
     )
-    stats = {s["course_id"]: s["lectures_held"] for s in resp.json()}
-    assert stats == {done["course_id"]: 1, str(empty.id): 0}
-    assert (
-        await client.post("/internal/courses/stats", headers=internal, json={"course_ids": []})
-    ).json() == []
+    empty = str(uuid.uuid4())
+    resp = await client.post(
+        "/internal/offerings/stats",
+        headers=internal,
+        json={"offering_ids": [done["offering_id"], empty]},
+    )
+    assert {s["offering_id"]: s["lectures_held"] for s in resp.json()} == {
+        done["offering_id"]: 1,
+        empty: 0,
+    }
+    count = await client.get(
+        f"/internal/offerings/{done['offering_id']}/lecture-count", headers=internal
+    )
+    assert count.json() == {"count": 2}
+
+
+class TestEnrollment:
+    async def test_not_enrolled_rejected(  # type: ignore[no-untyped-def]
+        self, client, world, db, internal, settings, fake_academic
+    ):
+        fake_academic.strict = True
+        s, _ = await live_session(client, world)
+        now = now_ms()
+        token, _, _ = await token_at(db, s["id"], QRPhase.START, now, settings)
+        resp = await validate(client, internal, token, now)
+        assert resp.status_code == 403 and resp.json()["error"]["code"] == "not_enrolled"
+        student = uuid.uuid4()
+        fake_academic.enrolled.add((uuid.UUID(s["offering_id"]), student))
+        assert (await validate(client, internal, token, now, student=student)).status_code == 200
+
+    async def test_open_to_all_skips_enrollment(  # type: ignore[no-untyped-def]
+        self, client, world, db, internal, settings, fake_academic
+    ):
+        fake_academic.strict = True
+        prof, headers = world.professor()
+        course = await world.course(prof)
+        s = (
+            await client.post(
+                "/api/v1/sessions",
+                headers=headers,
+                json={"offering_id": str(course.id), "open_to_all": True},
+            )
+        ).json()
+        await client.post(f"/api/v1/sessions/{s['id']}/start", headers=headers)
+        now = now_ms()
+        token, _, _ = await token_at(db, s["id"], QRPhase.START, now, settings)
+        resp = await validate(client, internal, token, now)
+        assert resp.status_code == 200 and resp.json()["offering_id"] == s["offering_id"]

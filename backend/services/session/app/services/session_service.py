@@ -12,13 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.models import LectureSession, SessionStatus
-from app.repositories.courses import CourseRepository
 from app.repositories.sessions import SessionRepository
 from app.schemas.session import QROut, QRValidateResponse, SessionOut, WSTicket
+from app.services.clients import AcademicDirectory
 from app.services.qr import QRCodec, QRPhase, SecretBox, new_secret, token_fingerprint
 from app.services.realtime import publish
 from common.audit import AuditEventType, write_audit
-from common.errors import BadRequest, Conflict, NotFound
+from common.errors import BadRequest, Conflict, Forbidden, NotFound
+from common.internal import UpstreamError
 from common.pagination import PageParams
 from common.redis import redis_guard
 from common.security.deps import CurrentUser
@@ -44,10 +45,13 @@ PHASE_FOR_STATUS = {
 def session_out(s: LectureSession) -> SessionOut:
     return SessionOut(
         id=s.id,
-        course_id=s.course_id,
-        course_code=s.course.code,
-        course_name=s.course.name,
+        offering_id=s.offering_id,
+        course_code=s.course_code,
+        course_name=s.course_name,
+        semester_name=s.semester_name,
         professor_id=s.professor_id,
+        professor_ids=list(s.professor_ids),
+        open_to_all=s.open_to_all,
         status=s.status,
         created_at=s.created_at,
         started_at=s.started_at,
@@ -62,22 +66,29 @@ def status_event(s: LectureSession) -> dict[str, Any]:
 
 
 class SessionService:
-    def __init__(self, db: AsyncSession, redis: Redis, settings: Settings, box: SecretBox) -> None:
+    def __init__(
+        self,
+        db: AsyncSession,
+        redis: Redis,
+        settings: Settings,
+        box: SecretBox,
+        academic: AcademicDirectory | None = None,
+    ) -> None:
         self.db = db
         self.redis = redis
         self.settings = settings
         self.box = box
         self.codec = QRCodec(settings.qr_rotation_seconds)
         self.sessions = SessionRepository(db)
-        self.courses = CourseRepository(db)
+        self.academic = academic
 
     # ---- access ---------------------------------------------------------------------------
     async def owned(
         self, actor: CurrentUser, session_id: uuid.UUID, *, for_update: bool = False
     ) -> LectureSession:
-        """Owner professor (or admin) only. Others get 404, never a hint the session exists."""
+        """The offering's professors (or an admin) only. Others get 404, never a hint."""
         session = await self.sessions.get(session_id, for_update=for_update)
-        if session is None or (actor.role != Role.ADMIN and session.professor_id != actor.id):
+        if session is None or (actor.role != Role.ADMIN and actor.id not in session.professor_ids):
             raise NotFound("Session not found", code="session_not_found")
         return session
 
@@ -87,18 +98,27 @@ class SessionService:
         params: PageParams,
         *,
         statuses: list[SessionStatus] | None,
-        course_id: uuid.UUID | None,
+        offering_id: uuid.UUID | None,
     ) -> tuple[list[LectureSession], int]:
         professor_id = actor.id if actor.role == Role.PROFESSOR else None
         stmt = self.sessions.search(
-            statuses=statuses, course_id=course_id, professor_id=professor_id
+            statuses=statuses, offering_id=offering_id, professor_id=professor_id
         )
         return await self.sessions.page(stmt, params)
 
-    async def live(self, params: PageParams) -> tuple[list[LectureSession], int]:
-        stmt = self.sessions.search(
-            statuses=[SessionStatus.ACTIVE, SessionStatus.FINAL_VERIFICATION]
-        )
+    async def live(
+        self, actor: CurrentUser, params: PageParams
+    ) -> tuple[list[LectureSession], int]:
+        """Students: lectures they may scan (enrolled, or open to all). Professors: their own."""
+        live = [SessionStatus.ACTIVE, SessionStatus.FINAL_VERIFICATION]
+        if actor.role == Role.STUDENT:
+            assert self.academic is not None
+            mine = await self.academic.student_offerings(actor.id)
+            stmt = self.sessions.search(statuses=live, student_offerings=mine)
+        elif actor.role == Role.PROFESSOR:
+            stmt = self.sessions.search(statuses=live, professor_id=actor.id)
+        else:
+            stmt = self.sessions.search(statuses=live)
         return await self.sessions.page(stmt, params)
 
     # ---- lifecycle --------------------------------------------------------------------------
@@ -122,24 +142,50 @@ class SessionService:
             metadata=meta,
         )
 
-    async def create(self, actor: CurrentUser, course_id: uuid.UUID) -> LectureSession:
-        course = await self.courses.get(course_id)
-        if course is None or (actor.role != Role.ADMIN and course.professor_id != actor.id):
-            raise NotFound("Course not found", code="course_not_found")
-        if not course.is_active:
-            raise Conflict("Course is inactive", code="course_inactive")
-        if await self.sessions.open_for_course(course_id):
+    async def create(
+        self, actor: CurrentUser, offering_id: uuid.UUID, *, open_to_all: bool = False
+    ) -> LectureSession:
+        assert self.academic is not None
+        try:
+            offering = await self.academic.get_offering(offering_id)
+        except UpstreamError as exc:
+            if exc.status_code == 404:
+                raise NotFound("Course offering not found", code="offering_not_found") from exc
+            raise
+        professors = [uuid.UUID(p) for p in offering["professor_ids"]]
+        if actor.role != Role.ADMIN and actor.id not in professors:
+            raise NotFound("Course offering not found", code="offering_not_found")
+        if not offering["is_active"]:
+            raise Conflict("This course offering is inactive", code="offering_inactive")
+        if not professors:
+            raise Conflict("No professor is assigned to this offering", code="no_professor")
+        if await self.sessions.open_for_offering(offering_id):
             raise Conflict("This course already has an open lecture", code="session_already_open")
+        primary = offering.get("primary_professor_id")
         session = self.sessions.add(
             LectureSession(
-                course_id=course.id,
-                professor_id=course.professor_id,
+                offering_id=offering_id,
+                course_code=offering["course_code"],
+                course_name=offering["course_name"],
+                semester_name=offering["semester_name"],
+                professor_id=actor.id
+                if actor.role != Role.ADMIN
+                else uuid.UUID(primary or professors[0]),
+                professor_ids=professors,
+                open_to_all=open_to_all,
                 status=SessionStatus.CREATED,
                 qr_secret=self.box.seal(new_secret()),
             )
         )
         await self.db.flush()
-        self._audit(actor.id, actor.role, AuditEventType.SESSION_CREATED, session)
+        self._audit(
+            actor.id,
+            actor.role,
+            AuditEventType.SESSION_CREATED,
+            session,
+            offering_id=str(offering_id),
+            open_to_all=open_to_all,
+        )
         try:
             await self.db.commit()
         except IntegrityError as exc:
@@ -289,10 +335,15 @@ class SessionService:
             raise Conflict(
                 "Attendance for this lecture is already finalised", code="session_finalized"
             )
+        # Enrolled-only unless the professor opened this lecture to everyone.
+        if not session.open_to_all:
+            assert self.academic is not None
+            if not await self.academic.is_enrolled(session.offering_id, student_id):
+                raise Forbidden("You are not enrolled in this course", code="not_enrolled")
 
         return QRValidateResponse(
             session_id=session.id,
-            course_id=session.course_id,
+            offering_id=session.offering_id,
             professor_id=session.professor_id,
             phase=payload.phase,
             qr_fingerprint=token_fingerprint(token),

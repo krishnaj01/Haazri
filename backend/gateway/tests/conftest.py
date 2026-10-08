@@ -75,7 +75,7 @@ def upstreams() -> dict[str, httpx.AsyncClient]:
         name: httpx.AsyncClient(
             transport=httpx.ASGITransport(app=echo_app(name)), base_url=f"http://{name}"
         )
-        for name in ("auth", "session", "attendance")
+        for name in ("auth", "session", "attendance", "academic")
     }
 
 

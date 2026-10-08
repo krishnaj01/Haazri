@@ -19,14 +19,14 @@ AllReader = permitted(Permission.SESSION_MANAGE_OWN)
 
 @router.post("", response_model=SessionOut, status_code=201)
 async def create_session(body: SessionCreate, actor: Creator, svc: Sessions) -> SessionOut:
-    return session_out(await svc.create(actor, body.course_id))
+    return session_out(await svc.create(actor, body.offering_id, open_to_all=body.open_to_all))
 
 
 @router.get("/live", response_model=Page[SessionOut], summary="Lectures currently accepting scans")
 async def live_sessions(
-    _: Viewer, svc: Sessions, params: PageParams = Depends(page_params)
+    actor: Viewer, svc: Sessions, params: PageParams = Depends(page_params)
 ) -> Page[SessionOut]:
-    rows, total = await svc.live(params)
+    rows, total = await svc.live(actor, params)
     return Page.build([session_out(s) for s in rows], total, params)
 
 
@@ -35,10 +35,10 @@ async def list_sessions(
     actor: AllReader,
     svc: Sessions,
     status: list[SessionStatus] | None = Query(default=None),
-    course_id: uuid.UUID | None = None,
+    offering_id: uuid.UUID | None = None,
     params: PageParams = Depends(page_params),
 ) -> Page[SessionOut]:
-    rows, total = await svc.list_visible(actor, params, statuses=status, course_id=course_id)
+    rows, total = await svc.list_visible(actor, params, statuses=status, offering_id=offering_id)
     return Page.build([session_out(s) for s in rows], total, params)
 
 

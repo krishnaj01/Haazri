@@ -137,7 +137,7 @@ class ScanService:
             "challenge": ceremony["challenge"],
             "qr_token": qr_token,
             "qr_fingerprint": qr["qr_fingerprint"],
-            "course_id": qr["course_id"],
+            "offering_id": qr["offering_id"],
             "scanned_at": scanned_at,
             "received_at": received_at,
         }
@@ -225,7 +225,7 @@ class ScanService:
             {
                 "student_id": actor.id,
                 "lecture_session_id": session_id,
-                "course_id": uuid.UUID(pending["course_id"]),
+                "offering_id": uuid.UUID(pending["offering_id"]),
                 "credential_id": uuid.UUID(cred["credential_id"]),
                 "start_token_hash": pending["qr_fingerprint"],
                 "start_scanned_at": from_ms(pending["scanned_at"]),

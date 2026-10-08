@@ -3,9 +3,9 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 
-from app.models import Course, LectureSession, SessionStatus
+from app.models import LectureSession, SessionStatus
 from common.repository import BaseRepository
 
 
@@ -23,23 +23,42 @@ class SessionRepository(BaseRepository[LectureSession]):
         self,
         *,
         statuses: Sequence[SessionStatus] | None = None,
-        course_id: uuid.UUID | None = None,
+        offering_id: uuid.UUID | None = None,
         professor_id: uuid.UUID | None = None,
+        student_offerings: list[uuid.UUID] | None = None,
     ) -> Select[Any]:
         stmt = select(LectureSession).order_by(LectureSession.created_at.desc())
         if statuses:
             stmt = stmt.where(LectureSession.status.in_(statuses))
-        if course_id:
-            stmt = stmt.where(LectureSession.course_id == course_id)
+        if offering_id:
+            stmt = stmt.where(LectureSession.offering_id == offering_id)
         if professor_id:
-            stmt = stmt.where(LectureSession.professor_id == professor_id)
+            stmt = stmt.where(LectureSession.professor_ids.contains([professor_id]))
+        if student_offerings is not None:  # what a student may scan: enrolled or open lectures
+            stmt = stmt.where(
+                or_(
+                    LectureSession.open_to_all.is_(True),
+                    LectureSession.offering_id.in_(student_offerings),
+                )
+            )
         return stmt
 
-    async def open_for_course(self, course_id: uuid.UUID) -> LectureSession | None:
+    async def open_for_offering(self, offering_id: uuid.UUID) -> LectureSession | None:
         return await self.db.scalar(
             select(LectureSession).where(
-                LectureSession.course_id == course_id, LectureSession.status != SessionStatus.CLOSED
+                LectureSession.offering_id == offering_id,
+                LectureSession.status != SessionStatus.CLOSED,
             )
+        )
+
+    async def count_for_offering(self, offering_id: uuid.UUID) -> int:
+        return int(
+            await self.db.scalar(
+                select(func.count())
+                .select_from(LectureSession)
+                .where(LectureSession.offering_id == offering_id)
+            )
+            or 0
         )
 
     async def due_for_close(self, now: datetime) -> list[LectureSession]:
@@ -70,19 +89,15 @@ class SessionRepository(BaseRepository[LectureSession]):
             return []
         return list(await self.db.scalars(select(LectureSession).where(LectureSession.id.in_(ids))))
 
-    async def course_stats(self, course_ids: list[uuid.UUID]) -> list[tuple[Course, int]]:
-        if not course_ids:
-            return []
-        held = (
-            select(LectureSession.course_id, func.count().label("held"))
-            .where(LectureSession.status == SessionStatus.CLOSED)
-            .group_by(LectureSession.course_id)
-            .subquery()
-        )
+    async def lectures_held(self, offering_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+        if not offering_ids:
+            return {}
         rows = await self.db.execute(
-            select(Course, func.coalesce(held.c.held, 0))
-            .outerjoin(held, held.c.course_id == Course.id)
-            .where(Course.id.in_(course_ids))
-            .order_by(Course.code)
+            select(LectureSession.offering_id, func.count())
+            .where(
+                LectureSession.offering_id.in_(offering_ids),
+                LectureSession.status == SessionStatus.CLOSED,
+            )
+            .group_by(LectureSession.offering_id)
         )
-        return [(course, int(n)) for course, n in rows.all()]
+        return {oid: int(n) for oid, n in rows.all()}

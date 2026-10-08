@@ -1,5 +1,6 @@
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -17,7 +18,7 @@ from app.services.imports.framework import (
 )
 from app.services.imports.kinds import IMPORTERS
 from common.audit import AuditEventType
-from common.errors import AppError, NotFound
+from common.errors import AppError, Conflict, NotFound
 from common.security.deps import CurrentUser
 
 
@@ -98,7 +99,18 @@ class ImportService:
             await self.db.rollback()
             return report(imp.kind, total, dry_run=dry_run, out=out, errors=errors)
 
-        await importer.apply(plan, out)
+        try:
+            await importer.apply(plan, out)
+            await self.db.flush()
+        except IntegrityError as exc:
+            # Every reference was checked above, so this only happens if related data was
+            # changed or deleted while the upload ran. Nothing from this upload is kept.
+            await self.db.rollback()
+            raise Conflict(
+                "Related records changed while importing (for example a department or course "
+                "was deleted). Nothing was imported — please upload the file again.",
+                code="import_conflict",
+            ) from exc
         audit(
             self.db,
             actor,

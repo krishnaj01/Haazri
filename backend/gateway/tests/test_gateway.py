@@ -10,7 +10,8 @@ class TestProxying:
     async def test_routes_to_right_upstream(self, client, token) -> None:
         for path, service in [
             ("/api/v1/auth/me", "auth"),
-            ("/api/v1/courses", "session"),
+            ("/api/v1/sessions/live", "session"),
+            ("/api/v1/academic/offerings", "academic"),
             ("/api/v1/attendance/me", "attendance"),
         ]:
             assert echoed(await client.get(path, headers=token))["service"] == service
@@ -146,7 +147,7 @@ class TestResilience:
         app.state.upstreams["session"] = httpx.AsyncClient(
             transport=httpx.MockTransport(boom), base_url="http://s"
         )
-        resp = await client.get("/api/v1/courses", headers=token)
+        resp = await client.get("/api/v1/sessions/live", headers=token)
         assert resp.status_code == 503 and resp.json()["error"]["code"] == "upstream_unavailable"
 
     async def test_upstream_timeout(self, client, app, token) -> None:
@@ -156,13 +157,19 @@ class TestResilience:
         app.state.upstreams["session"] = httpx.AsyncClient(
             transport=httpx.MockTransport(slow), base_url="http://s"
         )
-        resp = await client.get("/api/v1/courses", headers=token)
+        resp = await client.get("/api/v1/sessions/live", headers=token)
         assert resp.status_code == 502 and resp.json()["error"]["code"] == "upstream_timeout"
 
     async def test_health_aggregates(self, client, app) -> None:
         body = (await client.get("/health")).json()
         assert body["status"] == "ok"
-        assert body["checks"] == {"auth": "ok", "session": "ok", "attendance": "ok", "redis": "ok"}
+        assert body["checks"] == {
+            "auth": "ok",
+            "session": "ok",
+            "attendance": "ok",
+            "academic": "ok",
+            "redis": "ok",
+        }
 
     async def test_health_degraded(self, client, app) -> None:
         def boom(request: httpx.Request) -> httpx.Response:
@@ -216,6 +223,7 @@ class TestDocs:
             "/api/v1/auth/thing",
             "/api/v1/session/thing",
             "/api/v1/attendance/thing",
+            "/api/v1/academic/thing",
         }
         assert {"AuthModel", "SessionModel", "AttendanceModel"} <= set(
             spec["components"]["schemas"]

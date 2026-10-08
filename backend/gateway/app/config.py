@@ -10,6 +10,7 @@ class Settings(BaseServiceSettings):
     auth_service_url: str = "http://auth:8000"
     session_service_url: str = "http://session:8000"
     attendance_service_url: str = "http://attendance:8000"
+    academic_service_url: str = "http://academic:8000"
     routes_file: Path = Path(__file__).with_name("routes.yaml")
 
     upstream_timeout_seconds: float = 15.0
@@ -22,6 +23,7 @@ class Settings(BaseServiceSettings):
             "auth": self.auth_service_url,
             "session": self.session_service_url,
             "attendance": self.attendance_service_url,
+            "academic": self.academic_service_url,
         }
 
 

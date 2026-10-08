@@ -10,7 +10,8 @@ routes:
   - { prefix: /api/v1/webauthn, upstream: auth, auth: required, tier: sensitive }
   - { prefix: /api/v1/devices, upstream: auth, auth: required, tier: default }
   - { prefix: /api/v1/admin, upstream: auth, auth: required, tier: default }
-  - { prefix: /api/v1/courses, upstream: session, auth: required, tier: default }
+  - { prefix: /api/v1/academic/imports, upstream: academic, auth: required, tier: sensitive }
+  - { prefix: /api/v1/academic, upstream: academic, auth: required, tier: default }
   - { prefix: /api/v1/sessions, upstream: session, auth: required, tier: default }
   - { prefix: /api/v1/ws, upstream: session, auth: none, tier: default, websocket: true }
   - { prefix: /api/v1/attendance/scan, upstream: attendance, auth: required, tier: sensitive }

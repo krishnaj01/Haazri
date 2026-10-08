@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from app.api.v1.router import routers
 from app.core.config import Settings, get_settings
-from app.services.clients import AuthClient, SessionClient
+from app.services.clients import AcademicClient, AuthClient, SessionClient
 from common.app_factory import create_service_app
 from common.internal import InternalClient
 
@@ -23,6 +23,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not hasattr(app.state, "session_client"):
             owned.append(InternalClient(settings.session_service_url, token))
             app.state.session_client = SessionClient(owned[-1])
+        if not hasattr(app.state, "academic_client"):
+            owned.append(InternalClient(settings.academic_service_url, token))
+            app.state.academic_client = AcademicClient(owned[-1])
         try:
             yield
         finally:

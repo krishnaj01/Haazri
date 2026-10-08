@@ -5,7 +5,7 @@ import pytest
 from app.routing import RouteTable
 
 ROUTES = Path(__file__).parents[1] / "app" / "routes.yaml"
-UPSTREAMS = {"auth", "session", "attendance"}
+UPSTREAMS = {"auth", "session", "attendance", "academic"}
 
 
 @pytest.fixture(scope="module")
@@ -22,7 +22,8 @@ def table() -> RouteTable:
         ("/api/v1/webauthn/register/options", "auth", "required", "sensitive"),
         ("/api/v1/devices/me", "auth", "required", "default"),
         ("/api/v1/admin/users", "auth", "required", "default"),
-        ("/api/v1/courses", "session", "required", "default"),
+        ("/api/v1/academic/courses", "academic", "required", "default"),
+        ("/api/v1/academic/imports/students/csv", "academic", "required", "sensitive"),
         ("/api/v1/sessions/123/qr", "session", "required", "default"),
         ("/api/v1/attendance/scan/options", "attendance", "required", "sensitive"),
         ("/api/v1/attendance/me", "attendance", "required", "default"),
@@ -40,6 +41,7 @@ def test_longest_prefix_wins(table, path, upstream, auth, tier) -> None:
         "/api/v1/internal/x",
         "/api/v1/auth/../internal/x",
         "/api/v1/unknown",
+        "/api/v1/courses",
         "/api/v1/authx",
         "/api/v2/auth/me",
         "/",

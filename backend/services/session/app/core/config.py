@@ -8,7 +8,7 @@ from common.config import BaseServiceSettings
 class Settings(BaseServiceSettings):
     service_name: str = "session"
 
-    auth_service_url: str = "http://auth:8000"
+    academic_service_url: str = "http://academic:8000"
     attendance_service_url: str = "http://attendance:8000"
     frontend_url: str = "https://localhost:5173"
 

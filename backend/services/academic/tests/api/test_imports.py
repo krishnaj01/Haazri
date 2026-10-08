@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 
 from app.models import AcademicProfile, Course, Department, Enrollment
 from common.audit import AuditEvent
-from common.security.rbac import Role
+from common.security.rbac import Role, UserStatus
 
 BASE = "/api/v1/academic/imports"
 
@@ -220,7 +220,7 @@ class TestSemesterAndOfferingImports:
             "CS999,2026-X,p1@iitbhilai.ac.in,\n"
         )
         assert errors_of(await upload(client, world.admin, "offerings", bad)) == [
-            (1, "professor_emails", "Not an active professor"),
+            (1, "professor_emails", "This account is a student, not a professor"),
             (2, "course_code", "Unknown course"),
             (2, "semester_code", "Unknown semester"),
         ]
@@ -236,6 +236,52 @@ class TestSemesterAndOfferingImports:
         single = "course_code,semester_code,professor_emails\nCS301,2026-M,p1@iitbhilai.ac.in\n"
         body = (await upload(client, world.admin, "offerings", single)).json()
         assert (body["created"], body["skipped"]) == (0, 1)
+
+
+class TestRelationChecks:
+    """Every referenced record is checked first so each row gets an exact reason."""
+
+    async def test_professor_reasons(self, client, world) -> None:
+        world.user(Role.PROFESSOR, UserStatus.PENDING_APPROVAL, email="pending@iitbhilai.ac.in")
+        world.user(Role.PROFESSOR, UserStatus.SUSPENDED, email="gone@iitbhilai.ac.in")
+        await world.course("CS301")
+        await world.semester("2026-M")
+        text = (
+            "course_code,semester_code,professor_emails\n"
+            "CS301,2026-M,nobody@iitbhilai.ac.in\n"
+            "CS301,2026-N,pending@iitbhilai.ac.in;gone@iitbhilai.ac.in\n"
+        )
+        assert errors_of(await upload(client, world.admin, "offerings", text)) == [
+            (1, "professor_emails", "No account with this email — upload the professor first"),
+            (2, "professor_emails", "The professor's account is pending approval"),
+            (2, "professor_emails", "The professor's account is suspended"),
+            (2, "semester_code", "Unknown semester"),
+        ]
+
+    async def test_inactive_offering_and_unknown_student(self, client, world) -> None:
+        off = await world.offering(code="CS301", sem_code="2026-M")
+        await client.patch(
+            f"/api/v1/academic/offerings/{off['id']}",
+            headers=world.admin,
+            json={"is_active": False},
+        )
+        world.user(Role.STUDENT, email="s@iitbhilai.ac.in")
+        text = (
+            "semester_code,course_code,student_email\n"
+            "2026-M,CS301,s@iitbhilai.ac.in\n"
+            "2026-M,CS301,ghost@iitbhilai.ac.in\n"
+        )
+        assert errors_of(await upload(client, world.admin, "enrollments", text)) == [
+            (1, "course_code", "This course offering is inactive"),
+            (2, "course_code", "This course offering is inactive"),
+            (2, "student_email", "No account with this email — upload the student first"),
+        ]
+
+    async def test_unknown_department_for_people_and_courses(self, client, world) -> None:
+        text = "email,name,department_code\np@iitbhilai.ac.in,P,NOPE\n"
+        assert errors_of(await upload(client, world.admin, "professors", text)) == [
+            (1, "department_code", "Unknown department")
+        ]
 
 
 class TestPeopleImports:
@@ -348,7 +394,7 @@ class TestEnrollmentImports:
         assert errors_of(await upload(client, world.admin, "enrollments", text)) == [
             (1, None, "give student_email or roll_no"),
             (2, "roll_no", "No student with this roll number"),
-            (3, "student_email", "No student with this email"),
+            (3, "student_email", "This account is a professor, not a student"),
             (4, "course_code", "Course is not offered in this semester"),
             (5, "student_email", "Does not match the roll number"),
             (7, "student_email", "Duplicate of row 6"),

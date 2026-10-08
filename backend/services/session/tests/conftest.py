@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 
 from app.core.config import Settings
 from app.main import create_app
-from app.models import Base, Course
+from app.models import Base
 from app.services.qr import SecretBox
 from common.audit import AuditBase
 from common.db import Database
@@ -26,28 +26,48 @@ QR_KEY = SecretBox.generate_key()
 
 
 @dataclass
-class FakeAuth:
-    users: dict[uuid.UUID, dict[str, Any]] = field(default_factory=dict)
+class FakeOffering:
+    id: uuid.UUID
+    code: str
+    professor_ids: list[uuid.UUID]
+    active: bool = True
 
-    def add(self, role: Role = Role.PROFESSOR, status: UserStatus = UserStatus.ACTIVE) -> uuid.UUID:
-        uid = uuid.uuid4()
-        self.users[uid] = {
-            "id": str(uid),
-            "name": f"User {uid.hex[:4]}",
-            "email": f"{uid.hex[:8]}@iitbhilai.ac.in",
-            "role": role.value,
-            "status": status.value,
-            "avatar_url": None,
+
+@dataclass
+class FakeAcademic:
+    """Offerings + enrollments. Everyone counts as enrolled unless `strict` is set."""
+
+    offerings: dict[uuid.UUID, FakeOffering] = field(default_factory=dict)
+    enrolled: set[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=set)
+    strict: bool = False
+
+    def add(self, professor_ids: list[uuid.UUID], code: str, active: bool) -> FakeOffering:
+        o = FakeOffering(uuid.uuid4(), code, professor_ids, active)
+        self.offerings[o.id] = o
+        return o
+
+    async def get_offering(self, offering_id: uuid.UUID) -> dict[str, Any]:
+        o = self.offerings.get(offering_id)
+        if o is None:
+            raise UpstreamError("not found", code="offering_not_found", status_code=404)
+        return {
+            "id": str(o.id),
+            "course_code": o.code,
+            "course_name": "Distributed Systems",
+            "semester_code": "2026-M",
+            "semester_name": "Monsoon 2026",
+            "is_active": o.active,
+            "professor_ids": [str(p) for p in o.professor_ids],
+            "primary_professor_id": str(o.professor_ids[0]) if o.professor_ids else None,
         }
-        return uid
 
-    async def get_user(self, user_id: uuid.UUID) -> dict[str, Any]:
-        if user_id not in self.users:
-            raise UpstreamError("not found", code="user_not_found", status_code=404)
-        return self.users[user_id]
+    async def is_enrolled(self, offering_id: uuid.UUID, student_id: uuid.UUID) -> bool:
+        return not self.strict or (offering_id, student_id) in self.enrolled
 
-    async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
-        return {i: self.users[i] for i in ids if i in self.users}
+    async def student_offerings(self, student_id: uuid.UUID) -> list[uuid.UUID]:
+        if not self.strict:
+            return list(self.offerings)
+        return [o for o, s in self.enrolled if s == student_id]
 
 
 @dataclass
@@ -106,8 +126,8 @@ def redis() -> fakeredis.aioredis.FakeRedis:
 
 
 @pytest.fixture
-def fake_auth() -> FakeAuth:
-    return FakeAuth()
+def fake_academic() -> FakeAcademic:
+    return FakeAcademic()
 
 
 @pytest.fixture
@@ -115,19 +135,19 @@ def fake_attendance() -> FakeAttendance:
     return FakeAttendance()
 
 
-def build_app(settings, db: Database, redis, fake_auth, fake_attendance):  # type: ignore[no-untyped-def]
+def build_app(settings, db: Database, redis, fake_academic, fake_attendance):  # type: ignore[no-untyped-def]
     application = create_app(settings, run_sweeper=False)
     application.state.db = db
     application.state.redis = redis
     application.state.jwt_verifier = make_verifier()
-    application.state.auth_client = fake_auth
+    application.state.academic_client = fake_academic
     application.state.attendance_client = fake_attendance
     return application
 
 
 @pytest.fixture
-def app(settings, engine, redis, fake_auth, fake_attendance):  # type: ignore[no-untyped-def]
-    return build_app(settings, Database.from_engine(engine), redis, fake_auth, fake_attendance)
+def app(settings, engine, redis, fake_academic, fake_attendance):  # type: ignore[no-untyped-def]
+    return build_app(settings, Database.from_engine(engine), redis, fake_academic, fake_attendance)
 
 
 @pytest.fixture
@@ -150,16 +170,16 @@ def internal() -> dict[str, str]:
 
 
 class World:
-    """Builds users (in the fake auth directory) and courses (in the DB)."""
+    """Builds users (signed tokens) and course offerings (in the fake academic directory)."""
 
-    def __init__(self, db: AsyncSession, auth: FakeAuth) -> None:
+    def __init__(self, db: AsyncSession, academic: FakeAcademic) -> None:
         self.db = db
-        self.auth = auth
+        self.academic = academic
 
     def user(
         self, role: Role, status: UserStatus = UserStatus.ACTIVE
     ) -> tuple[uuid.UUID, dict[str, str]]:
-        uid = self.auth.add(role, status)
+        uid = uuid.uuid4()
         return uid, bearer(make_token(user_id=uid, role=role, status=status))
 
     def professor(self) -> tuple[uuid.UUID, dict[str, str]]:
@@ -173,22 +193,15 @@ class World:
 
     async def course(
         self, professor_id: uuid.UUID, *, code: str | None = None, active: bool = True
-    ) -> Course:
-        course = Course(
-            code=code or f"CS{uuid.uuid4().hex[:5].upper()}",
-            name="Distributed Systems",
-            semester="2026-ODD",
-            professor_id=professor_id,
-            is_active=active,
+    ) -> FakeOffering:
+        return self.academic.add(
+            [professor_id], code or f"CS{uuid.uuid4().hex[:5].upper()}", active
         )
-        self.db.add(course)
-        await self.db.commit()
-        return course
 
 
 @pytest.fixture
-def world(db: AsyncSession, fake_auth: FakeAuth) -> World:
-    return World(db, fake_auth)
+def world(db: AsyncSession, fake_academic: FakeAcademic) -> World:
+    return World(db, fake_academic)
 
 
 async def live_session(client: httpx.AsyncClient, world: World, *, end: bool = False):  # type: ignore[no-untyped-def]
@@ -196,7 +209,7 @@ async def live_session(client: httpx.AsyncClient, world: World, *, end: bool = F
     prof, headers = world.professor()
     course = await world.course(prof)
     s = (
-        await client.post("/api/v1/sessions", headers=headers, json={"course_id": str(course.id)})
+        await client.post("/api/v1/sessions", headers=headers, json={"offering_id": str(course.id)})
     ).json()
     s = (await client.post(f"/api/v1/sessions/{s['id']}/start", headers=headers)).json()
     if end:

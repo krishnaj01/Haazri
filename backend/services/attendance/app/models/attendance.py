@@ -33,7 +33,7 @@ class Attendance(UUIDPrimaryKeyMixin, Base):  # type: ignore[misc,valid-type]
 
     student_id: Mapped[uuid.UUID]
     lecture_session_id: Mapped[uuid.UUID]
-    course_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    offering_id: Mapped[uuid.UUID] = mapped_column(index=True)
     credential_id: Mapped[uuid.UUID]
     status: Mapped[AttendanceStatus] = mapped_column(
         str_enum(AttendanceStatus, "attendance_status"), default=AttendanceStatus.TEMPORARY

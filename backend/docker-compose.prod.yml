@@ -12,6 +12,7 @@ services:
   auth: *prod
   session: *prod
   attendance: *prod
+  academic: *prod
   gateway: *prod
 
   frontend: !reset null

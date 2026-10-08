@@ -31,6 +31,7 @@ def main() -> None:
         "AUTH_DB_PASSWORD": secrets.token_urlsafe(24),
         "SESSION_DB_PASSWORD": secrets.token_urlsafe(24),
         "ATTENDANCE_DB_PASSWORD": secrets.token_urlsafe(24),
+        "ACADEMIC_DB_PASSWORD": secrets.token_urlsafe(24),
         "INTERNAL_TOKEN": secrets.token_urlsafe(48),
         "JWT_PRIVATE_KEY": generate_rsa_private_key_pem().replace("\n", "\\n"),
         "QR_ENCRYPTION_KEY": Fernet.generate_key().decode(),

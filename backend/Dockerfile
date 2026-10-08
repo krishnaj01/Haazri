@@ -16,6 +16,7 @@ COPY gateway/pyproject.toml gateway/
 COPY services/auth/pyproject.toml services/auth/
 COPY services/session/pyproject.toml services/session/
 COPY services/attendance/pyproject.toml services/attendance/
+COPY services/academic/pyproject.toml services/academic/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-workspace --package "${PACKAGE}"
 

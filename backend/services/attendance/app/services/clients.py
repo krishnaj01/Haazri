@@ -1,4 +1,4 @@
-"""Typed wrappers over auth-service and session-service /internal APIs."""
+"""Typed wrappers over the auth, session and academic services' /internal APIs."""
 
 import uuid
 from typing import Any, Protocol
@@ -25,7 +25,15 @@ class SessionGateway(Protocol):
 
     async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]: ...
 
-    async def course_stats(self, course_ids: list[uuid.UUID]) -> list[dict[str, Any]]: ...
+    async def lectures_held(self, offering_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]: ...
+
+
+class AcademicGateway(Protocol):
+    async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]: ...
+
+    async def student_offerings(self, student_id: uuid.UUID) -> list[uuid.UUID]: ...
+
+    async def roster(self, offering_id: uuid.UUID) -> list[uuid.UUID]: ...
 
 
 class AuthClient:
@@ -86,9 +94,32 @@ class SessionClient:
         )
         return {uuid.UUID(r["id"]): r for r in rows}
 
-    async def course_stats(self, course_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
-        if not course_ids:
-            return []
-        return await self._c.post(  # type: ignore[no-any-return]
-            "/internal/courses/stats", json={"course_ids": [str(i) for i in set(course_ids)]}
+    async def lectures_held(self, offering_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+        if not offering_ids:
+            return {}
+        rows = await self._c.post(
+            "/internal/offerings/stats",
+            json={"offering_ids": [str(i) for i in set(offering_ids)]},
         )
+        return {uuid.UUID(r["offering_id"]): int(r["lectures_held"]) for r in rows}
+
+
+class AcademicClient:
+    def __init__(self, client: InternalClient) -> None:
+        self._c = client
+
+    async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
+        if not ids:
+            return {}
+        rows = await self._c.post(
+            "/internal/offerings/lookup", json={"ids": [str(i) for i in set(ids)]}
+        )
+        return {uuid.UUID(r["id"]): r for r in rows}
+
+    async def student_offerings(self, student_id: uuid.UUID) -> list[uuid.UUID]:
+        body = await self._c.get(f"/internal/students/{student_id}/offerings")
+        return [uuid.UUID(i) for i in body["offering_ids"]]
+
+    async def roster(self, offering_id: uuid.UUID) -> list[uuid.UUID]:
+        body = await self._c.get(f"/internal/offerings/{offering_id}/roster")
+        return [uuid.UUID(i) for i in body["student_ids"]]

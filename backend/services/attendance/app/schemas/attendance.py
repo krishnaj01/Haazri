@@ -28,9 +28,11 @@ class ScanOutcome(StrEnum):
 
 class SessionBrief(APIModel):
     id: uuid.UUID
-    course_id: uuid.UUID
+    offering_id: uuid.UUID
     course_code: str
     course_name: str
+    semester_name: str = ""
+    open_to_all: bool = False
     status: str
     started_at: datetime | None = None
     ended_at: datetime | None = None
@@ -41,7 +43,7 @@ class AttendanceOut(APIModel):
     id: uuid.UUID
     student_id: uuid.UUID
     lecture_session_id: uuid.UUID
-    course_id: uuid.UUID
+    offering_id: uuid.UUID
     status: AttendanceStatus
     start_scanned_at: datetime
     started_at: datetime
@@ -76,10 +78,13 @@ class MyAttendance(AttendanceOut):
 
 
 class CourseSummary(APIModel):
-    course_id: uuid.UUID
+    """Per course offering the student is enrolled in or has attended."""
+
+    offering_id: uuid.UUID
     course_code: str
     course_name: str
     semester: str
+    enrolled: bool
     lectures_held: int
     confirmed: int
     expired: int
@@ -107,3 +112,4 @@ class SessionAttendance(APIModel):
     session: SessionBrief
     counts: Counts
     records: list[SessionAttendanceRow]
+    absent: list[StudentRef] = []  # enrolled students with no record for this lecture

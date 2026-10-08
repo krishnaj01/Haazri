@@ -21,6 +21,7 @@ x-common-env: &common-env
   AUTH_SERVICE_URL: http://auth:8000
   SESSION_SERVICE_URL: http://session:8000
   ATTENDANCE_SERVICE_URL: http://attendance:8000
+  ACADEMIC_SERVICE_URL: http://academic:8000
   FRONTEND_URL: ${PUBLIC_URL}
   CORS_ORIGINS: ${PUBLIC_URL}
   # Only nginx/gateway (this network) may set X-Forwarded-For.
@@ -37,6 +38,7 @@ services:
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
       SESSION_DB_PASSWORD: ${SESSION_DB_PASSWORD}
       ATTENDANCE_DB_PASSWORD: ${ATTENDANCE_DB_PASSWORD}
+      ACADEMIC_DB_PASSWORD: ${ACADEMIC_DB_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -90,6 +92,17 @@ services:
       DATABASE_URL: postgresql+asyncpg://attendance_svc:${ATTENDANCE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
     depends_on: { <<: *core-deps, migrate-auth: { condition: service_completed_successfully } }
 
+  migrate-academic:
+    <<: *backend
+    image: attendance/academic:latest  # built by the `academic` service below
+    pull_policy: never
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+asyncpg://academic_svc:${ACADEMIC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on: { <<: *core-deps, migrate-auth: { condition: service_completed_successfully } }
+
   # ---- services ----
   auth:
     <<: *backend
@@ -121,6 +134,15 @@ services:
       DATABASE_URL: postgresql+asyncpg://attendance_svc:${ATTENDANCE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
     depends_on: { <<: *core-deps, migrate-attendance: { condition: service_completed_successfully } }
 
+  academic:
+    <<: *backend
+    image: attendance/academic:latest
+    build: { <<: *build, args: { PACKAGE: academic-service, SERVICE_DIR: services/academic } }
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+asyncpg://academic_svc:${ACADEMIC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on: { <<: *core-deps, migrate-academic: { condition: service_completed_successfully } }
+
   gateway:
     <<: *backend
     image: attendance/gateway:latest
@@ -131,6 +153,7 @@ services:
       auth: { condition: service_healthy }
       session: { condition: service_started }
       attendance: { condition: service_started }
+      academic: { condition: service_started }
 
   # ---- edge: TLS + single origin for the SPA and the API ----
   nginx:
