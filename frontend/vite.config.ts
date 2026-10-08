@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       allowedHosts: true,
       hmr: { clientPort: hmrClientPort },
+      // In Docker the bind mount doesn't deliver file events, so poll (VITE_USE_POLLING=1).
+      watch: process.env.VITE_USE_POLLING === '1' ? { usePolling: true, interval: 300 } : undefined,
       proxy: { '/api': { target: proxyTarget, changeOrigin: false, ws: true } },
     },
     build: {

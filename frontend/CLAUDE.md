@@ -26,3 +26,9 @@ Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-or
 `views/shared/OfferingDetailPage` (admin: professors + enrollments; professor: read-only roster + start lecture).
 Modals in `components/academic/*`. Import errors export via `utils/importReport.ts` (CSV inline, PDF with
 `jspdf` + `jspdf-autotable` loaded by dynamic import so they stay in their own chunk).
+
+## Dev server in Docker (Docker Desktop for Linux)
+The `frontend` container runs Vite against a bind mount of this folder. Docker Desktop's file sharing
+delivers no change events (hence `VITE_USE_POLLING=1` → `server.watch.usePolling`) and keeps serving the
+old contents of files that were **replaced by rename** (`sed -i`, git checkout/switch, some editors'
+safe-save). In-place writes are fine. After git operations, `docker compose restart frontend`.
