@@ -4,9 +4,10 @@ import uuid
 
 from fastapi import APIRouter, Depends
 
-from app.core.deps import DbSession, WebAuthnSvc
+from app.core.deps import DbSession, SettingsDep, WebAuthnSvc
 from app.repositories.users import UserRepository
 from app.schemas.admin import UserLookupRequest
+from app.schemas.provision import EmailLookupRequest, ProvisionRequest, ProvisionResponse
 from app.schemas.user import UserPublic
 from app.schemas.webauthn import (
     AssertionOptionsRequest,
@@ -14,6 +15,7 @@ from app.schemas.webauthn import (
     AssertionVerifyRequest,
     AssertionVerifyResponse,
 )
+from app.services.provisioning import ProvisioningService
 from common.internal import require_internal
 
 router = APIRouter(prefix="/internal", tags=["internal"], dependencies=[Depends(require_internal)])
@@ -43,3 +45,19 @@ async def get_user(user_id: uuid.UUID, db: DbSession) -> UserPublic:
 @router.post("/users/lookup", response_model=list[UserPublic])
 async def lookup_users(body: UserLookupRequest, db: DbSession) -> list[UserPublic]:
     return [UserPublic.model_validate(u) for u in await UserRepository(db).many(body.ids)]
+
+
+@router.post("/users/by-emails", response_model=list[UserPublic])
+async def users_by_emails(
+    body: EmailLookupRequest, db: DbSession, settings: SettingsDep
+) -> list[UserPublic]:
+    users = await ProvisioningService(db, settings).by_emails(body.emails)
+    return [UserPublic.model_validate(u) for u in users]
+
+
+@router.post("/users/provision", response_model=ProvisionResponse)
+async def provision_users(
+    body: ProvisionRequest, db: DbSession, settings: SettingsDep
+) -> ProvisionResponse:
+    """Create/activate users with a preset role. All-or-nothing; `dry_run` only validates."""
+    return await ProvisioningService(db, settings).provision(body)

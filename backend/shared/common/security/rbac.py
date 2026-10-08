@@ -29,7 +29,13 @@ class Permission(StrEnum):
     SESSION_READ_LIVE = "session:read_live"
     SESSION_READ_ALL = "session:read_all"
     COURSE_READ = "course:read"
-    COURSE_MANAGE = "course:manage"
+    COURSE_MANAGE = "course:manage"  # departments, semesters, catalog, offerings, prof mapping
+    # academic records
+    ENROLLMENT_READ = "enrollment:read"  # rosters (professors: own offerings only)
+    ENROLLMENT_MANAGE = "enrollment:manage"
+    PROFILE_READ = "profile:read"  # student/professor academic profiles
+    PROFILE_MANAGE = "profile:manage"
+    ACADEMIC_IMPORT = "academic:import"  # bulk API + CSV uploads
     # users
     USER_READ = "user:read"
     USER_APPROVE = "user:approve"
@@ -61,6 +67,7 @@ _PROFESSOR = frozenset(
         Permission.SESSION_READ_LIVE,
         Permission.COURSE_READ,
         Permission.ATTENDANCE_READ_SESSION,
+        Permission.ENROLLMENT_READ,
         Permission.USER_READ,
         Permission.DEVICE_REVIEW,
         Permission.DEVICE_REVOKE,
