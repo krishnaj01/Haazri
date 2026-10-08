@@ -105,12 +105,25 @@ export interface RegistrationWindow {
 export interface DeviceRequest {
   id: ID;
   student_id: ID;
+  reviewer_id: ID | null;
   reason: string;
   status: DeviceRequestStatus;
   created_at: string;
   reviewed_by: ID | null;
   reviewed_at: string | null;
   review_note: string | null;
+}
+
+/** A professor or admin a student can address a device-change request to. */
+export interface Reviewer {
+  id: ID;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+export interface MyDeviceRequest extends DeviceRequest {
+  reviewer: Reviewer | null;
 }
 
 export interface DeviceRequestWithStudent extends DeviceRequest {
@@ -122,7 +135,7 @@ export interface MyDevices {
   devices_used: number;
   active: Credential | null;
   history: Credential[];
-  pending_request: DeviceRequest | null;
+  pending_request: MyDeviceRequest | null;
   open_window: RegistrationWindow | null;
   can_register: boolean;
 }
@@ -159,7 +172,6 @@ export interface LectureSession {
   course_code: string;
   course_name: string;
   professor_id: ID;
-  room: string | null;
   status: SessionStatus;
   created_at: string;
   started_at: string | null;
@@ -209,7 +221,6 @@ export interface SessionBrief {
   course_id: ID;
   course_code: string;
   course_name: string;
-  room: string | null;
   status: SessionStatus;
   started_at: string | null;
   ended_at: string | null;

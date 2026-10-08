@@ -7,12 +7,13 @@ export function useNavBadges(role: Role | null) {
   const isAdmin = role === 'ADMIN';
   const canReview = role === 'ADMIN' || role === 'PROFESSOR';
   const { data: stats } = useAdminStatsQuery(undefined, { skip: !isAdmin, pollingInterval: 60_000 });
+  // Device requests are addressed to one reviewer, so admins count only their own queue too.
   const { data: requests } = useDeviceRequestsQuery(
     { status: 'PENDING', size: 1 },
-    { skip: !canReview || isAdmin, pollingInterval: 60_000 },
+    { skip: !canReview, pollingInterval: 60_000 },
   );
   return {
     pendingProfessors: stats?.pending_professors,
-    pendingDeviceRequests: isAdmin ? stats?.pending_device_requests : requests?.total,
+    pendingDeviceRequests: requests?.total,
   };
 }

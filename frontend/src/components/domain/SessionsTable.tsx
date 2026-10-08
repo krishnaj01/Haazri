@@ -26,7 +26,6 @@ const COLUMNS: Column<LectureSession>[] = [
     hideOnMobile: true,
     cell: (s) => (s.started_at ? `${formatTime(s.started_at)} – ${formatTime(s.closed_at ?? s.ended_at, 'now')}` : '—'),
   },
-  { key: 'room', header: 'Room', hideOnMobile: true, cell: (s) => s.room ?? '—' },
   { key: 'status', header: 'Status', align: 'right', cell: (s) => <SessionStatusBadge status={s.status} /> },
 ];
 

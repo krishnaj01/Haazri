@@ -81,7 +81,6 @@ const SESSION_COLUMNS: ColumnConfig<LectureSession>[] = [
     header: 'Time',
     customRender: (_v, s) => (s.started_at ? `${formatTime(s.started_at)} – ${formatTime(s.closed_at ?? s.ended_at, 'now')}` : '—'),
   },
-  { key: 'room', header: 'Room', customRender: (_v, s) => s.room ?? '—' },
   { key: 'status', header: 'Status', align: 'right', customRender: (_v, s) => <SessionStatusBadge status={s.status} /> },
 ];
 

@@ -59,7 +59,7 @@ export default function StudentDashboard() {
                       {s.course_code} · {s.course_name}
                     </Text>
                     <Text tone="muted" size="xs">
-                      {s.room ?? 'Room not set'} · started {formatTime(s.started_at)}
+                      Started {formatTime(s.started_at)}
                     </Text>
                   </div>
                   <SessionStatusBadge status={s.status} />

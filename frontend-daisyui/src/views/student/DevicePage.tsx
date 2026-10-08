@@ -7,6 +7,7 @@ import { Typography } from '@/components/Typography';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardTitle } from '@/components/ui/Card';
+import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
@@ -15,19 +16,34 @@ import { formatDateTime, formatRelative, getIconComponent, toAppError } from '@/
 function ChangeRequestForm() {
   const { addToast } = useToastStore();
   const [reason, setReason] = useState('');
+  const [reviewerId, setReviewerId] = useState('');
   const [touched, setTouched] = useState(false);
+  const { data: reviewers, loading: loadingReviewers } = useApiQuery('devices:reviewers', devicesApi.reviewers);
   const [request, pending] = useApiMutation(devicesApi.requestChange, ['devices']);
-  const invalid = reason.trim().length < 5;
+  const invalidReason = reason.trim().length < 5;
+  const reviewer = reviewers?.find((r) => r.id === reviewerId);
 
   return (
     <div className="space-y-3">
+      <Select
+        label="Send to"
+        placeholder={loadingReviewers ? 'Loading reviewers…' : 'Choose a professor or admin'}
+        value={reviewerId}
+        onChange={(v) => setReviewerId(String(v))}
+        options={(reviewers ?? []).map((r) => ({
+          value: r.id,
+          label: `${r.name} (${r.role === 'ADMIN' ? 'Admin' : 'Professor'})`,
+        }))}
+        error={touched && !reviewerId ? 'Choose who should review your request.' : undefined}
+        helperText="Only this person will see your request."
+      />
       <Textarea
         label="Why do you need to change device?"
         placeholder="e.g. My phone was stolen / I bought a new phone"
         value={reason}
         maxLength={500}
         onChange={(e) => setReason(e.target.value)}
-        error={touched && invalid ? 'Please explain in a few words.' : undefined}
+        error={touched && invalidReason ? 'Please explain in a few words.' : undefined}
       />
       <Button
         variant="primary"
@@ -36,11 +52,12 @@ function ChangeRequestForm() {
         icon={getIconComponent('RefreshCw', 16)}
         onClick={async () => {
           setTouched(true);
-          if (invalid) return;
+          if (invalidReason || !reviewerId) return;
           try {
-            await request(reason.trim());
-            addToast({ message: 'Request sent — a professor or admin will review it.', variant: 'success' });
+            await request(reason.trim(), reviewerId);
+            addToast({ message: `Request sent to ${reviewer?.name ?? 'the reviewer'}.`, variant: 'success' });
             setReason('');
+            setReviewerId('');
             setTouched(false);
           } catch (e) {
             addToast({ message: toAppError(e).message, variant: 'error' });
@@ -112,11 +129,12 @@ export default function DevicePage() {
                 <CardBody>
                   <CardTitle>Changing phones?</CardTitle>
                   <Typography variant="body2" className="text-base-content/70">
-                    Requests are reviewed by a professor or admin. Your current device keeps working until approved.
+                    Pick the professor or admin who should review it. Your current device keeps working until approved.
                   </Typography>
                   {data.pending_request ? (
                     <Alert variant="info" icon={getIconComponent('Clock', 20)}>
-                      Request pending — sent {formatRelative(data.pending_request.created_at)}: “{data.pending_request.reason}”
+                      Request pending with {data.pending_request.reviewer?.name ?? 'a reviewer'} — sent{' '}
+                      {formatRelative(data.pending_request.created_at)}: “{data.pending_request.reason}”
                     </Alert>
                   ) : (
                     <ChangeRequestForm />

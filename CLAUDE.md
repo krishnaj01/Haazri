@@ -23,7 +23,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 ## Invariants (do not break)
 - Login only for verified `@iitbhilai.ac.in` Google accounts (`hd` claim + email suffix, server-side).
 - First login picks STUDENT (active) or PROFESSOR (`PENDING_APPROVAL` until an admin approves). Admins come from `BOOTSTRAP_ADMIN_EMAILS`.
-- One ACTIVE WebAuthn credential per student (partial unique index). Credentials are never deleted — they are the device history; `users.devices_used` counts them. Professors **and** admins review device changes / revoke.
+- One ACTIVE WebAuthn credential per student (partial unique index). Credentials are never deleted — they are the device history; `users.devices_used` counts them. Professors **and** admins revoke; a device-change request is reviewed only by the professor/admin the student chose.
 - The QR is **shared** by the whole class and never globally consumed. A scan is judged at the client's `scanned_at`: inside the QR's own window, inside the lecture window (`started_at`/`ended_at`/`closed_at`), and within anti-forgery bounds of server `received_at` (`CLOCK_SKEW`, `MAX_SCAN_LAG`).
 - "Consumed" = the student's attendance row for that phase exists. Rejected scans never mutate attendance (only audit).
 - Postgres is authoritative; Redis failures fail closed (503) for challenge operations.
@@ -60,4 +60,6 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - 2026-10-08 Frontend toolchain pinned for compatibility: TypeScript 6.0 (typescript-eslint needs <6.1), ESLint 10 (raw-element ban via core `no-restricted-syntax`, no eslint-plugin-react), React Router 7.
 - 2026-10-08 Second frontend `frontend-daisyui/` from the user's DaisyUI template: Zustand + Axios (template stack), template base + attendance features (demo pages dropped), separate docker service on :8443. Approved. Supporting backend change: `GET /auth/google/login?origin=` returns to an allow-listed SPA origin (`FRONTEND_ORIGINS`); WebAuthn origins include :8443.
 - 2026-10-08 pgAdmin container added to the dev compose (user request).
+- 2026-10-09 Device-change requests are addressed to **one reviewer** the student picks (active professor or admin). Only that reviewer sees and decides it (admins included); admins keep oversight via audit events carrying `reviewer_id`. Approved (user request).
+- 2026-10-09 Lecture **room removed** everywhere (DB column dropped, API, both UIs). Approved (user request).
 - Implementation choices (no design change): Google OIDC via PyJWT + httpx (no authlib); one parameterized backend `Dockerfile`; gateway rate limiter fails open if Redis is down (services still fail closed); X-Forwarded-For trusted only from `TRUSTED_PROXIES`; admins hold every permission except student-only ones (marking attendance, owning a device).

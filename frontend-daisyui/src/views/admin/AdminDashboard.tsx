@@ -30,7 +30,7 @@ export default function AdminDashboard() {
         <StatTile title="Professors" value={role.PROFESSOR ?? 0} icon="GraduationCap" tone="info" loading={loading} />
         <StatTile title="Courses" value={courses?.total ?? 0} icon="BookOpen" tone="accent" />
         <StatTile title="Live lectures" value={live?.total ?? 0} icon="Radio" tone="success" />
-        <StatTile title="Device requests" value={stats?.pending_device_requests ?? 0} icon="Smartphone" tone="warning" description="Pending review" loading={loading} />
+        <StatTile title="Device requests" value={stats?.pending_device_requests ?? 0} icon="Smartphone" tone="warning" description="Pending, across all reviewers" loading={loading} />
         <StatTile title="Suspended" value={stats?.suspended_users ?? 0} icon="Ban" tone="error" loading={loading} />
       </div>
       <section className="mt-8">

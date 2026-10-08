@@ -16,7 +16,7 @@ export const sessionsApi = {
     apiClient.get<Page<LectureSession>>('/sessions', { params: { ...params, status }, paramsSerializer: { indexes: null } }),
   live: (params: { page?: number; size?: number } = {}) => apiClient.get<Page<LectureSession>>('/sessions/live', { params }),
   get: (id: string) => apiClient.get<LectureSession>(`/sessions/${id}`),
-  create: (course_id: string, room?: string) => apiClient.post<LectureSession>('/sessions', { course_id, room }),
+  create: (course_id: string) => apiClient.post<LectureSession>('/sessions', { course_id }),
   transition: (id: string, action: SessionTransition, final_window_seconds?: number) =>
     apiClient.post<LectureSession>(`/sessions/${id}/${action}`, action === 'end' ? { final_window_seconds } : undefined),
   qr: (id: string) => apiClient.get<QRCode>(`/sessions/${id}/qr`),

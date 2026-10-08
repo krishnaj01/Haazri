@@ -65,9 +65,8 @@ export default function SessionDetailPage() {
         }
       />
       <Card bordered className="mb-6 shadow-sm">
-        <CardBody className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[
-            ['Room', session.room ?? '—'],
             ['Started', formatDateTime(session.started_at)],
             ['Final check opened', formatDateTime(session.ended_at)],
             ['Closed', formatDateTime(session.closed_at)],

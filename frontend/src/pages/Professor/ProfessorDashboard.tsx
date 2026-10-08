@@ -47,7 +47,7 @@ export default function ProfessorDashboard() {
                     {s.course_code}
                   </Text>
                   <Text tone="muted">
-                    {s.course_name} · {s.room ?? 'No room'}
+                    {s.course_name}
                   </Text>
                 </div>
                 <SessionStatusBadge status={s.status} />

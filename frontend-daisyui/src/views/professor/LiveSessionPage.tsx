@@ -75,11 +75,6 @@ export default function LiveSessionPage() {
           <Typography variant="h5" className="truncate font-semibold">
             {session ? `${session.course_code} · ${session.course_name}` : 'Loading…'}
           </Typography>
-          {session?.room && (
-            <Typography variant="caption" className="text-base-content/60">
-              {session.room}
-            </Typography>
-          )}
         </div>
         {session && <SessionStatusBadge status={session.status} />}
         <Badge variant={socketBadge.variant} className="gap-1">

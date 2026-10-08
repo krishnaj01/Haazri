@@ -48,7 +48,7 @@ export default function ProfessorDashboard() {
                       {s.course_code}
                     </Typography>
                     <Typography variant="body2" className="text-base-content/70">
-                      {s.course_name} · {s.room ?? 'No room'}
+                      {s.course_name}
                     </Typography>
                   </div>
                   <SessionStatusBadge status={s.status} />

@@ -22,7 +22,7 @@ const TABS: { value: DeviceRequestStatus; label: string }[] = [
 
 type Decision = { request: DeviceRequestWithStudent; action: 'approve' | 'reject' };
 
-/** Professors and admins review device-change requests, with each student's device history. */
+/** The device-change requests addressed to the signed-in professor or admin, with each student's device history. */
 export const DeviceRequestsBoard: React.FC = () => {
   const { addToast } = useToastStore();
   const [status, setStatus] = useState<DeviceRequestStatus>('PENDING');
@@ -106,7 +106,7 @@ export const DeviceRequestsBoard: React.FC = () => {
         columns={columns}
         loading={loading}
         pagination={pageProps(data, setPage)}
-        emptyTitle={`No ${status.toLowerCase()} requests`}
+        emptyTitle={`No ${status.toLowerCase()} requests addressed to you`}
       />
       <ReasonModal
         isOpen={Boolean(decision)}

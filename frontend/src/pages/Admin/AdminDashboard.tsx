@@ -40,7 +40,7 @@ export default function AdminDashboard() {
         <StatCard label="Professors" value={role.PROFESSOR ?? 0} icon={HiOutlineAcademicCap} tone="info" loading={isLoading} />
         <StatCard label="Courses" value={courses?.total ?? 0} icon={HiOutlineAcademicCap} tone="neutral" />
         <StatCard label="Live lectures" value={live?.total ?? 0} icon={HiOutlineSignal} tone="success" />
-        <StatCard label="Device requests" value={stats?.pending_device_requests ?? 0} icon={HiOutlineDevicePhoneMobile} tone="warning" loading={isLoading} hint="Pending review" />
+        <StatCard label="Device requests" value={stats?.pending_device_requests ?? 0} icon={HiOutlineDevicePhoneMobile} tone="warning" loading={isLoading} hint="Pending, across all reviewers" />
         <StatCard label="Suspended" value={stats?.suspended_users ?? 0} icon={HiOutlineNoSymbol} tone="danger" loading={isLoading} />
       </div>
 

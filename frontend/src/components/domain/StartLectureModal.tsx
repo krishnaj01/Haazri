@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { HiOutlinePlay } from 'react-icons/hi2';
 import { useNavigate } from 'react-router';
 
-import { Button, Callout, Form, FormField, Input, Modal, Select, useToast } from '@/components/ui';
+import { Button, Callout, Form, FormField, Modal, Select, useToast } from '@/components/ui';
 import { useCoursesQuery } from '@/services/api/endpoints/courses';
 import { useCreateSessionMutation, useTransitionSessionMutation } from '@/services/api/endpoints/sessions';
 import { toAppError } from '@/utils/errors';
@@ -22,7 +22,6 @@ function StartLectureForm({ open, onClose, defaultCourseId }: StartLectureModalP
   const navigate = useNavigate();
   const toast = useToast();
   const [courseId, setCourseId] = useState(defaultCourseId ?? '');
-  const [room, setRoom] = useState('');
   const [error, setError] = useState<string | null>(null);
   const { data: courses } = useCoursesQuery({ active: true, size: 100 }, { skip: !open });
   const [create, creating] = useCreateSessionMutation();
@@ -31,7 +30,7 @@ function StartLectureForm({ open, onClose, defaultCourseId }: StartLectureModalP
   const submit = async () => {
     if (!courseId) return setError('Choose a course.');
     try {
-      const session = await create({ course_id: courseId, room: room.trim() || undefined }).unwrap();
+      const session = await create({ course_id: courseId }).unwrap();
       await transition({ id: session.id, action: 'start' }).unwrap();
       toast.success('Lecture started', 'Students can scan the QR now.');
       onClose();
@@ -66,9 +65,6 @@ function StartLectureForm({ open, onClose, defaultCourseId }: StartLectureModalP
             value={courseId}
             onValueChange={setCourseId}
           />
-        </FormField>
-        <FormField label="Room" hint="Optional, shown in reports.">
-          <Input value={room} maxLength={64} placeholder="LH-101" onChange={(e) => setRoom(e.target.value)} />
         </FormField>
         {error && <Callout tone="danger">{error}</Callout>}
       </Form>

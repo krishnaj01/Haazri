@@ -27,7 +27,7 @@ export const sessionsApi = api.injectEndpoints({
       query: (id) => `/sessions/${id}`,
       providesTags: (_r, _e, id) => [{ type: 'Session', id }],
     }),
-    createSession: build.mutation<LectureSession, { course_id: string; room?: string }>({
+    createSession: build.mutation<LectureSession, { course_id: string }>({
       query: (body) => ({ url: '/sessions', method: 'POST', body }),
       invalidatesTags: ['Session'],
     }),

@@ -84,7 +84,6 @@ export default function SessionDetailPage() {
       <Card className="mb-6">
         <DescriptionList
           items={[
-            { label: 'Room', value: session.room ?? '—' },
             { label: 'Started', value: formatDateTime(session.started_at) },
             { label: 'Final check opened', value: formatDateTime(session.ended_at) },
             { label: 'Closed', value: formatDateTime(session.closed_at) },

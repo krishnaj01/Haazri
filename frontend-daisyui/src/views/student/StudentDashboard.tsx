@@ -63,7 +63,7 @@ export default function StudentDashboard() {
                         {s.course_code} · {s.course_name}
                       </Typography>
                       <Typography variant="caption" className="text-base-content/60">
-                        {s.room ?? 'Room not set'} · started {formatTime(s.started_at)}
+                        Started {formatTime(s.started_at)}
                       </Typography>
                     </div>
                     <SessionStatusBadge status={s.status} />

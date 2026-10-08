@@ -4,11 +4,13 @@ import type {
   DeviceHistory,
   DeviceRequest,
   DeviceRequestWithStudent,
+  MyDeviceRequest,
   MyDevices,
   Page,
   PageQuery,
   PublicKeyCredentialCreationOptionsJSON,
   RegistrationWindow,
+  Reviewer,
 } from '@/types/api';
 import type { DeviceRequestStatus } from '@/types/domain';
 
@@ -22,7 +24,8 @@ export const devicesApi = api.injectEndpoints({
       query: (body) => ({ url: '/webauthn/register/verify', method: 'POST', body }),
       invalidatesTags: ['Device', 'Me'],
     }),
-    requestDeviceChange: build.mutation<DeviceRequest, { reason: string }>({
+    deviceReviewers: build.query<Reviewer[], void>({ query: () => '/devices/reviewers' }),
+    requestDeviceChange: build.mutation<MyDeviceRequest, { reason: string; reviewer_id: string }>({
       query: (body) => ({ url: '/devices/change-request', method: 'POST', body }),
       invalidatesTags: ['Device'],
     }),
@@ -61,6 +64,7 @@ export const {
   useMyDevicesQuery,
   useRegistrationOptionsMutation,
   useRegistrationVerifyMutation,
+  useDeviceReviewersQuery,
   useRequestDeviceChangeMutation,
   useDeviceRequestsQuery,
   useApproveDeviceRequestMutation,

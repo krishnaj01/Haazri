@@ -5,10 +5,12 @@ import type {
   DeviceRequest,
   DeviceRequestStatus,
   DeviceRequestWithStudent,
+  MyDeviceRequest,
   MyDevices,
   Page,
   PublicKeyCredentialCreationOptionsJSON,
   RegistrationWindow,
+  Reviewer,
 } from '@/types';
 
 export const devicesApi = {
@@ -16,7 +18,9 @@ export const devicesApi = {
   registrationOptions: () => apiClient.post<PublicKeyCredentialCreationOptionsJSON>('/webauthn/register/options'),
   registrationVerify: (credential: unknown, device_label?: string) =>
     apiClient.post<Credential>('/webauthn/register/verify', { credential, device_label }),
-  requestChange: (reason: string) => apiClient.post<DeviceRequest>('/devices/change-request', { reason }),
+  reviewers: () => apiClient.get<Reviewer[]>('/devices/reviewers'),
+  requestChange: (reason: string, reviewer_id: string) =>
+    apiClient.post<MyDeviceRequest>('/devices/change-request', { reason, reviewer_id }),
   requests: (params: { status?: DeviceRequestStatus; page?: number; size?: number }) =>
     apiClient.get<Page<DeviceRequestWithStudent>>('/devices/change-requests', { params }),
   approve: (id: string, note?: string) => apiClient.post<DeviceRequest>(`/devices/change-requests/${id}/approve`, { note }),

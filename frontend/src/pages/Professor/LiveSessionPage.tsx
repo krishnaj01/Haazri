@@ -74,11 +74,6 @@ export default function LiveSessionPage() {
           <Text size="lg" weight="semibold" className="truncate">
             {session ? `${session.course_code} · ${session.course_name}` : 'Loading…'}
           </Text>
-          {session?.room && (
-            <Text tone="muted" size="xs">
-              {session.room}
-            </Text>
-          )}
         </div>
         {session && <SessionStatusBadge status={session.status} />}
         <div className="ml-auto flex items-center gap-2">

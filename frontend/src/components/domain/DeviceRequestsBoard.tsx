@@ -108,7 +108,7 @@ export function DeviceRequestsBoard() {
           rows={data?.items}
           rowKey={(r) => r.id}
           loading={isFetching && !data}
-          empty={{ icon: HiOutlineDevicePhoneMobile, title: `No ${filters.status.toLowerCase()} requests` }}
+          empty={{ icon: HiOutlineDevicePhoneMobile, title: `No ${filters.status.toLowerCase()} requests addressed to you` }}
         />
         {data && <Pagination page={page} pages={data.pages} total={data.total} onPageChange={setPage} />}
       </Card>

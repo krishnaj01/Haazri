@@ -88,8 +88,8 @@ export const StartLectureModal: React.FC<{ isOpen: boolean; onClose: () => void;
     enabled: isOpen,
     tags: ['courses'],
   });
-  const [start, starting] = useApiMutation(async (courseId: string, room?: string) => {
-    const session = await sessionsApi.create(courseId, room);
+  const [start, starting] = useApiMutation(async (courseId: string) => {
+    const session = await sessionsApi.create(courseId);
     return sessionsApi.transition(session.id, 'start');
   }, ['sessions']);
 
@@ -108,14 +108,13 @@ export const StartLectureModal: React.FC<{ isOpen: boolean; onClose: () => void;
           required: true,
           options: (courses?.items ?? []).map((c) => ({ value: c.id, label: `${c.code} · ${c.name}` })),
         },
-        { type: 'input', name: 'room', label: 'Room', placeholder: 'LH-101', helperText: 'Optional, shown in reports.' },
       ]}
       initialValues={{ course_id: defaultCourseId ?? '' }}
       submitText="Start lecture"
       loading={starting}
       onSubmit={async (values: Record<string, string>) => {
         try {
-          const session = await start(values.course_id, values.room?.trim() || undefined);
+          const session = await start(values.course_id);
           addToast({ message: 'Lecture started — students can scan now.', variant: 'success' });
           navigate(`/professor/sessions/${session.id}/live`);
         } catch (e) {

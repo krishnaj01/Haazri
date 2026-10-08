@@ -14,29 +14,37 @@ import {
   DescriptionList,
   Form,
   FormField,
+  Select,
   Skeleton,
   Textarea,
   useToast,
 } from '@/components/ui';
 import { useMeQuery } from '@/services/api/endpoints/auth';
-import { useMyDevicesQuery, useRequestDeviceChangeMutation } from '@/services/api/endpoints/devices';
+import {
+  useDeviceReviewersQuery,
+  useMyDevicesQuery,
+  useRequestDeviceChangeMutation,
+} from '@/services/api/endpoints/devices';
 import { toAppError } from '@/utils/errors';
 import { formatDateTime, formatRelative } from '@/utils/format';
 
 function ChangeRequestForm() {
   const toast = useToast();
   const [reason, setReason] = useState('');
+  const [reviewerId, setReviewerId] = useState('');
   const [touched, setTouched] = useState(false);
+  const { data: reviewers, isLoading: loadingReviewers } = useDeviceReviewersQuery();
   const [request, { isLoading }] = useRequestDeviceChangeMutation();
-  const invalid = reason.trim().length < 5;
+  const invalidReason = reason.trim().length < 5;
 
   const submit = async () => {
     setTouched(true);
-    if (invalid) return;
+    if (invalidReason || !reviewerId) return;
     try {
-      await request({ reason: reason.trim() }).unwrap();
-      toast.success('Request sent', 'A professor or admin will review it.');
+      const sent = await request({ reason: reason.trim(), reviewer_id: reviewerId }).unwrap();
+      toast.success('Request sent', `${sent.reviewer?.name ?? 'Your reviewer'} will review it.`);
       setReason('');
+      setReviewerId('');
       setTouched(false);
     } catch (e) {
       toast.error('Could not send request', toAppError(e).message);
@@ -45,7 +53,23 @@ function ChangeRequestForm() {
 
   return (
     <Form onSubmit={submit}>
-      <FormField label="Why do you need to change device?" required error={touched && invalid ? 'Please explain in a few words.' : null}>
+      <FormField
+        label="Send to"
+        required
+        hint="Only this person will see your request."
+        error={touched && !reviewerId ? 'Choose who should review your request.' : null}
+      >
+        <Select
+          options={(reviewers ?? []).map((r) => ({
+            value: r.id,
+            label: `${r.name} (${r.role === 'ADMIN' ? 'Admin' : 'Professor'})`,
+          }))}
+          placeholder={loadingReviewers ? 'Loading reviewers…' : 'Choose a professor or admin'}
+          value={reviewerId}
+          onValueChange={setReviewerId}
+        />
+      </FormField>
+      <FormField label="Why do you need to change device?" required error={touched && invalidReason ? 'Please explain in a few words.' : null}>
         <Textarea value={reason} maxLength={500} placeholder="e.g. My phone was stolen / I bought a new phone" onChange={(e) => setReason(e.target.value)} />
       </FormField>
       <Button type="submit" variant="secondary" icon={HiOutlineArrowPath} loading={isLoading} className="self-start">
@@ -105,10 +129,11 @@ export default function DevicePage() {
 
             {!data.can_register && (
               <Card>
-                <CardHeader title="Changing phones?" description="Requests are reviewed by a professor or admin. Your current device keeps working until approved." />
+                <CardHeader title="Changing phones?" description="Pick the professor or admin who should review it. Your current device keeps working until approved." />
                 {data.pending_request ? (
                   <Callout tone="info" icon={HiOutlineClock} title="Request pending" action={<DeviceRequestStatusBadge status="PENDING" />}>
-                    Sent {formatRelative(data.pending_request.created_at)} — “{data.pending_request.reason}”
+                    Waiting on {data.pending_request.reviewer?.name ?? 'a reviewer'} · sent {formatRelative(data.pending_request.created_at)} — “
+                    {data.pending_request.reason}”
                   </Callout>
                 ) : (
                   <ChangeRequestForm />
