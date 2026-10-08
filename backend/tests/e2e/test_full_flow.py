@@ -50,31 +50,48 @@ async def test_internal_routes_are_not_exposed(http) -> None:
 
 async def test_full_lecture(http, seed) -> None:
     admin, prof = await seed(Role.ADMIN), await seed(Role.PROFESSOR)
-    alice, bob = await seed(Role.STUDENT), await seed(Role.STUDENT)
-    for student in (alice, bob):
+    alice, bob, carol = await seed(Role.STUDENT), await seed(Role.STUDENT), await seed(Role.STUDENT)
+    for student in (alice, bob, carol):
         await register_device(http, student)
 
-    # Admin creates a course for the professor.
-    code = f"E2E{prof.id.hex[:5].upper()}"
-    course = await http.post(
-        "/api/v1/courses",
-        headers=admin.headers,
-        json={
-            "code": code,
-            "name": "E2E Systems",
-            "semester": "2026-ODD",
-            "professor_id": str(prof.id),
-        },
-    )
-    assert course.status_code == 201, course.text
-    course_id = course.json()["id"]
+    # Admin sets up the semester, course, offering and enrollments via the bulk import API.
+    tag = prof.id.hex[:5].upper()
+    code, sem = f"E2E{tag}", f"E2E-{tag}"
 
-    # Professor starts a lecture and opens the live socket.
+    async def load(kind: str, rows: list[dict[str, object]]) -> dict[str, object]:
+        resp = await http.post(
+            f"/api/v1/academic/imports/{kind}", headers=admin.headers, json={"rows": rows}
+        )
+        assert resp.status_code == 200, resp.text
+        report = resp.json()
+        assert report["errors"] == [] and report["created"] == len(rows), report
+        return report
+
+    await load(
+        "semesters",
+        [{"code": sem, "name": "E2E term", "start_date": "2026-07-01", "end_date": "2026-12-01"}],
+    )
+    await load("courses", [{"code": code, "name": "E2E Systems"}])
+    await load(
+        "offerings",
+        [{"course_code": code, "semester_code": sem, "professor_emails": prof.email}],
+    )
+    await load(
+        "enrollments",
+        [
+            {"semester_code": sem, "course_code": code, "student_email": s.email}
+            for s in (alice, bob)
+        ],
+    )
+    offerings = (await http.get("/api/v1/academic/offerings", headers=prof.headers)).json()
+    offering_id = next(o["id"] for o in offerings["items"] if o["course"]["code"] == code)
+
+    # Professor starts a lecture (enrolled students only) and opens the live socket.
     session = (
         await http.post(
             "/api/v1/sessions",
             headers=prof.headers,
-            json={"course_id": course_id},
+            json={"offering_id": offering_id},
         )
     ).json()
     sid = session["id"]
@@ -101,6 +118,13 @@ async def test_full_lecture(http, seed) -> None:
         assert (await scan(http, alice, qr["token"]))["outcome"] == "marked"
         assert (await scan(http, bob, qr["token"]))["outcome"] == "marked"
         assert (await scan(http, alice, qr["token"]))["outcome"] == "already_marked"
+        # A student who is not enrolled is turned away before any WebAuthn ceremony.
+        outsider = await http.post(
+            "/api/v1/attendance/scan/options",
+            headers=carol.headers,
+            json={"qr_token": qr["token"], "scanned_at": now_ms()},
+        )
+        assert outsider.status_code == 403 and outsider.json()["error"]["code"] == "not_enrolled"
 
         # The professor's socket sees the live counts.
         seen = []
