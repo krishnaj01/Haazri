@@ -4,7 +4,22 @@ import { create } from 'zustand';
 import type { ApiError } from '@/core';
 
 /** Cache tags. Mutations call `invalidate(...)`; queries tagged with them refetch. */
-export type QueryTag = 'me' | 'devices' | 'deviceRequests' | 'users' | 'stats' | 'audit' | 'courses' | 'sessions' | 'attendance' | 'roster';
+export type QueryTag =
+  | 'me'
+  | 'devices'
+  | 'deviceRequests'
+  | 'users'
+  | 'stats'
+  | 'audit'
+  | 'sessions'
+  | 'attendance'
+  | 'roster'
+  | 'departments'
+  | 'semesters'
+  | 'courses'
+  | 'offerings'
+  | 'enrollments'
+  | 'profiles';
 
 interface InvalidationState {
   versions: Partial<Record<QueryTag, number>>;

@@ -9,6 +9,7 @@ import {
   LuQrCode, LuRadio, LuRainbow, LuRefreshCw, LuRotateCcw, LuSave, LuScanLine, LuScroll, LuSearch, LuSettings,
   LuShield, LuShieldCheck, LuShuffle, LuSmartphone, LuSquarePen, LuStar, LuTabletSmartphone, LuTrash2,
   LuTriangleAlert, LuType, LuUser, LuUserCheck, LuUserPlus, LuUsers, LuX, LuBan, LuBrush,
+  LuUpload, LuFileText, LuIdCard,
 } from 'react-icons/lu';
 
 export const cn = (...classes: (string | undefined | null | false)[]): string => classes.filter(Boolean).join(' ');
@@ -35,6 +36,7 @@ export const ICONS = {
   ShieldCheck: LuShieldCheck, Shuffle: LuShuffle, Smartphone: LuSmartphone, Star: LuStar,
   TabletSmartphone: LuTabletSmartphone, Trash: LuTrash2, Type: LuType, User: LuUser, UserCheck: LuUserCheck,
   UserPlus: LuUserPlus, Users: LuUsers, X: LuX,
+  Upload: LuUpload, FileText: LuFileText, IdCard: LuIdCard,
 } satisfies Record<string, IconType>;
 
 export type IconName = keyof typeof ICONS;

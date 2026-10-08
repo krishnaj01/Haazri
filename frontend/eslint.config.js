@@ -52,7 +52,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/views/**/*.tsx', 'src/components/attendance/**/*.tsx', 'src/layouts/**/*.tsx'],
+    files: ['src/views/**/*.tsx', 'src/components/attendance/**/*.tsx', 'src/components/academic/**/*.tsx', 'src/layouts/**/*.tsx'],
     rules: { 'no-restricted-syntax': ['error', ...forbidRawElements] },
   },
 );

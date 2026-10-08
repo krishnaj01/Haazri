@@ -15,7 +15,7 @@ export const attendanceApi = {
     apiClient.post<ScanOptionsResponse>('/attendance/scan/options', { qr_token, scanned_at }),
   scanVerify: (body: { session_id: string; phase: QRPhase; assertion: unknown; device_info?: Record<string, string> }) =>
     apiClient.post<ScanVerifyResponse>('/attendance/scan/verify', body),
-  mine: (params: { course_id?: string; status?: AttendanceStatus; page?: number; size?: number }) =>
+  mine: (params: { offering_id?: string; status?: AttendanceStatus; page?: number; size?: number }) =>
     apiClient.get<Page<MyAttendance>>('/attendance/me', { params }),
   summary: () => apiClient.get<CourseSummary[]>('/attendance/me/summary'),
   roster: (sessionId: string) => apiClient.get<SessionRoster>(`/attendance/sessions/${sessionId}`),

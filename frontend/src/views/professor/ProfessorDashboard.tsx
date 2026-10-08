@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
-import { coursesApi, sessionsApi } from '@/api';
-import { PageHeader, SessionStatusBadge, SessionsTable, StartLectureModal, StatTile } from '@/components/attendance';
+import { academicApi, sessionsApi } from '@/api';
+import { StartLectureModal } from '@/components/academic';
+import { PageHeader, SessionStatusBadge, SessionsTable, StatTile } from '@/components/attendance';
 import { Typography } from '@/components/Typography';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
@@ -12,7 +13,9 @@ import { formatTime, getIconComponent } from '@/utils';
 export default function ProfessorDashboard() {
   const user = useAuthStore((s) => s.user);
   const [starting, setStarting] = useState(false);
-  const { data: courses, loading: loadingCourses } = useApiQuery('courses:mine', () => coursesApi.list({ active: true, size: 100 }), { tags: ['courses'] });
+  const { data: courses, loading: loadingCourses } = useApiQuery('offerings:mine-active', () => academicApi.offerings({ active: true, size: 100 }), {
+    tags: ['offerings'],
+  });
   const { data: open } = useApiQuery('sessions:open', () => sessionsApi.list({ status: ['CREATED', 'ACTIVE', 'FINAL_VERIFICATION'], size: 10 }), {
     tags: ['sessions'],
     pollMs: 30_000,
@@ -48,7 +51,7 @@ export default function ProfessorDashboard() {
                       {s.course_code}
                     </Typography>
                     <Typography variant="body2" className="text-base-content/70">
-                      {s.course_name}
+                      {s.course_name} · {s.open_to_all ? 'Open to all' : 'Enrolled only'}
                     </Typography>
                   </div>
                   <SessionStatusBadge status={s.status} />
@@ -72,7 +75,7 @@ export default function ProfessorDashboard() {
 
       {courses && courses.items.length === 0 && (
         <Typography variant="body2" className="mt-6 text-base-content/60">
-          No courses are assigned to you yet. Ask an administrator to assign your courses.
+          No courses are assigned to you yet. The administrator maps professors to courses each semester.
         </Typography>
       )}
 

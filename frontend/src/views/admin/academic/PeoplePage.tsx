@@ -1,0 +1,123 @@
+import { useState } from 'react';
+
+import { academicApi } from '@/api';
+import { PROGRAMS, ProfileFormModal } from '@/components/academic';
+import { PageHeader, pageProps, RoleBadge, UserCell } from '@/components/attendance';
+import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
+import { Button } from '@/components/ui/Button';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import type { AcademicProfile, Program } from '@/types';
+import { getIconComponent } from '@/utils';
+
+type RoleFilter = '' | 'STUDENT' | 'PROFESSOR';
+
+export default function PeoplePage() {
+  const [q, setQ] = useState('');
+  const [role, setRole] = useState<RoleFilter>('STUDENT');
+  const [dept, setDept] = useState('');
+  const [program, setProgram] = useState<Program | ''>('');
+  const [batch, setBatch] = useState('');
+  const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<AcademicProfile | null>(null);
+  const { data: departments } = useApiQuery('departments:all', () => academicApi.departments({ size: 100 }), { tags: ['departments'] });
+  const { data, loading } = useApiQuery(
+    `profiles:${q}:${role}:${dept}:${program}:${batch}:${page}`,
+    () =>
+      academicApi.profiles({
+        q: q || undefined,
+        role: role || undefined,
+        department_id: dept || undefined,
+        program: program || undefined,
+        batch_year: batch ? Number(batch) : undefined,
+        page,
+        size: 20,
+      }),
+    { tags: ['profiles'] },
+  );
+  const reset = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    setPage(1);
+  };
+
+  const columns: ColumnConfig<AcademicProfile>[] = [
+    { key: 'name', header: 'Person', customRender: (_v, p) => <UserCell name={p.name} email={p.email} /> },
+    { key: 'role', header: 'Role', customRender: (_v, p) => <RoleBadge role={p.role} /> },
+    { key: 'roll_no', header: 'Roll no', customRender: (_v, p) => <span className="font-mono text-xs">{p.roll_no ?? '—'}</span> },
+    { key: 'department', header: 'Department', customRender: (_v, p) => p.department?.code ?? '—' },
+    {
+      key: 'program',
+      header: 'Program / designation',
+      customRender: (_v, p) => (p.role === 'STUDENT' ? `${p.program ?? '—'} · ${p.branch ?? '—'}` : (p.designation ?? '—')),
+    },
+    { key: 'batch_year', header: 'Batch', align: 'center', customRender: (_v, p) => p.batch_year ?? '—' },
+    {
+      key: 'actions',
+      header: '',
+      align: 'right',
+      customRender: (_v, p) => (
+        <Button size="xs" variant="ghost" square aria-label={`Edit ${p.name}`} icon={getIconComponent('Pencil', 14)} onClick={() => setEditing(p)} />
+      ),
+    },
+  ];
+
+  return (
+    <div className="p-4 sm:p-6">
+      <PageHeader
+        title="People"
+        description="Academic records of students and professors. Add many at once from Imports (CSV); new uploads can sign in straight away."
+      />
+      <InfinityTable
+        data={(data?.items ?? []) as AcademicProfile[] & Record<string, unknown>[]}
+        columns={columns}
+        loading={loading}
+        pagination={pageProps(data, setPage)}
+        filters={[
+          { type: 'search', key: 'q', label: 'Search', placeholder: 'Name, email or roll number', value: q, onChange: reset(setQ) },
+          {
+            type: 'select',
+            key: 'role',
+            label: 'Role',
+            value: role,
+            options: [
+              { value: '', label: 'Everyone' },
+              { value: 'STUDENT', label: 'Students' },
+              { value: 'PROFESSOR', label: 'Professors' },
+            ],
+            onChange: reset((v: string) => setRole(v as RoleFilter)),
+          },
+          {
+            type: 'select',
+            key: 'department',
+            label: 'Department',
+            placeholder: 'All departments',
+            value: dept,
+            options: [{ value: '', label: 'All departments' }, ...(departments?.items ?? []).map((d) => ({ value: d.id, label: d.code }))],
+            onChange: reset(setDept),
+          },
+          {
+            type: 'select',
+            key: 'program',
+            label: 'Program',
+            value: program,
+            options: [{ value: '', label: 'All programs' }, ...PROGRAMS],
+            onChange: reset((v: string) => setProgram(v as Program | '')),
+          },
+          {
+            type: 'select',
+            key: 'batch',
+            label: 'Batch',
+            value: batch,
+            options: [
+              { value: '', label: 'All batches' },
+              ...Array.from({ length: 8 }, (_, i) => String(new Date().getFullYear() - i)).map((y) => ({ value: y, label: y })),
+            ],
+            onChange: reset(setBatch),
+          },
+        ]}
+        emptyTitle="No academic records"
+        emptyDescription="Upload students and professors under Imports."
+      />
+      <ProfileFormModal isOpen={Boolean(editing)} onClose={() => setEditing(null)} profile={editing} />
+    </div>
+  );
+}

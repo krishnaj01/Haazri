@@ -20,7 +20,7 @@ export default function HistoryPage() {
   const { data: summary } = useApiQuery('attendance:summary', attendanceApi.summary, { tags: ['attendance'] });
   const { data, loading } = useApiQuery(
     `attendance:mine:${status}:${courseId}:${page}`,
-    () => attendanceApi.mine({ status: status === 'ALL' ? undefined : status, course_id: courseId || undefined, page, size: 20 }),
+    () => attendanceApi.mine({ status: status === 'ALL' ? undefined : status, offering_id: courseId || undefined, page, size: 20 }),
     { tags: ['attendance'] },
   );
 
@@ -53,7 +53,7 @@ export default function HistoryPage() {
               setCourseId(String(v));
               setPage(1);
             }}
-            options={(summary ?? []).map((c) => ({ value: c.course_id, label: `${c.course_code} · ${c.course_name}` }))}
+            options={(summary ?? []).map((c) => ({ value: c.offering_id, label: `${c.course_code} · ${c.course_name}` }))}
           />
         </div>
       </div>

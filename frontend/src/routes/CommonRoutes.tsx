@@ -26,7 +26,13 @@ const Pages = {
   AdminDashboard: lazy(() => import('@/views/admin/AdminDashboard')),
   Approvals: lazy(() => import('@/views/admin/ApprovalsPage')),
   Users: lazy(() => import('@/views/admin/UsersPage')),
-  AdminCourses: lazy(() => import('@/views/admin/CoursesPage')),
+  Departments: lazy(() => import('@/views/admin/academic/DepartmentsPage')),
+  Semesters: lazy(() => import('@/views/admin/academic/SemestersPage')),
+  Catalog: lazy(() => import('@/views/admin/academic/CatalogPage')),
+  Offerings: lazy(() => import('@/views/admin/academic/OfferingsPage')),
+  OfferingDetail: lazy(() => import('@/views/shared/OfferingDetailPage')),
+  People: lazy(() => import('@/views/admin/academic/PeoplePage')),
+  Imports: lazy(() => import('@/views/admin/academic/ImportsPage')),
   Audit: lazy(() => import('@/views/admin/AuditPage')),
   Forbidden: lazy(() => import('@/views/system/ForbiddenPage')),
   NotFound: lazy(() => import('@/views/system/NotFoundPage')),
@@ -76,6 +82,7 @@ export const AppRoutes: React.FC = () => (
             <Route element={<RoleRoute roles={['PROFESSOR']} />}>
               <Route path="/professor" element={el(Pages.ProfessorDashboard)} />
               <Route path="/professor/courses" element={el(Pages.ProfessorCourses)} />
+              <Route path="/professor/courses/:offeringId" element={el(Pages.OfferingDetail)} />
               <Route path="/professor/sessions" element={el(Pages.Sessions)} />
               <Route path="/professor/sessions/:sessionId" element={el(Pages.SessionDetail)} />
               <Route path="/professor/device-requests" element={el(Pages.DeviceRequests)} />
@@ -84,7 +91,13 @@ export const AppRoutes: React.FC = () => (
               <Route path="/admin" element={el(Pages.AdminDashboard)} />
               <Route path="/admin/approvals" element={el(Pages.Approvals)} />
               <Route path="/admin/users" element={el(Pages.Users)} />
-              <Route path="/admin/courses" element={el(Pages.AdminCourses)} />
+              <Route path="/admin/people" element={el(Pages.People)} />
+              <Route path="/admin/semesters" element={el(Pages.Semesters)} />
+              <Route path="/admin/departments" element={el(Pages.Departments)} />
+              <Route path="/admin/courses" element={el(Pages.Catalog)} />
+              <Route path="/admin/offerings" element={el(Pages.Offerings)} />
+              <Route path="/admin/offerings/:offeringId" element={el(Pages.OfferingDetail)} />
+              <Route path="/admin/imports" element={el(Pages.Imports)} />
               <Route path="/admin/sessions" element={el(Pages.Sessions)} />
               <Route path="/admin/sessions/:sessionId" element={el(Pages.SessionDetail)} />
               <Route path="/admin/device-requests" element={el(Pages.DeviceRequests)} />

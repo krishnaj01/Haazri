@@ -1,7 +1,6 @@
 // QRScanner and DynamicQR are imported directly (heavy camera/QR libraries stay in their pages' chunks).
 export * from '@/components/attendance/AttendanceSummaryCard';
 export * from '@/components/attendance/AuthShell';
-export * from '@/components/attendance/CourseModals';
 export * from '@/components/attendance/DeviceComponents';
 export * from '@/components/attendance/DeviceRequestsBoard';
 export * from '@/components/attendance/PageHeader';

@@ -38,12 +38,23 @@ const MESSAGES: Record<string, string> = {
   network_error: "Can't reach the server. Check your connection.",
   webauthn_cancelled: 'Verification was cancelled.',
   webauthn_unsupported: 'This browser does not support passkeys.',
+  not_enrolled: 'You are not enrolled in this course. Ask your professor or the admin to enroll you.',
+  offering_not_found: 'Course offering not found.',
+  offering_inactive: 'This course offering is inactive.',
+  offering_exists: 'This course is already offered in that semester.',
+  offering_has_lectures: 'Lectures were held for this offering — deactivate it instead.',
+  course_has_offerings: 'This course has been offered — deactivate it instead.',
+  semester_in_use: 'This semester has course offerings and cannot be deleted.',
+  department_in_use: 'This department is used by courses or people.',
+  import_invalid: 'The file could not be read. Check that it matches the template.',
+  import_conflict: 'Related records changed while importing. Nothing was imported — please upload again.',
 };
 
 export interface AppErrorInfo {
   code: string;
   message: string;
   status?: number;
+  details?: unknown;
 }
 
 export function messageFor(code: string, fallback?: string): string {
@@ -54,7 +65,7 @@ export function messageFor(code: string, fallback?: string): string {
 export function toAppError(error: unknown): AppErrorInfo {
   if (error && typeof error === 'object' && 'code' in error && typeof (error as AppErrorInfo).code === 'string') {
     const e = error as AppErrorInfo;
-    return { code: e.code, message: e.message || messageFor(e.code), status: e.status };
+    return { code: e.code, message: e.message || messageFor(e.code), status: e.status, details: e.details };
   }
   return { code: 'unknown', message: error instanceof Error ? error.message : messageFor('unknown') };
 }

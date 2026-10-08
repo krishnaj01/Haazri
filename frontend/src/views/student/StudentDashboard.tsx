@@ -85,7 +85,7 @@ export default function StudentDashboard() {
           </div>
         ) : summary?.length ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {summary.map((s) => <AttendanceSummaryCard key={s.course_id} summary={s} />)}
+            {summary.map((s) => <AttendanceSummaryCard key={s.offering_id} summary={s} />)}
           </div>
         ) : (
           <Typography variant="body2" className="text-base-content/60">

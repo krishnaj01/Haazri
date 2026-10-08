@@ -147,31 +147,127 @@ export interface DeviceHistory {
   history: Credential[];
 }
 
-// ---- courses / sessions ----
-export interface Course {
+// ---- academic structure ----
+export type Program = 'BTECH' | 'MTECH' | 'MSC' | 'PHD';
+
+export interface Ref {
   id: ID;
   code: string;
   name: string;
-  semester: string;
-  professor_id: ID;
-  is_active: boolean;
-  created_at: string;
-  professor: { id: ID; name: string; email: string } | null;
 }
 
-export interface CourseInput {
-  code: string;
-  name: string;
-  semester: string;
-  professor_id: ID;
+export interface Department extends Ref {
+  created_at: string;
 }
+
+export interface Semester extends Ref {
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+  created_at: string;
+}
+
+export interface Course extends Ref {
+  credits: number | null;
+  is_active: boolean;
+  department: Ref | null;
+  created_at: string;
+  offerings_count: number;
+}
+
+export interface OfferingProfessor {
+  id: ID;
+  name: string;
+  email: string;
+  is_primary: boolean;
+}
+
+export interface Offering {
+  id: ID;
+  course: Ref & { credits: number | null; department: Ref | null };
+  semester: Ref & { is_current: boolean };
+  is_active: boolean;
+  professors: OfferingProfessor[];
+  enrolled_count: number;
+  created_at: string;
+}
+
+export interface StudentBrief {
+  roll_no: string | null;
+  program: Program | null;
+  branch: string | null;
+  batch_year: number | null;
+  department: Ref | null;
+}
+
+export interface Enrollment {
+  student_id: ID;
+  name: string;
+  email: string;
+  source: 'MANUAL' | 'API' | 'CSV';
+  enrolled_at: string;
+  profile: StudentBrief | null;
+}
+
+export interface AcademicProfile extends StudentBrief {
+  user_id: ID;
+  email: string;
+  name: string;
+  role: 'STUDENT' | 'PROFESSOR';
+  designation: string | null;
+  updated_at: string;
+}
+
+export interface MyAcademics {
+  profile: AcademicProfile | null;
+  offerings: Offering[];
+}
+
+export type ImportKind = 'departments' | 'semesters' | 'courses' | 'offerings' | 'professors' | 'students' | 'enrollments';
+
+export interface ImportColumn {
+  name: string;
+  required: boolean;
+  description: string;
+  example: string;
+}
+
+export interface ImportKindInfo {
+  kind: ImportKind;
+  title: string;
+  description: string;
+  columns: ImportColumn[];
+}
+
+export interface ImportRowError {
+  row: number; // 1-based data row; CSV line = row + 1; 0 = the whole file
+  column: string | null;
+  value: string | null;
+  message: string;
+}
+
+export interface ImportReport {
+  kind: ImportKind;
+  dry_run: boolean;
+  total_rows: number;
+  created: number;
+  skipped: number;
+  failed: number;
+  errors: ImportRowError[];
+  skipped_rows: { row: number; reason: string }[];
+}
+
+// ---- sessions ----
 
 export interface LectureSession {
   id: ID;
-  course_id: ID;
+  offering_id: ID;
   course_code: string;
   course_name: string;
+  semester_name: string;
   professor_id: ID;
+  professor_ids: ID[];
+  open_to_all: boolean;
   status: SessionStatus;
   created_at: string;
   started_at: string | null;
@@ -207,7 +303,7 @@ export interface AttendanceRecord {
   id: ID;
   student_id: ID;
   lecture_session_id: ID;
-  course_id: ID;
+  offering_id: ID;
   status: AttendanceStatus;
   start_scanned_at: string;
   started_at: string;
@@ -218,9 +314,11 @@ export interface AttendanceRecord {
 
 export interface SessionBrief {
   id: ID;
-  course_id: ID;
+  offering_id: ID;
   course_code: string;
   course_name: string;
+  semester_name: string;
+  open_to_all: boolean;
   status: SessionStatus;
   started_at: string | null;
   ended_at: string | null;
@@ -232,10 +330,11 @@ export interface MyAttendance extends AttendanceRecord {
 }
 
 export interface CourseSummary {
-  course_id: ID;
+  offering_id: ID;
   course_code: string;
   course_name: string;
   semester: string;
+  enrolled: boolean;
   lectures_held: number;
   confirmed: number;
   expired: number;
@@ -251,6 +350,7 @@ export interface SessionRoster {
   session: SessionBrief;
   counts: AttendanceCounts;
   records: SessionRosterRow[];
+  absent: { id: ID; name: string; email: string }[];
 }
 
 export interface ScanOptionsResponse {

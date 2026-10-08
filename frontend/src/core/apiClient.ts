@@ -116,6 +116,10 @@ class ApiClient {
     return (await this.instance.patch<T>(url, data, config)).data;
   }
 
+  async put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+    return (await this.instance.put<T>(url, data, config)).data;
+  }
+
   async delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     return (await this.instance.delete<T>(url, config)).data;
   }

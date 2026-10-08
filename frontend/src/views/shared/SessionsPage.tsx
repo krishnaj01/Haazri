@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { coursesApi, sessionsApi } from '@/api';
-import { PageHeader, pageProps, SessionsTable, StartLectureModal } from '@/components/attendance';
+import { academicApi, sessionsApi } from '@/api';
+import { StartLectureModal } from '@/components/academic';
+import { PageHeader, pageProps, SessionsTable } from '@/components/attendance';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useApiQuery } from '@/hooks/useApiQuery';
@@ -25,11 +26,11 @@ export default function SessionsPage() {
   const [courseId, setCourseId] = useState(params.get('course') ?? '');
   const [page, setPage] = useState(1);
   const [starting, setStarting] = useState(false);
-  const { data: courses } = useApiQuery('courses:filter', () => coursesApi.list({ size: 100 }), { tags: ['courses'] });
+  const { data: courses } = useApiQuery('offerings:filter', () => academicApi.offerings({ size: 100 }), { tags: ['offerings'] });
   const status = TABS.find((t) => t.value === tab)?.status;
   const { data, loading } = useApiQuery(
     `sessions:${tab}:${courseId}:${page}`,
-    () => sessionsApi.list({ status: status ? [...status] : undefined, course_id: courseId || undefined, page, size: 20 }),
+    () => sessionsApi.list({ status: status ? [...status] : undefined, offering_id: courseId || undefined, page, size: 20 }),
     { tags: ['sessions'] },
   );
 
@@ -66,7 +67,7 @@ export default function SessionsPage() {
               setCourseId(String(v));
               setPage(1);
             }}
-            options={(courses?.items ?? []).map((c) => ({ value: c.id, label: `${c.code} · ${c.name}` }))}
+            options={(courses?.items ?? []).map((o) => ({ value: o.id, label: `${o.course.code} · ${o.semester.name}` }))}
           />
         </div>
       </div>

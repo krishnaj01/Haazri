@@ -1,4 +1,4 @@
-import { adminApi, coursesApi, sessionsApi } from '@/api';
+import { academicApi, adminApi, sessionsApi } from '@/api';
 import { PageHeader, SessionsTable, StatTile } from '@/components/attendance';
 import { Alert } from '@/components/ui/Alert';
 import { LinkButton } from '@/components/ui/Button';
@@ -7,7 +7,9 @@ import { getIconComponent } from '@/utils';
 
 export default function AdminDashboard() {
   const { data: stats, loading } = useApiQuery('admin:stats', adminApi.stats, { tags: ['stats'], pollMs: 60_000 });
-  const { data: courses } = useApiQuery('courses:count', () => coursesApi.list({ size: 1 }), { tags: ['courses'] });
+  const { data: offerings } = useApiQuery('offerings:current-count', () => academicApi.offerings({ current: true, size: 1 }), {
+    tags: ['offerings'],
+  });
   const { data: live, loading: loadingLive } = useApiQuery('sessions:live-admin', () => sessionsApi.live({ size: 10 }), {
     tags: ['sessions'],
     pollMs: 30_000,
@@ -28,7 +30,7 @@ export default function AdminDashboard() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatTile title="Students" value={role.STUDENT ?? 0} icon="Users" loading={loading} />
         <StatTile title="Professors" value={role.PROFESSOR ?? 0} icon="GraduationCap" tone="info" loading={loading} />
-        <StatTile title="Courses" value={courses?.total ?? 0} icon="BookOpen" tone="accent" />
+        <StatTile title="Courses this semester" value={offerings?.total ?? 0} icon="BookOpen" tone="accent" />
         <StatTile title="Live lectures" value={live?.total ?? 0} icon="Radio" tone="success" />
         <StatTile title="Device requests" value={stats?.pending_device_requests ?? 0} icon="Smartphone" tone="warning" description="Pending, across all reviewers" loading={loading} />
         <StatTile title="Suspended" value={stats?.suspended_users ?? 0} icon="Ban" tone="error" loading={loading} />

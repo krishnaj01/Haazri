@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { attendanceApi, sessionsApi, type SessionTransition } from '@/api';
-import { LiveCountBoard, PageHeader, ReasonModal, RosterTable, SessionStatusBadge } from '@/components/attendance';
+import { LiveCountBoard, PageHeader, ReasonModal, RosterTable, SessionStatusBadge, UserCell } from '@/components/attendance';
 import { Typography } from '@/components/Typography';
+import { Badge } from '@/components/ui/Badge';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
 import { invalidate, useApiQuery } from '@/hooks/useApiQuery';
@@ -39,7 +40,15 @@ export default function SessionDetailPage() {
       <PageHeader
         back={{ to: `${base}/sessions`, label: 'All lectures' }}
         title={`${session.course_code} · ${session.course_name}`}
-        description={<SessionStatusBadge status={session.status} />}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <SessionStatusBadge status={session.status} />
+            <Badge size="sm" variant="ghost">{session.semester_name}</Badge>
+            <Badge size="sm" variant={session.open_to_all ? 'warning' : 'ghost'} outline>
+              {session.open_to_all ? 'Open to all students' : 'Enrolled students only'}
+            </Badge>
+          </span>
+        }
         actions={
           <>
             {live && role === 'PROFESSOR' && (
@@ -56,7 +65,7 @@ export default function SessionDetailPage() {
               variant="neutral"
               outline
               icon={getIconComponent('Download', 16)}
-              disabled={!roster?.records.length}
+              disabled={!roster?.records.length && !roster?.absent.length}
               onClick={() => attendanceApi.exportCsv(sessionId).catch((e) => addToast({ message: toAppError(e).message, variant: 'error' }))}
             >
               Export CSV
@@ -88,6 +97,20 @@ export default function SessionDetailPage() {
         </div>
       )}
       <RosterTable title="Roster" rows={roster?.records} loading={loading} />
+      {roster && roster.absent.length > 0 && (
+        <Card bordered className="mt-6 shadow-sm">
+          <CardBody>
+            <Typography variant="body2" className="font-semibold">
+              Enrolled but not checked in ({roster.absent.length})
+            </Typography>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {roster.absent.map((p) => (
+                <UserCell key={p.id} name={p.name} email={p.email} />
+              ))}
+            </div>
+          </CardBody>
+        </Card>
+      )}
       <ReasonModal
         isOpen={Boolean(confirm)}
         onClose={() => setConfirm(null)}
