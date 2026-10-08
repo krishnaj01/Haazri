@@ -423,7 +423,6 @@ class StudentRow(Row):
     roll_no: RollNo
     department_code: ShortCode
     program: ProgramIn
-    branch: Annotated[str, Field(min_length=1, max_length=100)]
     batch_year: int = Field(ge=1990, le=2100)
 
 
@@ -516,9 +515,8 @@ class StudentsImporter(_PeopleImporter):
     columns = [
         Column("email", True, "Institute email", "rahul@iitbhilai.ac.in"),
         Column("roll_no", True, "Unique roll number", "12340001"),
-        Column("department_code", True, "An existing department code", "CSE"),
+        Column("department_code", True, "Department (= branch), e.g. CSE", "CSE"),
         Column("program", True, "BTECH, MTECH, MSC or PHD", "BTECH"),
-        Column("branch", True, "Branch / specialisation", "Computer Science"),
         Column("batch_year", True, "Year of admission", "2024"),
     ]
     row_model = StudentRow
@@ -529,7 +527,6 @@ class StudentsImporter(_PeopleImporter):
             "department_id": depts[r.department_code].id,
             "roll_no": r.roll_no,
             "program": r.program,
-            "branch": r.branch,
             "batch_year": r.batch_year,
         }
 

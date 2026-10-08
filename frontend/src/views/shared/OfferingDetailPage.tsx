@@ -69,7 +69,7 @@ export default function OfferingDetailPage() {
     {
       key: 'program',
       header: 'Program',
-      customRender: (_v, e) => (e.profile?.program ? `${e.profile.program} · ${e.profile.branch ?? ''} · ${e.profile.batch_year ?? ''}` : '—'),
+      customRender: (_v, e) => (e.profile?.program ? `${e.profile.department?.code ?? '—'} · ${e.profile.program} · ${e.profile.batch_year ?? ''}` : '—'),
     },
     { key: 'source', header: 'Added', customRender: (_v, e) => `${titleCase(e.source)} · ${formatDate(e.enrolled_at)}` },
     ...(isAdmin

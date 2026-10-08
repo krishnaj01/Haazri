@@ -14,7 +14,6 @@ class TestProfiles:
                 "department_id": dept["id"],
                 "roll_no": "12340001",
                 "program": "BTECH",
-                "branch": "CSE",
                 "batch_year": 2024,
             },
         )

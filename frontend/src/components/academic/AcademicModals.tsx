@@ -287,12 +287,11 @@ export const ProfileFormModal: React.FC<{ isOpen: boolean; onClose: () => void; 
       title={`Edit ${profile.name}`}
       columns={2}
       fields={[
-        { type: 'select', name: 'department_id', label: 'Department', options: departments, gridCols: 2 },
+        { type: 'select', name: 'department_id', label: student ? 'Department (branch)' : 'Department', options: departments, gridCols: 2 },
         ...(student
           ? [
               { type: 'input', name: 'roll_no', label: 'Roll number', required: true },
               { type: 'select', name: 'program', label: 'Program', required: true, options: PROGRAMS },
-              { type: 'input', name: 'branch', label: 'Branch', required: true },
               { type: 'input', name: 'batch_year', label: 'Batch (year of admission)', inputType: 'number', min: 1990, max: 2100, required: true },
             ]
           : [{ type: 'input', name: 'designation', label: 'Designation', placeholder: 'Assistant Professor', gridCols: 2 }]),
@@ -301,7 +300,6 @@ export const ProfileFormModal: React.FC<{ isOpen: boolean; onClose: () => void; 
         department_id: profile.department?.id ?? '',
         roll_no: profile.roll_no ?? '',
         program: profile.program ?? '',
-        branch: profile.branch ?? '',
         batch_year: profile.batch_year ?? '',
         designation: profile.designation ?? '',
       }}
@@ -317,7 +315,6 @@ export const ProfileFormModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                     department_id: v.department_id || null,
                     roll_no: v.roll_no,
                     program: v.program as Program,
-                    branch: v.branch,
                     batch_year: Number(v.batch_year),
                   }
                 : { department_id: v.department_id || null, designation: v.designation || null },

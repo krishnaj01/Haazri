@@ -195,7 +195,6 @@ export interface Offering {
 export interface StudentBrief {
   roll_no: string | null;
   program: Program | null;
-  branch: string | null;
   batch_year: number | null;
   department: Ref | null;
 }

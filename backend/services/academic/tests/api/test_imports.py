@@ -286,9 +286,9 @@ class TestRelationChecks:
 
 class TestPeopleImports:
     STUDENTS = (
-        "email,roll_no,department_code,program,branch,batch_year\n"
-        "a@iitbhilai.ac.in,1234,CSE,btech,CS,2024\n"
-        "b@iitbhilai.ac.in,1235,CSE,PHD,AI,2023\n"
+        "email,roll_no,department_code,program,batch_year\n"
+        "a@iitbhilai.ac.in,1234,CSE,btech,2024\n"
+        "b@iitbhilai.ac.in,1235,CSE,PHD,2023\n"
     )
 
     async def test_students_provisioned_and_profiled(self, client, world, db, fake_auth) -> None:
@@ -311,12 +311,12 @@ class TestPeopleImports:
         await world.department("CSE")
         world.user(Role.PROFESSOR, email="prof@iitbhilai.ac.in")
         text = (
-            "email,roll_no,department_code,program,branch,batch_year\n"
-            "a@iitbhilai.ac.in,1,CSE,BSC,CS,2024\n"  # bad program
-            "prof@iitbhilai.ac.in,2,CSE,BTECH,CS,2024\n"  # auth: role conflict
-            "c@gmail.com,3,EE,BTECH,CS,1800\n"  # domain (auth), dept, batch_year
-            "d@iitbhilai.ac.in,2,CSE,MSC,CS,2024\n"  # duplicate roll_no
-            "not-an-email,5,CSE,MTECH,CS,2024\n"
+            "email,roll_no,department_code,program,batch_year\n"
+            "a@iitbhilai.ac.in,1,CSE,BSC,2024\n"  # bad program
+            "prof@iitbhilai.ac.in,2,CSE,BTECH,2024\n"  # auth: role conflict
+            "c@gmail.com,3,EE,BTECH,1800\n"  # domain (auth), dept, batch_year
+            "d@iitbhilai.ac.in,2,CSE,MSC,2024\n"  # duplicate roll_no
+            "not-an-email,5,CSE,MTECH,2024\n"
         )
         errs = errors_of(await upload(client, world.admin, "students", text))
         assert (1, "program", "Input should be 'BTECH', 'MTECH', 'MSC' or 'PHD'") in errs
@@ -329,7 +329,7 @@ class TestPeopleImports:
     async def test_existing_students_skipped(self, client, world, db) -> None:
         await world.department("CSE")
         await upload(client, world.admin, "students", self.STUDENTS)
-        text = self.STUDENTS + "c@iitbhilai.ac.in,1236,CSE,MSC,Physics,2025\n"
+        text = self.STUDENTS + "c@iitbhilai.ac.in,1236,CSE,MSC,2025\n"
         body = (await upload(client, world.admin, "students", text)).json()
         assert (body["created"], body["skipped"]) == (1, 2)
         assert await count(db, AcademicProfile) == 3
@@ -338,8 +338,8 @@ class TestPeopleImports:
         await world.department("CSE")
         await upload(client, world.admin, "students", self.STUDENTS)
         text = (
-            "email,roll_no,department_code,program,branch,batch_year\n"
-            "z@iitbhilai.ac.in,1234,CSE,BTECH,CS,2024\n"
+            "email,roll_no,department_code,program,batch_year\n"
+            "z@iitbhilai.ac.in,1234,CSE,BTECH,2024\n"
         )
         assert errors_of(await upload(client, world.admin, "students", text)) == [
             (1, "roll_no", "Already assigned to a@iitbhilai.ac.in")

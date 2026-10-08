@@ -47,7 +47,7 @@ export default function PeoplePage() {
     {
       key: 'program',
       header: 'Program / designation',
-      customRender: (_v, p) => (p.role === 'STUDENT' ? `${p.program ?? '—'} · ${p.branch ?? '—'}` : (p.designation ?? '—')),
+      customRender: (_v, p) => (p.role === 'STUDENT' ? (p.program ?? '—') : (p.designation ?? '—')),
     },
     { key: 'batch_year', header: 'Batch', align: 'center', customRender: (_v, p) => p.batch_year ?? '—' },
     {

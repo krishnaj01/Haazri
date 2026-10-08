@@ -1,4 +1,4 @@
-"""Academic profiles (department, program, branch, batch, roll no / designation)."""
+"""Academic profiles (department, program, batch, roll no / designation)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from common.pagination import PageParams
 from common.security.deps import CurrentUser
 from common.security.rbac import Role
 
-STUDENT_ONLY = ("roll_no", "program", "branch", "batch_year")
+STUDENT_ONLY = ("roll_no", "program", "batch_year")
 
 
 class ProfileService:
@@ -62,7 +62,7 @@ class ProfileService:
         changes = body.model_dump(exclude_unset=True)
         if role == Role.PROFESSOR and any(changes.get(f) is not None for f in STUDENT_ONLY):
             raise BadRequest(
-                "Roll no, program, branch and batch apply to students only",
+                "Roll no, program and batch apply to students only",
                 code="student_fields_for_professor",
             )
         if role == Role.STUDENT and changes.get("designation") is not None:

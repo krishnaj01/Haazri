@@ -9,7 +9,8 @@ department_id, credits, is_active)`, `course_offerings(course_id, semester_id �
 is_active)`, `offering_professors(offering_id, professor_id, is_primary — partial unique: one
 primary)`, `enrollments(offering_id, student_id — unique, source MANUAL|API|CSV)`,
 `profiles(user_id PK, email unique, role, department_id, roll_no unique, program
-BTECH|MTECH|MSC|PHD, branch, batch_year, designation)`. No name column: names (and avatars) come
+BTECH|MTECH|MSC|PHD, batch_year, designation)`. The department is the student's branch (no
+separate branch field). No name column: names (and avatars) come
 from Google via auth and are looked up on read (`ProfileService.to_out`, rosters).
 
 ## Permissions (see `tests/api/test_rbac_matrix.py`)

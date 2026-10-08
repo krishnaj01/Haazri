@@ -35,7 +35,6 @@ class AcademicProfile(TimestampMixin, Base):  # type: ignore[misc,valid-type]
     # Students
     roll_no: Mapped[str | None] = mapped_column(String(32), unique=True)
     program: Mapped[Program | None] = mapped_column(str_enum(Program, "program"), index=True)
-    branch: Mapped[str | None] = mapped_column(String(100))
     batch_year: Mapped[int | None] = mapped_column(Integer, index=True)  # year of admission
     # Professors
     designation: Mapped[str | None] = mapped_column(String(100))

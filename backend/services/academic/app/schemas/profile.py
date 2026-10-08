@@ -16,7 +16,6 @@ class ProfileUpsert(APIModel):
     department_id: uuid.UUID | None = None
     roll_no: str | None = Field(default=None, min_length=1, max_length=32)
     program: Program | None = None
-    branch: str | None = Field(default=None, min_length=1, max_length=100)
     batch_year: int | None = Field(default=None, ge=1990, le=2100)
     designation: str | None = Field(default=None, min_length=1, max_length=100)
 
@@ -29,7 +28,6 @@ class ProfileOut(APIModel):
     department: DepartmentRef | None
     roll_no: str | None
     program: Program | None
-    branch: str | None
     batch_year: int | None
     designation: str | None
     updated_at: datetime

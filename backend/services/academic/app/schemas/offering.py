@@ -80,7 +80,6 @@ class EnrollResult(APIModel):
 class StudentBrief(APIModel):
     roll_no: str | None
     program: Program | None
-    branch: str | None
     batch_year: int | None
     department: DepartmentRef | None
 
