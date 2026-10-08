@@ -9,10 +9,12 @@ from app.schemas.device import (
     DeviceHistory,
     DeviceRequestOut,
     DeviceRequestWithStudent,
+    MyDeviceRequest,
     MyDevices,
     OpenWindowRequest,
     RegistrationWindowOut,
     ReviewDecision,
+    ReviewerOut,
     RevokeRequest,
 )
 from common.pagination import Page, PageParams, page_params
@@ -31,21 +33,30 @@ async def my_devices(user: Owner, svc: Devices) -> MyDevices:
     return await svc.my_devices(user.id)
 
 
-@router.post("/change-request", response_model=DeviceRequestOut, status_code=201)
+@router.get(
+    "/reviewers",
+    response_model=list[ReviewerOut],
+    summary="Professors and admins a device change request can be addressed to",
+)
+async def list_reviewers(_: Student, svc: Devices) -> list[ReviewerOut]:
+    return await svc.reviewers()
+
+
+@router.post("/change-request", response_model=MyDeviceRequest, status_code=201)
 async def create_change_request(
     body: ChangeRequestCreate, user: Student, svc: Devices
-) -> DeviceRequestOut:
-    return DeviceRequestOut.model_validate(await svc.create_request(user, body.reason))
+) -> MyDeviceRequest:
+    return await svc.with_reviewer(await svc.create_request(user, body.reason, body.reviewer_id))
 
 
 @router.get("/change-requests", response_model=Page[DeviceRequestWithStudent])
 async def list_change_requests(
-    _: Reviewer,
+    user: Reviewer,
     svc: Devices,
     status: DeviceRequestStatus | None = Query(default=None),
     params: PageParams = Depends(page_params),
 ) -> Page[DeviceRequestWithStudent]:
-    items, total = await svc.list_requests(status, params)
+    items, total = await svc.list_requests(user, status, params)
     return Page.build(items, total, params)
 
 

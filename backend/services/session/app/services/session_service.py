@@ -48,7 +48,6 @@ def session_out(s: LectureSession) -> SessionOut:
         course_code=s.course.code,
         course_name=s.course.name,
         professor_id=s.professor_id,
-        room=s.room,
         status=s.status,
         created_at=s.created_at,
         started_at=s.started_at,
@@ -123,9 +122,7 @@ class SessionService:
             metadata=meta,
         )
 
-    async def create(
-        self, actor: CurrentUser, course_id: uuid.UUID, room: str | None
-    ) -> LectureSession:
+    async def create(self, actor: CurrentUser, course_id: uuid.UUID) -> LectureSession:
         course = await self.courses.get(course_id)
         if course is None or (actor.role != Role.ADMIN and course.professor_id != actor.id):
             raise NotFound("Course not found", code="course_not_found")
@@ -137,13 +134,12 @@ class SessionService:
             LectureSession(
                 course_id=course.id,
                 professor_id=course.professor_id,
-                room=room,
                 status=SessionStatus.CREATED,
                 qr_secret=self.box.seal(new_secret()),
             )
         )
         await self.db.flush()
-        self._audit(actor.id, actor.role, AuditEventType.SESSION_CREATED, session, room=room)
+        self._audit(actor.id, actor.role, AuditEventType.SESSION_CREATED, session)
         try:
             await self.db.commit()
         except IntegrityError as exc:

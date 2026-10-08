@@ -90,7 +90,9 @@ async def seed(issuer):  # type: ignore[no-untyped-def]
 
 @pytest.fixture(scope="session")
 async def http() -> AsyncIterator[httpx.AsyncClient]:
-    async with httpx.AsyncClient(base_url=BASE_URL or "", timeout=20, verify=not INSECURE_TLS) as client:
+    async with httpx.AsyncClient(
+        base_url=BASE_URL or "", timeout=20, verify=not INSECURE_TLS
+    ) as client:
         yield client
 
 

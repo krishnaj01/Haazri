@@ -19,7 +19,7 @@ AllReader = permitted(Permission.SESSION_MANAGE_OWN)
 
 @router.post("", response_model=SessionOut, status_code=201)
 async def create_session(body: SessionCreate, actor: Creator, svc: Sessions) -> SessionOut:
-    return session_out(await svc.create(actor, body.course_id, body.room))
+    return session_out(await svc.create(actor, body.course_id))
 
 
 @router.get("/live", response_model=Page[SessionOut], summary="Lectures currently accepting scans")

@@ -31,7 +31,6 @@ class SessionBrief(APIModel):
     course_id: uuid.UUID
     course_code: str
     course_name: str
-    room: str | None = None
     status: str
     started_at: datetime | None = None
     ended_at: datetime | None = None

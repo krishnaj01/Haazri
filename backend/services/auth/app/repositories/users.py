@@ -36,6 +36,19 @@ class UserRepository(BaseRepository[User]):
             stmt = stmt.where(or_(func.lower(User.name).like(like), User.email.like(like)))
         return stmt
 
+    async def reviewers(self) -> list[User]:
+        """Active professors and admins — who a student may address a device request to."""
+        return list(
+            await self.db.scalars(
+                select(User)
+                .where(
+                    User.role.in_([Role.PROFESSOR, Role.ADMIN]),
+                    User.status == UserStatus.ACTIVE,
+                )
+                .order_by(User.role.desc(), func.lower(User.name))
+            )
+        )
+
     async def count_by_role(self) -> dict[str, int]:
         rows = await self.db.execute(select(User.role, func.count()).group_by(User.role))
         return {(r.value if r else "UNASSIGNED"): c for r, c in rows.all()}

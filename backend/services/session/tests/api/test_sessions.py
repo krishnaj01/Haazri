@@ -16,16 +16,11 @@ class TestCreate:
     async def test_professor_creates_for_own_course(self, client, world) -> None:
         prof, headers = world.professor()
         course = await world.course(prof)
-        resp = await client.post(
-            SESSIONS, headers=headers, json={"course_id": str(course.id), "room": "LH-2"}
-        )
+        resp = await client.post(SESSIONS, headers=headers, json={"course_id": str(course.id)})
         assert resp.status_code == 201
         body = resp.json()
-        assert (
-            body["status"] == "CREATED"
-            and body["course_code"] == course.code
-            and body["room"] == "LH-2"
-        )
+        assert body["status"] == "CREATED" and body["course_code"] == course.code
+        assert "room" not in body
         assert body["started_at"] is None
 
     async def test_other_professors_course(self, client, world) -> None:

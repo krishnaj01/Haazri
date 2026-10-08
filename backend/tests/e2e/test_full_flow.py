@@ -74,7 +74,7 @@ async def test_full_lecture(http, seed) -> None:
         await http.post(
             "/api/v1/sessions",
             headers=prof.headers,
-            json={"course_id": course_id, "room": "LH-E2E"},
+            json={"course_id": course_id},
         )
     ).json()
     sid = session["id"]
@@ -182,10 +182,14 @@ async def test_full_lecture(http, seed) -> None:
 async def test_device_change_by_professor(http, seed) -> None:
     prof, student = await seed(Role.PROFESSOR), await seed(Role.STUDENT)
     await register_device(http, student)
+    reviewers = (await http.get("/api/v1/devices/reviewers", headers=student.headers)).json()
+    assert str(prof.id) in {r["id"] for r in reviewers}
     req = await http.post(
-        "/api/v1/devices/change-request", headers=student.headers, json={"reason": "New phone"}
+        "/api/v1/devices/change-request",
+        headers=student.headers,
+        json={"reason": "New phone", "reviewer_id": str(prof.id)},
     )
-    assert req.status_code == 201
+    assert req.status_code == 201 and req.json()["reviewer"]["id"] == str(prof.id)
     approved = await http.post(
         f"/api/v1/devices/change-requests/{req.json()['id']}/approve", headers=prof.headers, json={}
     )

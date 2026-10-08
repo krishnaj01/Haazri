@@ -10,7 +10,6 @@ from common.schemas import APIModel
 
 class SessionCreate(APIModel):
     course_id: uuid.UUID
-    room: str | None = Field(default=None, max_length=64)
 
 
 class SessionEnd(APIModel):
@@ -23,7 +22,6 @@ class SessionOut(APIModel):
     course_code: str
     course_name: str
     professor_id: uuid.UUID
-    room: str | None
     status: SessionStatus
     created_at: datetime
     started_at: datetime | None

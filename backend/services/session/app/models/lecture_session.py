@@ -37,7 +37,6 @@ class LectureSession(UUIDPrimaryKeyMixin, Base):  # type: ignore[misc,valid-type
         ForeignKey("courses.id", ondelete="RESTRICT"), index=True
     )
     professor_id: Mapped[uuid.UUID] = mapped_column(index=True)
-    room: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[SessionStatus] = mapped_column(
         str_enum(SessionStatus, "session_status"), default=SessionStatus.CREATED
     )

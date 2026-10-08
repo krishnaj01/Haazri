@@ -196,9 +196,7 @@ async def live_session(client: httpx.AsyncClient, world: World, *, end: bool = F
     prof, headers = world.professor()
     course = await world.course(prof)
     s = (
-        await client.post(
-            "/api/v1/sessions", headers=headers, json={"course_id": str(course.id), "room": "LH-1"}
-        )
+        await client.post("/api/v1/sessions", headers=headers, json={"course_id": str(course.id)})
     ).json()
     s = (await client.post(f"/api/v1/sessions/{s['id']}/start", headers=headers)).json()
     if end:

@@ -6,6 +6,7 @@ from pydantic import Field
 from app.models import CredentialStatus, DeviceRequestStatus
 from app.schemas.user import UserPublic
 from common.schemas import APIModel
+from common.security.rbac import Role
 
 
 class CredentialOut(APIModel):
@@ -31,12 +32,26 @@ class RegistrationWindowOut(APIModel):
 class DeviceRequestOut(APIModel):
     id: uuid.UUID
     student_id: uuid.UUID
+    reviewer_id: uuid.UUID | None
     reason: str
     status: DeviceRequestStatus
     created_at: datetime
     reviewed_by: uuid.UUID | None
     reviewed_at: datetime | None
     review_note: str | None
+
+
+class ReviewerOut(APIModel):
+    """A professor or admin a student can address a device-change request to."""
+
+    id: uuid.UUID
+    name: str
+    email: str
+    role: Role
+
+
+class MyDeviceRequest(DeviceRequestOut):
+    reviewer: ReviewerOut | None
 
 
 class DeviceRequestWithStudent(DeviceRequestOut):
@@ -55,13 +70,14 @@ class MyDevices(APIModel):
     devices_used: int
     active: CredentialOut | None
     history: list[CredentialOut]
-    pending_request: DeviceRequestOut | None
+    pending_request: MyDeviceRequest | None
     open_window: RegistrationWindowOut | None
     can_register: bool
 
 
 class ChangeRequestCreate(APIModel):
     reason: str = Field(min_length=5, max_length=500)
+    reviewer_id: uuid.UUID
 
 
 class ReviewDecision(APIModel):

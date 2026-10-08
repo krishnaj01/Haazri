@@ -47,7 +47,6 @@ class FakeSession:
             "course_code": self.course_code,
             "course_name": self.course_name,
             "professor_id": str(self.professor_id),
-            "room": "LH-1",
             "status": self.status,
             "created_at": now,
             "started_at": now,

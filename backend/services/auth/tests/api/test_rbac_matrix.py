@@ -11,6 +11,7 @@ U = str(uuid.uuid4())
 ROUTES = [
     ("POST", "/api/v1/webauthn/register/options", {Role.STUDENT}),
     ("GET", "/api/v1/devices/me", {Role.STUDENT}),
+    ("GET", "/api/v1/devices/reviewers", {Role.STUDENT}),
     ("POST", "/api/v1/devices/change-request", {Role.STUDENT}),
     ("GET", "/api/v1/devices/change-requests", {Role.PROFESSOR, Role.ADMIN}),
     ("POST", f"/api/v1/devices/change-requests/{U}/approve", {Role.PROFESSOR, Role.ADMIN}),

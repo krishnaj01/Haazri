@@ -80,8 +80,12 @@ class DeviceRequestRepository(BaseRepository[DeviceChangeRequest]):
             )
         )
 
-    def search(self, status: DeviceRequestStatus | None) -> Select[Any]:
-        stmt = select(DeviceChangeRequest).order_by(DeviceChangeRequest.created_at.desc())
+    def search(self, reviewer_id: uuid.UUID, status: DeviceRequestStatus | None) -> Select[Any]:
+        stmt = (
+            select(DeviceChangeRequest)
+            .where(DeviceChangeRequest.reviewer_id == reviewer_id)
+            .order_by(DeviceChangeRequest.created_at.desc())
+        )
         if status:
             stmt = stmt.where(DeviceChangeRequest.status == status)
         return stmt

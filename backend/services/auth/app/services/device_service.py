@@ -26,17 +26,19 @@ from app.schemas.device import (
     DeviceHistory,
     DeviceRequestOut,
     DeviceRequestWithStudent,
+    MyDeviceRequest,
     MyDevices,
     RegistrationWindowOut,
+    ReviewerOut,
 )
 from app.schemas.user import UserPublic
 from app.services.tokens import SERVICE
 from app.services.webauthn_service import WebAuthnService
 from common.audit import AuditEventType, write_audit
-from common.errors import BadRequest, Conflict
+from common.errors import BadRequest, Conflict, NotFound
 from common.pagination import PageParams
 from common.security.deps import CurrentUser
-from common.security.rbac import Role
+from common.security.rbac import Role, UserStatus
 from common.time import utcnow
 
 
@@ -81,10 +83,20 @@ class DeviceService:
             devices_used=student.devices_used,
             active=CredentialOut.model_validate(active) if active else None,
             history=[CredentialOut.model_validate(c) for c in history],
-            pending_request=DeviceRequestOut.model_validate(pending) if pending else None,
+            pending_request=await self.with_reviewer(pending) if pending else None,
             open_window=RegistrationWindowOut.model_validate(window) if window else None,
             can_register=can_register,
         )
+
+    async def with_reviewer(self, req: DeviceChangeRequest) -> MyDeviceRequest:
+        reviewer = await self.users.get(req.reviewer_id) if req.reviewer_id else None
+        return MyDeviceRequest(
+            **DeviceRequestOut.model_validate(req).model_dump(),
+            reviewer=ReviewerOut.model_validate(reviewer) if reviewer else None,
+        )
+
+    async def reviewers(self) -> list[ReviewerOut]:
+        return [ReviewerOut.model_validate(u) for u in await self.users.reviewers()]
 
     async def history(self, student_id: uuid.UUID) -> DeviceHistory:
         student = await self._student(student_id)
@@ -98,9 +110,10 @@ class DeviceService:
         )
 
     async def list_requests(
-        self, status: DeviceRequestStatus | None, params: PageParams
+        self, actor: CurrentUser, status: DeviceRequestStatus | None, params: PageParams
     ) -> tuple[list[DeviceRequestWithStudent], int]:
-        rows, total = await self.requests.page(self.requests.search(status), params)
+        """Only the requests addressed to this reviewer — admins included."""
+        rows, total = await self.requests.page(self.requests.search(actor.id, status), params)
         students = {u.id: u for u in await self.users.many(list({r.student_id for r in rows}))}
         items = [
             DeviceRequestWithStudent(
@@ -114,17 +127,40 @@ class DeviceService:
         return items, total
 
     # ---- student actions -----------------------------------------------------------------
-    async def create_request(self, actor: CurrentUser, reason: str) -> DeviceChangeRequest:
+    async def _reviewer(self, reviewer_id: uuid.UUID) -> User:
+        user = await self.users.get(reviewer_id)
+        if (
+            user is None
+            or user.role not in (Role.PROFESSOR, Role.ADMIN)
+            or user.status != UserStatus.ACTIVE
+        ):
+            raise BadRequest(
+                "Choose an active professor or admin to review the request",
+                code="invalid_reviewer",
+            )
+        return user
+
+    async def create_request(
+        self, actor: CurrentUser, reason: str, reviewer_id: uuid.UUID
+    ) -> DeviceChangeRequest:
         await self._student(actor.id, for_update=True)
+        await self._reviewer(reviewer_id)
         if await self.requests.pending_for(actor.id):
             raise Conflict(
                 "You already have a pending device change request", code="request_pending"
             )
-        req = self.requests.add(DeviceChangeRequest(student_id=actor.id, reason=reason))
+        req = self.requests.add(
+            DeviceChangeRequest(student_id=actor.id, reviewer_id=reviewer_id, reason=reason)
+        )
         await self.db.flush()
         # A request alone never revokes the current credential (PDF §7.3).
         self._audit(
-            actor, AuditEventType.DEVICE_CHANGE_REQUESTED, "device_request", req.id, reason=reason
+            actor,
+            AuditEventType.DEVICE_CHANGE_REQUESTED,
+            "device_request",
+            req.id,
+            reason=reason,
+            reviewer_id=str(reviewer_id),
         )
         try:
             await self.db.commit()
@@ -178,8 +214,13 @@ class DeviceService:
         )
         return window
 
-    async def _pending_request(self, request_id: uuid.UUID) -> DeviceChangeRequest:
-        req = await self.requests.get_or_404(request_id, for_update=True)
+    async def _pending_request(
+        self, actor: CurrentUser, request_id: uuid.UUID
+    ) -> DeviceChangeRequest:
+        req = await self.requests.get(request_id, for_update=True)
+        # Requests addressed to someone else are invisible, not forbidden.
+        if req is None or req.reviewer_id != actor.id:
+            raise NotFound("Device change request not found", code="device_request_not_found")
         if req.status != DeviceRequestStatus.PENDING:
             raise Conflict("Request has already been reviewed", code="request_already_reviewed")
         return req
@@ -188,7 +229,7 @@ class DeviceService:
         self, actor: CurrentUser, request_id: uuid.UUID, note: str | None
     ) -> DeviceChangeRequest:
         """Revoke the old credential and open a registration window — one transaction."""
-        req = await self._pending_request(request_id)
+        req = await self._pending_request(actor, request_id)
         await self._revoke_active(actor, req.student_id, note or "Device change approved")
         await self._open_window(actor, req.student_id, None, f"Device change request {req.id}")
         req.status = DeviceRequestStatus.APPROVED
@@ -199,6 +240,7 @@ class DeviceService:
             "device_request",
             req.id,
             student_id=str(req.student_id),
+            reviewer_id=str(actor.id),
         )
         await self.db.commit()
         return req
@@ -206,7 +248,7 @@ class DeviceService:
     async def reject(
         self, actor: CurrentUser, request_id: uuid.UUID, note: str | None
     ) -> DeviceChangeRequest:
-        req = await self._pending_request(request_id)
+        req = await self._pending_request(actor, request_id)
         req.status = DeviceRequestStatus.REJECTED
         req.reviewed_by, req.reviewed_at, req.review_note = actor.id, utcnow(), note
         self._audit(
@@ -215,6 +257,7 @@ class DeviceService:
             "device_request",
             req.id,
             student_id=str(req.student_id),
+            reviewer_id=str(actor.id),
         )
         await self.db.commit()
         return req
