@@ -29,7 +29,8 @@ class ApiClient {
       baseURL: env.apiBase,
       timeout: 30_000,
       withCredentials: true,
-      headers: { 'Content-Type': 'application/json' },
+      // No fixed Content-Type: axios sends JSON for plain objects and multipart (with the
+      // boundary) for FormData. Forcing JSON here made axios serialise uploads as JSON.
     });
 
     this.instance.interceptors.request.use((config) => {
