@@ -39,6 +39,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - Backend tests (per package): `cd backend/services/auth && uv run pytest` (needs Docker for testcontainers, or `TEST_DATABASE_URL=postgresql+asyncpg://…`).
 - Full stack: `cd backend && uv run python scripts/gen_secrets.py && docker compose up --build` (needs `infra/certs/{cert,key}.pem`, see `backend/infra/certs/README.md`).
 - E2E (against any running stack): `cd backend && E2E_BASE_URL=… E2E_DATABASE_URL=<superuser asyncpg url> E2E_JWT_PRIVATE_KEY="$(…)" uv run pytest tests/e2e`. Users are seeded in SQL (Google login can't be automated); tokens are minted with the stack's key; WebAuthn uses `SoftAuthenticator` (stack must use `WEBAUTHN_RP_ID=localhost`, origin `https://localhost:5173`, or set `E2E_RP_ID`/`E2E_ORIGIN`). Set `EXPIRY_GRACE_SECONDS=2 SWEEPER_INTERVAL_SECONDS=1` on the session service so the expiry assertion doesn't wait 90s.
+- DB panel (dev only): pgAdmin at http://localhost:5050 — no login, "Attendance (dev)" server pre-registered (`infra/pgadmin/servers.json`; password written to a pgpass from `.env` at start-up). Excluded from the prod compose.
 - Frontend dev without docker: `cd frontend && VITE_PROXY_TARGET=http://127.0.0.1:<gateway port> npm run dev`.
 
 ## Progress
@@ -58,4 +59,5 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - 2026-10-08 Professors may review device-change requests and revoke devices alongside admins; device history + count kept. Approved (user request).
 - 2026-10-08 Frontend toolchain pinned for compatibility: TypeScript 6.0 (typescript-eslint needs <6.1), ESLint 10 (raw-element ban via core `no-restricted-syntax`, no eslint-plugin-react), React Router 7.
 - 2026-10-08 Second frontend `frontend-daisyui/` from the user's DaisyUI template: Zustand + Axios (template stack), template base + attendance features (demo pages dropped), separate docker service on :8443. Approved. Supporting backend change: `GET /auth/google/login?origin=` returns to an allow-listed SPA origin (`FRONTEND_ORIGINS`); WebAuthn origins include :8443.
+- 2026-10-08 pgAdmin container added to the dev compose (user request).
 - Implementation choices (no design change): Google OIDC via PyJWT + httpx (no authlib); one parameterized backend `Dockerfile`; gateway rate limiter fails open if Redis is down (services still fail closed); X-Forwarded-For trusted only from `TRUSTED_PROXIES`; admins hold every permission except student-only ones (marking attendance, owning a device).

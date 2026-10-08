@@ -16,6 +16,7 @@ services:
 
   frontend: !reset null
   frontend-daisyui: !reset null
+  pgadmin: !reset null
 
   nginx:
     build:
