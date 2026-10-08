@@ -68,7 +68,6 @@ _PROFESSOR = frozenset(
         Permission.COURSE_READ,
         Permission.ATTENDANCE_READ_SESSION,
         Permission.ENROLLMENT_READ,
-        Permission.USER_READ,
         Permission.DEVICE_REVIEW,
         Permission.DEVICE_REVOKE,
     }

@@ -14,7 +14,8 @@ approved implementation plan: `~/.claude/plans/go-through-the-attached-jaunty-en
 browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.yaml, WS relay)
                                  ├─▶ auth        (Google OIDC, users/RBAC, WebAuthn, devices, audit read)
                                  ├─▶ session     (courses, lecture lifecycle, shared QR, WebSocket, sweeper)
-                                 └─▶ attendance  (scan options/verify, records, reports)
+                                 ├─▶ attendance  (scan options/verify, records, reports)
+                                 └─▶ academic    (semesters, catalog, offerings, enrollments, profiles, imports)
       services ⇄ each other only via /internal/* (X-Internal-Token); one Postgres, schema per service
       (+ append-only `audit` schema); Redis = ephemeral only (challenges, tickets, rate limits, pub/sub)
 ```
@@ -50,6 +51,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - [x] Phase 5 Attendance — scan options/verify, scan-time validation, reports, expiry
 - [x] Phase 6 Frontend foundation — tokens, UI kit, layouts, store, RTK Query + single-flight refresh, guards
 - [x] Phase 7 Frontend features — auth/onboarding, student scan/device/history, professor live QR/lectures, admin approvals/users/courses/audit, shared device requests
+- [x] Phase 9 Academic — academic service, enrollment-only scans, imports, admin UI (2026-10-09)
 - [ ] Phase 8 Hardening — e2e passing against docker compose (`-f docker-compose.test.yml`, `E2E_INSECURE_TLS=1` for self-signed certs); still to do: backups, monitoring
 
 ## Decisions log
@@ -67,4 +69,5 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - 2026-10-09 Attendance is **enrolled-only** by default; the professor can mark an individual lecture **open to all** when starting it. Approved.
 - 2026-10-09 Existing course/lecture/attendance dev data wiped for the new model (users/devices kept). Approved.
 - 2026-10-09 Original RTK frontend **deleted**; the DaisyUI client was renamed to `frontend/` and is served on :443 (the :8443 server is gone). Import-error reports export to CSV and PDF via `jspdf` + `jspdf-autotable`. Approved.
+- 2026-10-09 Permission audit (user request): professors no longer hold `user:read` (they could list every account; the plan never granted it and no professor screen used it). Full role × route matrices are tested per service.
 - Implementation choices (no design change): Google OIDC via PyJWT + httpx (no authlib); one parameterized backend `Dockerfile`; gateway rate limiter fails open if Redis is down (services still fail closed); X-Forwarded-For trusted only from `TRUSTED_PROXIES`; admins hold every permission except student-only ones (marking attendance, owning a device).

@@ -1,12 +1,15 @@
 # Session service (schema `session`)
 
-Responsibilities: admin-managed courses, lecture lifecycle, the shared rotating QR, professor WebSocket,
-and the sweeper.
+Responsibilities: lecture lifecycle, the shared rotating QR, professor WebSocket and the sweeper.
+Courses live in the academic service: a lecture belongs to an **offering** (`offering_id`); its course
+code/name, semester name and the offering's professor list (`professor_ids`, any of them may run it)
+are copied in at creation from academic `/internal/offerings/{id}`.
 
 ## Lecture state machine
 `CREATED → ACTIVE (started_at) → FINAL_VERIFICATION (ended_at, final_verification_expires_at) → CLOSED (closed_at)`.
 `TRANSITIONS` in `services/session_service.py`; each transition locks the row, audits, commits, then
-publishes `{"type":"status"}` on Redis channel `session:{id}`. One non-CLOSED lecture per course.
+publishes `{"type":"status"}` on Redis channel `session:{id}`. One non-CLOSED lecture per offering.
+`open_to_all` (per lecture, default false): when false only students enrolled in the offering may scan.
 
 ## QR (`services/qr.py`)
 Pure function of `(session secret, session id, phase, time bucket)`: `b64(json{sid,ph,b,iat,exp}).b64(HMAC)`.
@@ -18,7 +21,11 @@ Rules evaluated at the client's `scanned_at` (ms) with server `received_at`:
 2. QR window: `iat ≤ scanned_at ≤ exp + QR_GRACE`
 3. lecture window: START `[started_at, ended_at)`, FINAL `[ended_at, closed_at)` (open-ended while null)
 4. `attendance_finalized_at` set → `session_finalized`
-Error codes: `scan_time_in_future`, `scan_too_old`, `qr_malformed`, `qr_invalid_signature`, `qr_expired_at_scan`, `scan_outside_session_window`, `session_finalized`, `session_not_found`.
+5. enrollment (unless `open_to_all`): academic `/internal/enrollments/check` → `not_enrolled` (403)
+Error codes: `scan_time_in_future`, `scan_too_old`, `qr_malformed`, `qr_invalid_signature`, `qr_expired_at_scan`, `scan_outside_session_window`, `session_finalized`, `session_not_found`, `not_enrolled`.
+
+`GET /sessions/live` is role-scoped: students see enrolled-or-open lectures, professors their own, admins all.
+Internal for academic/attendance: `GET /internal/offerings/{id}/lecture-count`, `POST /internal/offerings/stats`.
 
 ## Realtime
 `POST /sessions/{id}/ws-ticket` → single-use ticket; `WS /api/v1/ws/sessions/{id}?ticket=` streams

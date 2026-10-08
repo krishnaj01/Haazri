@@ -13,6 +13,8 @@ Any failure: rollback, audit `SCAN_REJECTED`, re-raise (attendance untouched).
 `attendance_events`.
 
 ## Reports
-`/attendance/me` (+ session briefs from session-service), `/attendance/me/summary` (percentage =
-confirmed / lectures_held, where lectures_held = CLOSED lectures of that course — enrollment is open for now),
-`/attendance/sessions/{id}` + `/export.csv` (owner professor or admin; others 404).
+Records carry `offering_id` (academic course offering). `/attendance/me` (+ session briefs from
+session-service), `/attendance/me/summary` — every offering the student is enrolled in (academic) or has
+attended; percentage = confirmed / lectures_held (CLOSED lectures, session `/internal/offerings/stats`).
+`/attendance/sessions/{id}` + `/export.csv` — the offering's professors or an admin (others 404); includes
+`absent` = enrolled students with no record (academic roster), also as ABSENT rows in the CSV.

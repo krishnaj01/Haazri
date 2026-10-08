@@ -36,13 +36,11 @@ class TestUserListing:
         page = (await client.get(USERS, headers=h, params={"size": 2, "page": 2})).json()
         assert page["total"] == 4 and page["pages"] == 2 and len(page["items"]) == 2
 
-    async def test_professor_can_read_users(self, client, factory) -> None:
-        _, h = await factory.user_with_headers(Role.PROFESSOR)
-        assert (await client.get(USERS, headers=h)).status_code == 200
-
-    async def test_student_cannot_read_users(self, client, factory) -> None:
-        _, h = await factory.user_with_headers(Role.STUDENT)
+    @pytest.mark.parametrize("role", [Role.PROFESSOR, Role.STUDENT])
+    async def test_only_admins_read_the_user_directory(self, client, factory, role) -> None:
+        user, h = await factory.user_with_headers(role)
         assert (await client.get(USERS, headers=h)).status_code == 403
+        assert (await client.get(f"{USERS}/{user.id}", headers=h)).status_code == 403
 
     async def test_get_one(self, client, factory, admin) -> None:
         _, h = admin

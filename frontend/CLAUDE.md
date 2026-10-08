@@ -5,7 +5,7 @@ Vite 8 + React 19 + TypeScript 6 + Tailwind v4 + **DaisyUI 5** + **Zustand** + *
 Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-origin `/api/v1`).
 
 ## Layout (template structure)
-- `src/api/*` — one module per backend domain (`authApi`, `devicesApi`, `adminApi`, `coursesApi`, `sessionsApi`, `attendanceApi`).
+- `src/api/*` — one module per backend domain (`authApi`, `devicesApi`, `adminApi`, `academicApi`, `sessionsApi`, `attendanceApi`).
 - `src/core/apiClient.ts` — Axios client. Access token **in memory only**; refresh via the httpOnly cookie, single-flight + Web Locks (refresh tokens rotate; reuse revokes the session). Rejects with `ApiError {code, message, status}`.
 - `src/hooks/useApiQuery.ts` — `useApiQuery(key, fetcher, {tags, pollMs, enabled})` + `useApiMutation(fn, tags)`; mutations invalidate tags (`invalidate(...)`).
 - `src/store/` — Zustand: `AuthStore` (status/user, never persisted), `liveSessionStore` (projector WS state), `scanStore` (scan → passkey → verify), plus template `Toast`/`Loading`/`Typography` providers.
@@ -20,3 +20,9 @@ Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-or
 - `@/` path aliases only (ESLint blocks relative imports). Views/layouts/attendance components may not render raw HTML controls (ESLint).
 - Template-inherited folders (`components/ui`, `customComponents`, `features/modals`, SettingsPanel, SplashScreen) keep their loose typing as lint **warnings**; new code is strict.
 - `QRScanner`/`DynamicQR` are imported directly (not via the barrel) so camera/QR libs stay in their page chunks.
+
+## Academic admin
+`views/admin/academic/*` (Semesters, Departments, Course catalog, Offerings, People, Imports) and
+`views/shared/OfferingDetailPage` (admin: professors + enrollments; professor: read-only roster + start lecture).
+Modals in `components/academic/*`. Import errors export via `utils/importReport.ts` (CSV inline, PDF with
+`jspdf` + `jspdf-autotable` loaded by dynamic import so they stay in their own chunk).

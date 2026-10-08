@@ -11,6 +11,7 @@ Root `pyproject.toml` holds the workspace, dev deps and ruff/mypy config; `uv.lo
 | `services/auth` | `auth-service` | 8000 | schema `auth` + `audit`. [CLAUDE.md](services/auth/CLAUDE.md) |
 | `services/session` | `session-service` | 8000 | schema `session`. [CLAUDE.md](services/session/CLAUDE.md) |
 | `services/attendance` | `attendance-service` | 8000 | schema `attendance`. [CLAUDE.md](services/attendance/CLAUDE.md) |
+| `services/academic` | `academic-service` | 8000 | schema `academic`. [CLAUDE.md](services/academic/CLAUDE.md) |
 
 Each service is a top-level `app` package run from its own directory (`[tool.uv] package = false`), so
 **never import one service from another** — cross-service data goes through `/internal/*` HTTP only.
