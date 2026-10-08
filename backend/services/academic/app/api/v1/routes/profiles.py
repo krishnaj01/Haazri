@@ -38,16 +38,16 @@ async def list_profiles(
     rows, total = await svc.list(
         params, role=role, department_id=department_id, program=program, batch_year=batch_year, q=q
     )
-    return Page.build([ProfileOut.model_validate(r) for r in rows], total, params)
+    return Page.build(await svc.to_out(rows), total, params)
 
 
 @router.get("/profiles/{user_id}", response_model=ProfileOut)
 async def get_profile(user_id: uuid.UUID, _: Reader, svc: Profiles) -> ProfileOut:
-    return ProfileOut.model_validate(await svc.get(user_id))
+    return (await svc.to_out([await svc.get(user_id)]))[0]
 
 
 @router.put("/profiles/{user_id}", response_model=ProfileOut)
 async def upsert_profile(
     user_id: uuid.UUID, body: ProfileUpsert, actor: Manager, svc: Profiles
 ) -> ProfileOut:
-    return ProfileOut.model_validate(await svc.upsert(actor, user_id, body))
+    return (await svc.to_out([await svc.upsert(actor, user_id, body)]))[0]

@@ -420,7 +420,6 @@ class OfferingsImporter(Importer[OfferingRow]):
 # ---- people (students, professors) ------------------------------------------------------
 class StudentRow(Row):
     email: Email
-    name: Text
     roll_no: RollNo
     department_code: ShortCode
     program: ProgramIn
@@ -430,7 +429,6 @@ class StudentRow(Row):
 
 class ProfessorRow(Row):
     email: Email
-    name: Text
     department_code: ShortCode
     designation: Annotated[str, Field(min_length=1, max_length=100)] | None = None
 
@@ -448,7 +446,7 @@ class _PeopleImporter(Importer[Any]):
         return {"actor_id": str(self.ctx.actor.id), "actor_role": str(self.ctx.actor.role)}
 
     def _accounts(self, rows: list[tuple[int, Any]]) -> list[dict[str, str]]:
-        return [{"email": r.email, "name": r.name, "role": self.role.value} for _, r in rows]
+        return [{"email": r.email, "role": self.role.value} for _, r in rows]
 
     async def check(self, rows: list[tuple[int, Any]], errors: Errors, out: Outcome) -> Any:
         _dupes(rows, lambda r: r.email, "email", errors)
@@ -498,7 +496,6 @@ class _PeopleImporter(Importer[Any]):
                 {
                     "user_id": ids[r.email],
                     "email": r.email,
-                    "name": r.name,
                     "role": self.role,
                     **self._values(r, depts),
                 }
@@ -513,12 +510,11 @@ class StudentsImporter(_PeopleImporter):
     kind = "students"
     title = "Students"
     description = (
-        "Add students and their academic data. New students can sign in with Google straight "
-        "away and skip the role picker. Emails already on file are skipped."
+        "Add students by institute email with their academic data. Their name and photo come "
+        "from Google when they first sign in (no role picker). Emails already on file are skipped."
     )
     columns = [
         Column("email", True, "Institute email", "rahul@iitbhilai.ac.in"),
-        Column("name", True, "Full name", "Rahul Sharma"),
         Column("roll_no", True, "Unique roll number", "12340001"),
         Column("department_code", True, "An existing department code", "CSE"),
         Column("program", True, "BTECH, MTECH, MSC or PHD", "BTECH"),
@@ -550,12 +546,12 @@ class ProfessorsImporter(_PeopleImporter):
     kind = "professors"
     title = "Professors"
     description = (
-        "Add professors and their department. Uploaded professors are active immediately, "
-        "without the approval step. Emails already on file are skipped."
+        "Add professors by institute email with their department. Their name comes from Google "
+        "at sign-in; they are active immediately, without approval. Emails already on file are "
+        "skipped."
     )
     columns = [
         Column("email", True, "Institute email", "prof.mehta@iitbhilai.ac.in"),
-        Column("name", True, "Full name", "Dr. A. Mehta"),
         Column("department_code", True, "An existing department code", "CSE"),
         Column("designation", False, "e.g. Assistant Professor", "Associate Professor"),
     ]

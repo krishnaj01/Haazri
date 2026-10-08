@@ -13,8 +13,8 @@ BY_EMAILS = "/internal/users/by-emails"
 ACTOR = {"actor_id": str(uuid.uuid4()), "actor_role": "ADMIN"}
 
 
-def _row(email: str, role: str = "STUDENT", name: str = "Uploaded Name") -> dict[str, str]:
-    return {"email": email, "name": name, "role": role}
+def _row(email: str, role: str = "STUDENT") -> dict[str, str]:
+    return {"email": email, "role": role}
 
 
 async def _provision(client, internal, rows, dry_run=False):  # type: ignore[no-untyped-def]
@@ -97,6 +97,27 @@ class TestProvision:
         resp = await client.post("/api/v1/auth/refresh")
         user = resp.json()["user"]
         assert user["role"] == "PROFESSOR" and user["status"] == "ACTIVE"
+
+    async def test_name_comes_from_google(self, client, internal, oidc, db) -> None:
+        await _provision(client, internal, [_row("jane.doe@iitbhilai.ac.in")])
+        user = await db.scalar(select(User).where(User.email == "jane.doe@iitbhilai.ac.in"))
+        assert user.name == "jane.doe"  # placeholder until the first sign-in
+        await login(client, oidc, identity("jane.doe@iitbhilai.ac.in"))
+        await db.refresh(user)
+        assert user.name != "jane.doe" and user.google_sub is not None
+
+    async def test_uploaded_name_is_ignored(self, client, internal, db) -> None:
+        resp = await client.post(
+            PROVISION,
+            headers=internal,
+            json={
+                "users": [{"email": "x@iitbhilai.ac.in", "role": "STUDENT", "name": "X"}],
+                **ACTOR,
+            },
+        )
+        assert resp.status_code == 200
+        user = await db.scalar(select(User).where(User.email == "x@iitbhilai.ac.in"))
+        assert user.name == "x"
 
 
 class TestByEmails:

@@ -1,5 +1,7 @@
 """Academic profiles (department, program, branch, batch, roll no / designation)."""
 
+from __future__ import annotations
+
 import uuid
 
 from sqlalchemy.exc import IntegrityError
@@ -77,9 +79,7 @@ class ProfileService:
                 raise Conflict("Roll number already belongs to someone else", code="roll_no_taken")
         profile = await self.profiles.get(user_id, for_update=True)
         if profile is None:
-            profile = AcademicProfile(
-                user_id=user_id, email=person["email"].lower(), name=person["name"], role=role
-            )
+            profile = AcademicProfile(user_id=user_id, email=person["email"].lower(), role=role)
             self.db.add(profile)
         for key, value in changes.items():
             setattr(profile, key, value.strip() if isinstance(value, str) else value)
@@ -102,6 +102,16 @@ class ProfileService:
         await self.db.refresh(profile)
         return profile
 
+    async def to_out(self, profiles: list[AcademicProfile]) -> list[ProfileOut]:
+        """Profiles with the current name from auth (Google), never a stored copy."""
+        people = await self.auth.lookup([p.user_id for p in profiles])
+        return [
+            ProfileOut.model_validate(p).model_copy(
+                update={"name": people.get(p.user_id, {}).get("name") or p.email.split("@")[0]}
+            )
+            for p in profiles
+        ]
+
     async def mine(self, actor: CurrentUser, offerings: OfferingService) -> MyAcademics:
         profile = await self.profiles.get(actor.id)
         rows: list = []
@@ -110,6 +120,6 @@ class ProfileService:
                 actor, PageParams(page=1, size=100), current_only=False
             )
         return MyAcademics(
-            profile=ProfileOut.model_validate(profile) if profile else None,
+            profile=(await self.to_out([profile]))[0] if profile else None,
             offerings=await offerings.to_out(rows),
         )

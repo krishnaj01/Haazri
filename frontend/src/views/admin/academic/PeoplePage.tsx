@@ -64,7 +64,7 @@ export default function PeoplePage() {
     <div className="p-4 sm:p-6">
       <PageHeader
         title="People"
-        description="Academic records of students and professors. Add many at once from Imports (CSV); new uploads can sign in straight away."
+        description="Academic records of students and professors. Upload them by email under Imports — names and photos come from Google when each person first signs in."
       />
       <InfinityTable
         data={(data?.items ?? []) as AcademicProfile[] & Record<string, unknown>[]}
@@ -72,7 +72,7 @@ export default function PeoplePage() {
         loading={loading}
         pagination={pageProps(data, setPage)}
         filters={[
-          { type: 'search', key: 'q', label: 'Search', placeholder: 'Name, email or roll number', value: q, onChange: reset(setQ) },
+          { type: 'search', key: 'q', label: 'Search', placeholder: 'Email or roll number', value: q, onChange: reset(setQ) },
           {
             type: 'select',
             key: 'role',

@@ -9,7 +9,8 @@ department_id, credits, is_active)`, `course_offerings(course_id, semester_id �
 is_active)`, `offering_professors(offering_id, professor_id, is_primary — partial unique: one
 primary)`, `enrollments(offering_id, student_id — unique, source MANUAL|API|CSV)`,
 `profiles(user_id PK, email unique, role, department_id, roll_no unique, program
-BTECH|MTECH|MSC|PHD, branch, batch_year, designation)`.
+BTECH|MTECH|MSC|PHD, branch, batch_year, designation)`. No name column: names (and avatars) come
+from Google via auth and are looked up on read (`ProfileService.to_out`, rosters).
 
 ## Permissions (see `tests/api/test_rbac_matrix.py`)
 - Read structure/catalog/offerings: `course:read` (everyone). Offerings are role-scoped:
@@ -25,7 +26,9 @@ Kinds: departments, semesters, courses, offerings, professors, students, enrollm
 Pipeline: header check (file-level errors → 422 `import_invalid`) → per-row pydantic → cross-row
 + DB + auth checks → **insert-only** batch with `ON CONFLICT DO NOTHING`. Report: created /
 skipped (already existed) / failed + every row error. Students/professors are provisioned in
-auth first (`/internal/users/provision`, role preset; professors ACTIVE without approval).
+auth first (`/internal/users/provision`, email + role only; professors ACTIVE without approval).
+People imports take **no name column** — the name is the email's local part until the first Google
+sign-in replaces it.
 
 ## Internal API (for session/attendance)
 `GET /internal/offerings/{id}`, `POST /internal/offerings/lookup`, `GET

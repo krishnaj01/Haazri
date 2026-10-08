@@ -1,4 +1,8 @@
-"""Academic profile of a student or professor. Identity (login, role) stays in auth."""
+"""Academic profile of a student or professor.
+
+Identity stays in auth: the name (and avatar) come from Google at sign-in and are read from auth
+when needed — the profile never stores them. `email` is the upload key admins provide.
+"""
 
 import uuid
 from enum import StrEnum
@@ -24,7 +28,6 @@ class AcademicProfile(TimestampMixin, Base):  # type: ignore[misc,valid-type]
 
     user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(320), unique=True)
-    name: Mapped[str] = mapped_column(String(200))  # as uploaded
     role: Mapped[Role] = mapped_column(str_enum(Role, "profile_role"), index=True)
     department_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("departments.id", ondelete="RESTRICT"), index=True

@@ -243,14 +243,11 @@ class OfferingService:
         rows, total = await self.enrollments.page(self.enrollments.for_offering(o.id), params)
         ids = [r.student_id for r in rows]
         profiles = await self.profiles.many(ids)
-        missing = [i for i in ids if i not in profiles]
-        people = await self.auth.lookup(missing)
+        people = await self.auth.lookup(ids)  # names always come from auth (Google)
         items = []
         for r in rows:
             p = profiles.get(r.student_id)
-            person: dict[str, Any] = (
-                {"name": p.name, "email": p.email} if p else people.get(r.student_id, {})
-            )
+            person: dict[str, Any] = people.get(r.student_id, {})
             items.append(
                 EnrollmentOut(
                     student_id=r.student_id,

@@ -12,8 +12,9 @@ class EmailLookupRequest(APIModel):
 
 
 class ProvisionUser(APIModel):
+    """Admins upload only the email (+ role). Name and avatar come from Google at sign-in."""
+
     email: str = Field(max_length=320)
-    name: str = Field(min_length=1, max_length=200)
     role: Literal[Role.STUDENT, Role.PROFESSOR]
 
 

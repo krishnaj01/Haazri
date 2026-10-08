@@ -24,7 +24,7 @@ class ProfileUpsert(APIModel):
 class ProfileOut(APIModel):
     user_id: uuid.UUID
     email: str
-    name: str
+    name: str = ""  # filled from auth (Google name) by ProfileService.to_out
     role: Role
     department: DepartmentRef | None
     roll_no: str | None

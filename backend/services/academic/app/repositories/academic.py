@@ -330,7 +330,7 @@ class ProfileRepository(_Repo[AcademicProfile]):
         batch_year: int | None,
         q: str | None,
     ) -> Select[Any]:
-        stmt = select(AcademicProfile).order_by(AcademicProfile.role, AcademicProfile.name)
+        stmt = select(AcademicProfile).order_by(AcademicProfile.role, AcademicProfile.email)
         if role:
             stmt = stmt.where(AcademicProfile.role == role)
         if department_id:
@@ -342,7 +342,6 @@ class ProfileRepository(_Repo[AcademicProfile]):
         if q:
             stmt = stmt.where(
                 or_(
-                    func.lower(AcademicProfile.name).like(_like(q)),
                     AcademicProfile.email.like(_like(q)),
                     func.lower(AcademicProfile.roll_no).like(_like(q)),
                 )

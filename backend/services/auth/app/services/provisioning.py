@@ -2,7 +2,8 @@
 
 Every row is checked first; if any row fails nothing is written and every error is returned.
 On first Google sign-in the user is matched by email and skips the role picker. Uploaded
-professors are ACTIVE immediately — the admin who uploaded them vouches for them.
+professors are ACTIVE immediately — the admin who uploaded them vouches for them. Uploads carry
+no personal data: the name is the email's local part until Google supplies the real one.
 """
 
 from sqlalchemy import func, select
@@ -38,7 +39,7 @@ class ProvisioningService:
         emails = [u.email.strip().lower() for u in body.users]
         existing = {u.email.lower(): u for u in await self._lock(emails)}
         errors: list[ProvisionError] = []
-        plan: list[tuple[int, str, str, Role, User | None, str]] = []
+        plan: list[tuple[int, str, Role, User | None, str]] = []
         seen: set[str] = set()
 
         for i, (row, email) in enumerate(zip(body.users, emails, strict=True)):
@@ -56,7 +57,7 @@ class ProvisioningService:
             user = existing.get(email)
             role = Role(row.role)
             if user is None:
-                plan.append((i, email, row.name.strip(), role, None, "created"))
+                plan.append((i, email, role, None, "created"))
             elif user.role == Role.ADMIN:
                 err("user_is_admin", "This account is an admin")
             elif user.role is not None and user.role != role:
@@ -64,30 +65,29 @@ class ProvisioningService:
             elif user.status in (UserStatus.SUSPENDED, UserStatus.REJECTED):
                 err("account_blocked", f"Account is {user.status.value}; reactivate it first")
             elif user.status == UserStatus.ACTIVE:
-                plan.append((i, email, row.name.strip(), role, user, "unchanged"))
+                plan.append((i, email, role, user, "unchanged"))
             else:  # ONBOARDING, or a professor still PENDING_APPROVAL
-                plan.append((i, email, row.name.strip(), role, user, "activated"))
+                plan.append((i, email, role, user, "activated"))
 
         if errors or body.dry_run:
             await self.db.rollback()
             results = [
                 ProvisionResult(index=i, email=e, id=u.id if u else None, outcome=o)  # type: ignore[arg-type]
-                for i, e, _, _, u, o in plan
+                for i, e, _, u, o in plan
             ]
             return ProvisionResponse(committed=False, results=results, errors=errors)
 
         now = utcnow()
         results = []
-        for i, email, name, role, user, outcome in plan:
+        for i, email, role, user, outcome in plan:
             if user is None:
-                user = User(email=email, name=name, role=role, status=UserStatus.ACTIVE)
+                placeholder = email.split("@", 1)[0]  # replaced by the Google name at sign-in
+                user = User(email=email, name=placeholder, role=role, status=UserStatus.ACTIVE)
                 self.db.add(user)
             elif outcome == "activated":
                 user.role, user.status = role, UserStatus.ACTIVE
             if outcome != "unchanged" and role == Role.PROFESSOR:
                 user.approved_by, user.approved_at = body.actor_id, now
-            if user.google_sub is None and name:
-                user.name = name  # keep the uploaded name until Google provides one
             await self.db.flush()
             if outcome != "unchanged":
                 write_audit(
