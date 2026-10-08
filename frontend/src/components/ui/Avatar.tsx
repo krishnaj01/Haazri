@@ -1,32 +1,58 @@
-import { useState } from 'react';
+import React from 'react';
 
-import { cn } from '@/utils/cn';
-import { initials } from '@/utils/format';
-
-const SIZES = { sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-14 text-lg' } as const;
+type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 interface AvatarProps {
-  name: string;
-  src?: string | null;
-  size?: keyof typeof SIZES;
+  src?: string;
+  alt?: string;
+  size?: AvatarSize;
+  placeholder?: string;
+  online?: boolean;
+  offline?: boolean;
   className?: string;
 }
 
-export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
-  const [failed, setFailed] = useState(false);
+export const Avatar: React.FC<AvatarProps> = ({
+  src,
+  alt = 'Avatar',
+  size = 'md',
+  placeholder,
+  online = false,
+  offline = false,
+  className = '',
+}) => {
+  const sizeClasses = {
+    xs: 'w-8 h-8',
+    sm: 'w-12 h-12',
+    md: 'w-16 h-16',
+    lg: 'w-20 h-20',
+    xl: 'w-24 h-24',
+  };
+
+  const avatarClasses = [
+    'avatar',
+    (online || offline) && 'avatar-indicator',
+    className
+  ].filter(Boolean).join(' ');
+
+  const imageClasses = [
+    'rounded-full',
+    sizeClasses[size]
+  ].join(' ');
+
   return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-pill bg-primary-soft font-semibold text-primary-soft-fg',
-        SIZES[size],
-        className,
-      )}
-    >
-      {src && !failed ? (
-        <img src={src} alt="" referrerPolicy="no-referrer" className="size-full object-cover" onError={() => setFailed(true)} />
-      ) : (
-        initials(name) || '?'
-      )}
-    </span>
+    <div className={avatarClasses}>
+      <div className={imageClasses}>
+        {src ? (
+          <img src={src} alt={alt} referrerPolicy="no-referrer" />
+        ) : (
+          <div className="bg-neutral text-neutral-content rounded-full flex items-center justify-center w-full h-full">
+            <span className="text-sm">{placeholder || alt.charAt(0).toUpperCase()}</span>
+          </div>
+        )}
+      </div>
+      {online && <span className="badge badge-xs badge-success indicator-item"></span>}
+      {offline && <span className="badge badge-xs badge-error indicator-item"></span>}
+    </div>
   );
-}
+};

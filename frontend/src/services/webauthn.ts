@@ -1,7 +1,7 @@
 /** Thin wrappers over @simplewebauthn/browser with our error codes. */
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
 
-import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON } from '@/types/api';
+import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON } from '@/types';
 
 export class WebAuthnError extends Error {
   constructor(

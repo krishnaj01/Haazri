@@ -1,16 +1,16 @@
-import { useAdminStatsQuery } from '@/services/api/endpoints/admin';
-import { useDeviceRequestsQuery } from '@/services/api/endpoints/devices';
-import type { Role } from '@/types/domain';
+import { adminApi, devicesApi } from '@/api';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import type { Role } from '@/types';
 
 /** Pending-work counters shown next to sidebar items. */
 export function useNavBadges(role: Role | null) {
   const isAdmin = role === 'ADMIN';
-  const canReview = role === 'ADMIN' || role === 'PROFESSOR';
-  const { data: stats } = useAdminStatsQuery(undefined, { skip: !isAdmin, pollingInterval: 60_000 });
+  const { data: stats } = useApiQuery('nav:stats', adminApi.stats, { enabled: isAdmin, tags: ['stats'], pollMs: 60_000 });
   // Device requests are addressed to one reviewer, so admins count only their own queue too.
-  const { data: requests } = useDeviceRequestsQuery(
-    { status: 'PENDING', size: 1 },
-    { skip: !canReview, pollingInterval: 60_000 },
+  const { data: requests } = useApiQuery(
+    'nav:device-requests',
+    () => devicesApi.requests({ status: 'PENDING', size: 1 }),
+    { enabled: isAdmin || role === 'PROFESSOR', tags: ['deviceRequests'], pollMs: 60_000 },
   );
   return {
     pendingProfessors: stats?.pending_professors,

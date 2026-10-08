@@ -7,8 +7,7 @@ approved implementation plan: `~/.claude/plans/go-through-the-attached-jaunty-en
 
 ## Layout
 - `backend/` — uv workspace: `shared/common` (library), `gateway/`, `services/{auth,session,attendance}/`. See [backend/CLAUDE.md](backend/CLAUDE.md).
-- `frontend/` — Vite + React + TS + Tailwind v4 + Redux Toolkit, served at https://localhost. See [frontend/CLAUDE.md](frontend/CLAUDE.md).
-- `frontend-daisyui/` — second client built on the DaisyUI template (Zustand + Axios), served at https://localhost:8443. See [frontend-daisyui/CLAUDE.md](frontend-daisyui/CLAUDE.md).
+- `frontend/` — Vite + React + TS + Tailwind v4 + DaisyUI 5 + Zustand + Axios (built on the user's DaisyUI template), served at https://localhost and the ngrok domain. See [frontend/CLAUDE.md](frontend/CLAUDE.md).
 
 ## Architecture
 ```
@@ -33,7 +32,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 ## Working agreement (from the user)
 - The plan is a rough guide; improvements are welcome, but **any change to design, scope, data model, API contract or dependencies must be proposed and approved (AskUserQuestion) before implementing**. Record approved changes in the Decisions log below.
 - Commit regularly after each important chunk. Use path aliases for imports (`@/…` in the frontend; absolute `app.…`/`common.…` in Python).
-- Use react-icons (no hand-written SVGs), own UI components (no raw HTML controls in pages), and design tokens from `frontend/src/styles/globals.css` only.
+- Use react-icons (no hand-written SVGs), own UI components (no raw HTML controls in pages), and DaisyUI theme tokens from `frontend/src/index.css` only.
 
 ## Running
 - Backend tests (per package): `cd backend/services/auth && uv run pytest` (needs Docker for testcontainers, or `TEST_DATABASE_URL=postgresql+asyncpg://…`).
@@ -41,6 +40,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - E2E (against any running stack): `cd backend && E2E_BASE_URL=… E2E_DATABASE_URL=<superuser asyncpg url> E2E_JWT_PRIVATE_KEY="$(…)" uv run pytest tests/e2e`. Users are seeded in SQL (Google login can't be automated); tokens are minted with the stack's key; WebAuthn uses `SoftAuthenticator` (stack must use `WEBAUTHN_RP_ID=localhost`, origin `https://localhost:5173`, or set `E2E_RP_ID`/`E2E_ORIGIN`). Set `EXPIRY_GRACE_SECONDS=2 SWEEPER_INTERVAL_SECONDS=1` on the session service so the expiry assertion doesn't wait 90s.
 - DB panel (dev only): pgAdmin at http://localhost:5050 — no login, "Attendance (dev)" server pre-registered (`infra/pgadmin/servers.json`; password written to a pgpass from `.env` at start-up). Excluded from the prod compose.
 - Frontend dev without docker: `cd frontend && VITE_PROXY_TARGET=http://127.0.0.1:<gateway port> npm run dev`.
+- Public URL for other devices: `backend/scripts/public_host.sh <ngrok-domain>` then `backend/scripts/tunnel.sh` (nginx :443).
 
 ## Progress
 - [x] Phase 1 Foundation — common lib, workspace, Postgres schemas/roles, Alembic, gateway
@@ -62,4 +62,8 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - 2026-10-08 pgAdmin container added to the dev compose (user request).
 - 2026-10-09 Device-change requests are addressed to **one reviewer** the student picks (active professor or admin). Only that reviewer sees and decides it (admins included); admins keep oversight via audit events carrying `reviewer_id`. Approved (user request).
 - 2026-10-09 Lecture **room removed** everywhere (DB column dropped, API, both UIs). Approved (user request).
+- 2026-10-09 **Academic service** (new, schema `academic`): semesters, departments, course catalog, offerings (course × semester, several professors, one primary), enrollments, academic profiles (roll no, department, program BTECH/MTECH/MSC/PHD, branch, batch year). Bulk API + server-parsed CSV imports with strict templates, **all-or-nothing** (validate every row, report all row errors, insert nothing; else one batch insert). Uploaded users are pre-provisioned by email with role preset; uploaded professors are ACTIVE without approval. Approved.
+- 2026-10-09 Attendance is **enrolled-only** by default; the professor can mark an individual lecture **open to all** when starting it. Approved.
+- 2026-10-09 Existing course/lecture/attendance dev data wiped for the new model (users/devices kept). Approved.
+- 2026-10-09 Original RTK frontend **deleted**; the DaisyUI client was renamed to `frontend/` and is served on :443 (the :8443 server is gone). Import-error reports export to CSV and PDF via `jspdf` + `jspdf-autotable`. Approved.
 - Implementation choices (no design change): Google OIDC via PyJWT + httpx (no authlib); one parameterized backend `Dockerfile`; gateway rate limiter fails open if Redis is down (services still fail closed); X-Forwarded-For trusted only from `TRUSTED_PROXIES`; admins hold every permission except student-only ones (marking attendance, owning a device).

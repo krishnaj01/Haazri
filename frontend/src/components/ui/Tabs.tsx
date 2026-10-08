@@ -1,46 +1,63 @@
-import { cn } from '@/utils/cn';
+import { cn } from '@/utils';
+import React, { useState } from 'react';
 
-export interface TabItem<V extends string> {
-  value: V;
+type TabsVariant = 'border' | 'lift' | 'box';
+type TabsSize = 'xs' | 'sm' | 'md' | 'lg';
+
+interface Tab {
+  id: string;
   label: string;
-  count?: number;
+  content: React.ReactNode;
+  disabled?: boolean;
 }
 
-interface TabsProps<V extends string> {
-  items: readonly TabItem<V>[];
-  value: V;
-  onChange: (value: V) => void;
-  label: string;
+interface TabsProps {
+  tabs: Tab[];
+  defaultTab?: string;
+  variant?: TabsVariant;
+  size?: TabsSize;
   className?: string;
+  onChange?: (tabId: string) => void;
 }
 
-/** Segmented control (role=tablist). */
-export function Tabs<V extends string>({ items, value, onChange, label, className }: TabsProps<V>) {
+export const Tabs: React.FC<TabsProps> = ({
+  tabs,
+  defaultTab,
+  size = 'md',
+  className = '',
+  onChange,
+}) => {
+  const [activeTab, setActiveTab] = useState(defaultTab || tabs[0]?.id);
+
+  const handleTabChange = (tabId: string) => {
+    setActiveTab(tabId);
+    onChange?.(tabId);
+  };
+
+  const tabsClasses = [
+    'tabs',
+    `tabs-${size}`,
+    className
+  ].filter(Boolean).join(' ');
+
+  const activeTabContent = tabs.find(tab => tab.id === activeTab)?.content;
+
   return (
-    <div role="tablist" aria-label={label} className={cn('inline-flex gap-1 rounded-control bg-surface-muted p-1', className)}>
-      {items.map((item) => {
-        const active = item.value === value;
-        return (
-          <button
-            key={item.value}
-            role="tab"
-            type="button"
-            aria-selected={active}
-            onClick={() => onChange(item.value)}
-            className={cn(
-              'inline-flex cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors',
-              active ? 'bg-surface text-fg shadow-subtle' : 'text-fg-muted hover:text-fg',
-            )}
+    <div>
+      <div className={cn(tabsClasses, "tabs-lift")}>
+        {tabs.map((tab) => (
+          <a
+            key={tab.id}
+            className={`tab ${activeTab === tab.id ? 'tab-active' : ''} ${tab.disabled ? 'tab-disabled' : ''}`}
+            onClick={() => !tab.disabled && handleTabChange(tab.id)}
           >
-            {item.label}
-            {item.count !== undefined && (
-              <span className={cn('rounded-pill px-1.5 text-2xs tabular', active ? 'bg-primary-soft text-primary-soft-fg' : 'bg-surface text-fg-subtle')}>
-                {item.count}
-              </span>
-            )}
-          </button>
-        );
-      })}
+            {tab.label}
+          </a>
+        ))}
+      </div>
+      <div className="mt-4">
+        {activeTabContent}
+      </div>
     </div>
   );
-}
+};

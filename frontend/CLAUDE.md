@@ -1,13 +1,22 @@
 # Frontend
 
-Vite + React + TypeScript + Tailwind CSS v4 + Redux Toolkit (RTK Query) + react-router + react-icons.
-Served same-origin with the API through nginx (`/api/v1/*` → gateway), so cookies and WebAuthn work.
+The web client, built on the `React_DaisyUI_Client_Template` (it replaced the earlier RTK/Tailwind-token client on 2026-10-09).
+Vite 8 + React 19 + TypeScript 6 + Tailwind v4 + **DaisyUI 5** + **Zustand** + **Axios** + react-icons.
+Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-origin `/api/v1`).
+
+## Layout (template structure)
+- `src/api/*` — one module per backend domain (`authApi`, `devicesApi`, `adminApi`, `coursesApi`, `sessionsApi`, `attendanceApi`).
+- `src/core/apiClient.ts` — Axios client. Access token **in memory only**; refresh via the httpOnly cookie, single-flight + Web Locks (refresh tokens rotate; reuse revokes the session). Rejects with `ApiError {code, message, status}`.
+- `src/hooks/useApiQuery.ts` — `useApiQuery(key, fetcher, {tags, pollMs, enabled})` + `useApiMutation(fn, tags)`; mutations invalidate tags (`invalidate(...)`).
+- `src/store/` — Zustand: `AuthStore` (status/user, never persisted), `liveSessionStore` (projector WS state), `scanStore` (scan → passkey → verify), plus template `Toast`/`Loading`/`Typography` providers.
+- `src/components/ui/*` + `customComponents/Infinity*` — the template's DaisyUI kit (Button gained `icon`, `LinkButton`, `AnchorButton`; InfinityTable gained `onRowClick`/empty copy). `components/attendance/*` — our domain components built from it.
+- `src/views/{auth,student,professor,shared,admin,system}` — pages, lazy-loaded in `routes/CommonRoutes.tsx` (lazy components declared at module level).
+- `src/config/navigation.ts` — per-role sidebar menus + `homePathFor` (the template fetched menus from an API).
 
 ## Rules
-- **Path aliases only**: `@/…` (configured in `tsconfig` + `vite.config.ts`). No `../` imports.
-- **Design tokens**: every color, font, size, radius, shadow and spacing token lives in `src/styles/globals.css` (`@theme` + `[data-theme="dark"]` overrides). Components use the generated utilities (`bg-surface`, `text-fg-muted`, `rounded-card`…) — never raw hex/rgb or Tailwind default palette colors.
-- **Own components**: pages/features never render raw `button`, `input`, `select`, `textarea`, `table`, `a`; use `@/components/ui/*` (ESLint `react/forbid-elements` enforces this).
-- **Icons**: `react-icons` only (no inline SVG).
-- Server state → RTK Query endpoints in `src/services/api/endpoints/*` with tag invalidation. Client/UI state → slices in `src/features/*`. The access token lives only in Redux memory; refresh happens via the httpOnly cookie.
-- Role routing and sidebar items are config (`src/config/navigation.ts`, `src/routes/roleRoutes.tsx`), lazy-loaded per role.
-- API errors carry a stable `error.code`; map them to messages in `src/utils/errors.ts`.
+- Design tokens = DaisyUI theme variables in `src/index.css` (`attendance` / `attendance-dark` brand themes + all built-ins). Use semantic classes (`bg-base-100`, `text-primary`, `btn-primary`…), never raw colours.
+- Template components build classes dynamically (`btn-${variant}`); new variants must be added to the `@source inline(...)` safelist in `index.css`.
+- Icons: react-icons Lucide set via `getIconComponent(name)` (registry in `utils/utilityFunction.ts`) or direct `react-icons/lu` imports — no `lucide-react`, no hand-written SVG.
+- `@/` path aliases only (ESLint blocks relative imports). Views/layouts/attendance components may not render raw HTML controls (ESLint).
+- Template-inherited folders (`components/ui`, `customComponents`, `features/modals`, SettingsPanel, SplashScreen) keep their loose typing as lint **warnings**; new code is strict.
+- `QRScanner`/`DynamicQR` are imported directly (not via the barrel) so camera/QR libs stay in their page chunks.

@@ -1,49 +1,30 @@
-import type { ReactNode } from 'react';
-import type { IconType } from 'react-icons';
+import React from 'react';
 
-import { cn } from '@/utils/cn';
-
-const TONES = {
-  neutral: 'bg-surface-muted text-fg-muted',
-  primary: 'bg-primary-soft text-primary-soft-fg',
-  success: 'bg-success-soft text-success-soft-fg',
-  warning: 'bg-warning-soft text-warning-soft-fg',
-  danger: 'bg-danger-soft text-danger-soft-fg',
-  info: 'bg-info-soft text-info-soft-fg',
-} as const;
-
-const DOTS = {
-  neutral: 'bg-fg-subtle',
-  primary: 'bg-primary',
-  success: 'bg-success',
-  warning: 'bg-warning',
-  danger: 'bg-danger',
-  info: 'bg-info',
-} as const;
-
-export type Tone = keyof typeof TONES;
+type BadgeVariant = 'neutral' | 'primary' | 'secondary' | 'accent' | 'ghost' | 'info' | 'success' | 'warning' | 'error';
+type BadgeSize = 'xs' | 'sm' | 'md' | 'lg';
 
 interface BadgeProps {
-  tone?: Tone;
-  icon?: IconType;
-  /** A status dot; `pulse` animates it for live states. */
-  dot?: boolean | 'pulse';
+  children: React.ReactNode;
+  variant?: BadgeVariant;
+  size?: BadgeSize;
+  outline?: boolean;
   className?: string;
-  children: ReactNode;
 }
 
-export function Badge({ tone = 'neutral', icon: Icon, dot, className, children }: BadgeProps) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-pill px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
-        TONES[tone],
-        className,
-      )}
-    >
-      {dot && <span className={cn('size-1.5 rounded-pill', DOTS[tone], dot === 'pulse' && 'animate-shimmer')} />}
-      {Icon && <Icon aria-hidden className="size-3.5" />}
-      {children}
-    </span>
-  );
-}
+export const Badge: React.FC<BadgeProps> = ({
+  children,
+  variant = 'neutral',
+  size = 'md',
+  outline = false,
+  className = '',
+}) => {
+  const classes = [
+    'badge',
+    `badge-${variant}`,
+    `badge-${size}`,
+    outline && 'badge-outline',
+    className
+  ].filter(Boolean).join(' ');
+
+  return <div className={classes}>{children}</div>;
+};

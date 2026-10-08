@@ -1,11 +1,5 @@
-import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
-import type { SerializedError } from '@reduxjs/toolkit';
-
-import type { ApiErrorBody } from '@/types/api';
-
-/** Friendly copy for the stable backend error codes. Unknown codes fall back to the server message. */
+/** Friendly copy for the backend's stable error codes; unknown codes fall back to the server message. */
 const MESSAGES: Record<string, string> = {
-  // auth
   domain_not_allowed: 'Please sign in with your @iitbhilai.ac.in Google account.',
   invalid_state: 'Your sign-in link expired. Please try again.',
   oauth_cancelled: 'Sign-in was cancelled.',
@@ -15,7 +9,6 @@ const MESSAGES: Record<string, string> = {
   account_suspended: 'Your account is suspended. Contact the administrator.',
   account_rejected: 'Your account request was rejected.',
   refresh_reused: 'For your security you were signed out. Please sign in again.',
-  // devices / webauthn
   registration_not_allowed: 'You already have a registered device. Request a device change instead.',
   no_active_device: 'Register this phone as your attendance device first.',
   credential_revoked: 'This device has been revoked. Request a device change.',
@@ -24,7 +17,6 @@ const MESSAGES: Record<string, string> = {
   webauthn_invalid: 'Verification failed. Please try again on your registered device.',
   credential_exists: 'This passkey is already registered.',
   request_pending: 'You already have a pending device change request.',
-  // scanning
   qr_malformed: "That isn't an attendance QR code.",
   qr_invalid_signature: "That QR code isn't valid.",
   qr_expired_at_scan: 'That QR code had already expired. Scan the one on screen now.',
@@ -35,13 +27,11 @@ const MESSAGES: Record<string, string> = {
   challenge_expired: 'Verification timed out. Please scan again.',
   no_temporary_record: "You didn't check in at the start of this lecture.",
   attendance_expired: 'Your attendance for this lecture has expired.',
-  // sessions / courses
   session_already_open: 'This course already has an open lecture.',
   invalid_transition: 'That action is not possible in the lecture’s current state.',
   course_code_taken: 'A course with this code already exists.',
   invalid_professor: 'Choose an active, approved professor.',
   course_has_sessions: 'This course has lecture history — deactivate it instead.',
-  // generic
   rate_limited: 'Too many attempts. Please wait a moment.',
   upstream_unavailable: 'A service is temporarily unavailable. Please retry.',
   cache_unavailable: 'The system is busy. Please retry in a moment.',
@@ -56,30 +46,15 @@ export interface AppErrorInfo {
   status?: number;
 }
 
-function isApiErrorBody(data: unknown): data is ApiErrorBody {
-  return typeof data === 'object' && data !== null && 'error' in data;
-}
-
 export function messageFor(code: string, fallback?: string): string {
   return MESSAGES[code] ?? fallback ?? 'Something went wrong. Please try again.';
 }
 
-/** Normalise RTK Query / fetch / thrown errors into {code, message}. */
+/** Normalise anything thrown (ApiError, WebAuthnError, Error) into {code, message}. */
 export function toAppError(error: unknown): AppErrorInfo {
-  if (error && typeof error === 'object' && 'status' in error) {
-    const e = error as FetchBaseQueryError;
-    if (e.status === 'FETCH_ERROR' || e.status === 'TIMEOUT_ERROR') {
-      return { code: 'network_error', message: messageFor('network_error') };
-    }
-    if (typeof e.status === 'number' && isApiErrorBody(e.data)) {
-      const { code, message } = e.data.error;
-      return { code, message: messageFor(code, message), status: e.status };
-    }
-  }
   if (error && typeof error === 'object' && 'code' in error && typeof (error as AppErrorInfo).code === 'string') {
     const e = error as AppErrorInfo;
-    return { code: e.code, message: e.message || messageFor(e.code) };
+    return { code: e.code, message: e.message || messageFor(e.code), status: e.status };
   }
-  const serialized = error as SerializedError | undefined;
-  return { code: 'unknown', message: serialized?.message ?? messageFor('unknown') };
+  return { code: 'unknown', message: error instanceof Error ? error.message : messageFor('unknown') };
 }

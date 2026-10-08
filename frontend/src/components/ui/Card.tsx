@@ -1,50 +1,68 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import React from 'react';
 
-import { Heading, Text } from '@/components/ui/Typography';
-import { cn } from '@/utils/cn';
-
-const PADDING = { none: '', sm: 'p-4', md: 'p-5 sm:p-6' } as const;
-
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  padding?: keyof typeof PADDING;
-  interactive?: boolean;
+interface CardProps {
+  children: React.ReactNode;
+  className?: string;
+  compact?: boolean;
+  bordered?: boolean;
+  imageFull?: boolean;
+  glass?: boolean;
+  side?: boolean;
 }
 
-export function Card({ padding = 'md', interactive, className, ...rest }: CardProps) {
-  return (
-    <div
-      className={cn(
-        'rounded-card border border-border bg-surface shadow-subtle',
-        interactive && 'transition-shadow hover:shadow-raised',
-        PADDING[padding],
-        className,
-      )}
-      {...rest}
-    />
-  );
-}
-
-interface CardHeaderProps {
-  title: ReactNode;
-  description?: ReactNode;
-  actions?: ReactNode;
+interface CardTitleProps {
+  children: React.ReactNode;
   className?: string;
 }
 
-export function CardHeader({ title, description, actions, className }: CardHeaderProps) {
-  return (
-    <div className={cn('mb-4 flex flex-wrap items-start justify-between gap-3', className)}>
-      <div className="min-w-0">
-        <Heading level={3} size="md">
-          {title}
-        </Heading>
-        {description && (
-          <Text tone="muted" className="mt-0.5">
-            {description}
-          </Text>
-        )}
-      </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-    </div>
-  );
+interface CardBodyProps {
+  children: React.ReactNode;
+  className?: string;
 }
+
+interface CardActionsProps {
+  children: React.ReactNode;
+  className?: string;
+  justify?: 'start' | 'center' | 'end';
+}
+
+export const Card: React.FC<CardProps> = ({
+  children,
+  className = '',
+  compact = false,
+  bordered = false,
+  imageFull = false,
+  glass = false,
+  side = false,
+}) => {
+  const classes = [
+    'card',
+    compact && 'card-compact',
+    bordered && 'card-bordered',
+    imageFull && 'image-full',
+    glass && 'glass',
+    side && 'card-side',
+    'bg-base-100 shadow-xl',
+    className
+  ].filter(Boolean).join(' ');
+
+  return <div className={classes}>{children}</div>;
+};
+
+export const CardTitle: React.FC<CardTitleProps> = ({ children, className = '' }) => (
+  <h2 className={`card-title ${className}`}>{children}</h2>
+);
+
+export const CardBody: React.FC<CardBodyProps> = ({ children, className = '' }) => (
+  <div className={`card-body ${className}`}>{children}</div>
+);
+
+export const CardActions: React.FC<CardActionsProps> = ({ 
+  children, 
+  className = '', 
+  justify = 'end' 
+}) => (
+  <div className={`card-actions justify-${justify} ${className}`}>
+    {children}
+  </div>
+);

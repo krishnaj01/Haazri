@@ -100,9 +100,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://auth_svc:${AUTH_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
       GOOGLE_REDIRECT_URI: ${PUBLIC_URL}/api/v1/auth/google/callback
       WEBAUTHN_RP_ID: ${PUBLIC_HOST}
-      # Both UIs: the original (443) and the DaisyUI one (8443) share the RP ID.
-      WEBAUTHN_ORIGINS: ${PUBLIC_URL},${PUBLIC_URL}:8443
-      FRONTEND_ORIGINS: ${PUBLIC_URL}:8443
+      WEBAUTHN_ORIGINS: ${PUBLIC_URL}
     depends_on: { <<: *core-deps, migrate-auth: { condition: service_completed_successfully } }
 
   session:
@@ -138,12 +136,12 @@ services:
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
-    ports: ["80:80", "443:443", "8443:8443"]
+    ports: ["80:80", "443:443"]
     volumes:
       - ./infra/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
       - ./infra/nginx/snippets:/etc/nginx/snippets:ro
       - ./infra/certs:/etc/nginx/certs:ro
-    depends_on: [gateway, frontend, frontend-daisyui]
+    depends_on: [gateway, frontend]
     networks: [internal]
 
   frontend:
@@ -153,8 +151,6 @@ services:
     volumes:
       - ../frontend:/app
       - frontend_node_modules:/app/node_modules
-    environment:
-      VITE_API_BASE: /api/v1
     networks: [internal]
 
   # Dev-only DB panel: http://localhost:5050 (no login, server pre-registered).
@@ -182,16 +178,6 @@ services:
       postgres: { condition: service_healthy }
     networks: [internal]
 
-  frontend-daisyui:
-    image: node:22-alpine
-    working_dir: /app
-    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 5174"
-    environment:
-      VITE_HMR_CLIENT_PORT: ${DAISY_HMR_PORT:-8443}
-    volumes:
-      - ../frontend-daisyui:/app
-      - frontend_daisyui_node_modules:/app/node_modules
-    networks: [internal]
 
 networks:
   internal:
@@ -201,5 +187,4 @@ networks:
 volumes:
   pgdata:
   frontend_node_modules:
-  frontend_daisyui_node_modules:
   pgadmin_data:

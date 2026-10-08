@@ -1,16 +1,17 @@
-import '@/styles/globals.css';
+import '@/index.css';
 
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { RouterProvider } from 'react-router';
+import React from 'react';
+import ReactDOM from 'react-dom/client';
 
-import { Providers } from '@/app/providers';
-import { router } from '@/routes/router';
+import App from '@/App';
+import { LoadingProvider, ToastProvider } from '@/store';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Providers>
-      <RouterProvider router={router} />
-    </Providers>
-  </StrictMode>,
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <LoadingProvider>
+      <ToastProvider>
+        <App />
+      </ToastProvider>
+    </LoadingProvider>
+  </React.StrictMode>,
 );

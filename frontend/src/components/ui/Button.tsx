@@ -1,120 +1,101 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
-import type { IconType } from 'react-icons';
-import { Link, type LinkProps } from 'react-router';
+import React from 'react';
+import { Link, type LinkProps } from 'react-router-dom';
 
-import { Spinner } from '@/components/ui/Spinner';
-import { cn } from '@/utils/cn';
-
-const VARIANTS = {
-  primary: 'bg-primary text-primary-fg shadow-subtle hover:bg-primary-hover',
-  secondary: 'border border-border bg-surface text-fg shadow-subtle hover:bg-surface-hover',
-  soft: 'bg-primary-soft text-primary-soft-fg hover:brightness-95',
-  ghost: 'text-fg-muted hover:bg-surface-hover hover:text-fg',
-  danger: 'bg-danger text-white shadow-subtle hover:bg-danger-hover',
-  'danger-soft': 'bg-danger-soft text-danger-soft-fg hover:brightness-95',
-} as const;
-
-const SIZES = {
-  sm: 'h-8 gap-1.5 px-3 text-sm',
-  md: 'h-10 gap-2 px-4 text-sm',
-  lg: 'h-12 gap-2.5 px-6 text-base',
-} as const;
-
-const ICON_SIZES = { sm: 'size-4', md: 'size-4.5', lg: 'size-5' } as const;
-
-export type ButtonVariant = keyof typeof VARIANTS;
-export type ButtonSize = keyof typeof SIZES;
+type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'neutral' | 'ghost' | 'link' | 'info' | 'success' | 'warning' | 'error';
+type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 interface StyleProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  fullWidth?: boolean;
+  outline?: boolean;
+  soft?: boolean;
+  glass?: boolean;
+  wide?: boolean;
+  block?: boolean;
+  circle?: boolean;
+  square?: boolean;
+  /** Leading icon (e.g. a react-icons element). */
+  icon?: React.ReactNode;
 }
 
-export function buttonStyles({ variant = 'primary', size = 'md', fullWidth }: StyleProps = {}) {
-  return cn(
-    'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-control font-medium whitespace-nowrap',
-    'transition-[background-color,color,filter,box-shadow] duration-150 select-none',
-    'disabled:pointer-events-none disabled:opacity-50',
-    VARIANTS[variant],
-    SIZES[size],
-    fullWidth && 'w-full',
-  );
-}
-
-interface ContentProps {
-  icon?: IconType;
-  trailingIcon?: IconType;
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, StyleProps {
   loading?: boolean;
-  size?: ButtonSize;
-  children?: ReactNode;
+  children?: React.ReactNode;
 }
 
-function ButtonContent({ icon: Icon, trailingIcon: Trailing, loading, size = 'md', children }: ContentProps) {
-  return (
-    <>
-      {loading ? <Spinner size="sm" /> : Icon && <Icon aria-hidden className={ICON_SIZES[size]} />}
-      {children}
-      {Trailing && !loading && <Trailing aria-hidden className={ICON_SIZES[size]} />}
-    </>
-  );
-}
+export const buttonClasses = ({
+  variant = 'primary',
+  size = 'md',
+  outline,
+  soft,
+  glass,
+  wide,
+  block,
+  circle,
+  square,
+}: StyleProps, className = '') =>
+  [
+    'btn',
+    `btn-${variant}`,
+    `btn-${size}`,
+    outline && 'btn-outline',
+    soft && 'btn-soft',
+    glass && 'glass',
+    wide && 'btn-wide',
+    block && 'btn-block',
+    circle && 'btn-circle',
+    square && 'btn-square',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, StyleProps, Omit<ContentProps, 'size'> {}
-
-export function Button({
+export const Button: React.FC<ButtonProps> = ({
   variant,
   size,
-  fullWidth,
+  outline,
+  soft,
+  glass,
+  wide,
+  block,
+  circle,
+  square,
   icon,
-  trailingIcon,
-  loading,
-  className,
-  children,
+  loading = false,
+  disabled = false,
+  className = '',
   type = 'button',
-  disabled,
-  ...rest
-}: ButtonProps) {
-  return (
-    <button
-      type={type}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      className={cn(buttonStyles({ variant, size, fullWidth }), className)}
-      {...rest}
-    >
-      <ButtonContent icon={icon} trailingIcon={trailingIcon} loading={loading} size={size}>
-        {children}
-      </ButtonContent>
-    </button>
-  );
-}
+  children,
+  ...props
+}) => (
+  <button
+    type={type}
+    className={buttonClasses({ variant, size, outline, soft, glass, wide, block, circle, square }, className)}
+    disabled={disabled || loading}
+    aria-busy={loading || undefined}
+    {...props}
+  >
+    {loading ? <span className="loading loading-spinner loading-sm" /> : icon}
+    {children}
+  </button>
+);
 
-export interface LinkButtonProps extends LinkProps, StyleProps, Omit<ContentProps, 'size' | 'loading'> {}
+/** A react-router link styled as a button. */
+export const LinkButton: React.FC<LinkProps & StyleProps> = ({
+  variant, size, outline, soft, glass, wide, block, circle, square, icon, className = '', children, ...props
+}) => (
+  <Link className={buttonClasses({ variant, size, outline, soft, glass, wide, block, circle, square }, className)} {...props}>
+    {icon}
+    {children}
+  </Link>
+);
 
-/** A router link that looks like a Button. */
-export function LinkButton({ variant, size, fullWidth, icon, trailingIcon, className, children, ...rest }: LinkButtonProps) {
-  return (
-    <Link className={cn(buttonStyles({ variant, size, fullWidth }), className)} {...rest}>
-      <ButtonContent icon={icon} trailingIcon={trailingIcon} size={size}>
-        {children}
-      </ButtonContent>
-    </Link>
-  );
-}
-
-export interface AnchorButtonProps
-  extends AnchorHTMLAttributes<HTMLAnchorElement>,
-    StyleProps,
-    Omit<ContentProps, 'size' | 'loading'> {}
-
-/** A full-page navigation (e.g. to the OAuth endpoint) styled as a Button. */
-export function AnchorButton({ variant, size, fullWidth, icon, trailingIcon, className, children, ...rest }: AnchorButtonProps) {
-  return (
-    <a className={cn(buttonStyles({ variant, size, fullWidth }), className)} {...rest}>
-      <ButtonContent icon={icon} trailingIcon={trailingIcon} size={size}>
-        {children}
-      </ButtonContent>
-    </a>
-  );
-}
+/** A full-page navigation (e.g. the OAuth redirect) styled as a button. */
+export const AnchorButton: React.FC<React.AnchorHTMLAttributes<HTMLAnchorElement> & StyleProps> = ({
+  variant, size, outline, soft, glass, wide, block, circle, square, icon, className = '', children, ...props
+}) => (
+  <a className={buttonClasses({ variant, size, outline, soft, glass, wide, block, circle, square }, className)} {...props}>
+    {icon}
+    {children}
+  </a>
+);

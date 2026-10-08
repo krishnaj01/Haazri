@@ -1,49 +1,55 @@
-import type { IconType } from 'react-icons';
-import {
-  HiOutlineAcademicCap,
-  HiOutlineClipboardDocumentList,
-  HiOutlineClock,
-  HiOutlineDevicePhoneMobile,
-  HiOutlineDocumentMagnifyingGlass,
-  HiOutlineHome,
-  HiOutlinePresentationChartLine,
-  HiOutlineQrCode,
-  HiOutlineUserGroup,
-  HiOutlineUserPlus,
-} from 'react-icons/hi2';
-
-import type { Role } from '@/types/domain';
+import type { IconName } from '@/utils/utilityFunction';
+import type { Role } from '@/types';
 
 export interface NavItem {
-  to: string;
+  id: string;
   label: string;
-  icon: IconType;
-  /** Exact match for index routes so they don't stay highlighted on child pages. */
-  end?: boolean;
-  /** Key into a badge-count map (e.g. pending approvals). */
+  href: string;
+  icon: IconName;
+  /** Key into the badge-count map (pending work). */
   badgeKey?: 'pendingProfessors' | 'pendingDeviceRequests';
 }
 
+/** Sidebar menus per role (the template loaded these from an API; ours are static config). */
 export const NAVIGATION: Record<Role, NavItem[]> = {
   STUDENT: [
-    { to: '/student', label: 'Dashboard', icon: HiOutlineHome, end: true },
-    { to: '/scan', label: 'Scan QR', icon: HiOutlineQrCode },
-    { to: '/student/history', label: 'My attendance', icon: HiOutlineClock },
-    { to: '/student/device', label: 'My device', icon: HiOutlineDevicePhoneMobile },
+    { id: 'dashboard', label: 'Dashboard', href: '/student', icon: 'LayoutDashboard' },
+    { id: 'scan', label: 'Scan QR', href: '/scan', icon: 'QrCode' },
+    { id: 'history', label: 'My Attendance', href: '/student/history', icon: 'History' },
+    { id: 'device', label: 'My Device', href: '/student/device', icon: 'Smartphone' },
   ],
   PROFESSOR: [
-    { to: '/professor', label: 'Dashboard', icon: HiOutlineHome, end: true },
-    { to: '/professor/courses', label: 'My courses', icon: HiOutlineAcademicCap },
-    { to: '/professor/sessions', label: 'Lectures', icon: HiOutlinePresentationChartLine },
-    { to: '/professor/device-requests', label: 'Device requests', icon: HiOutlineDevicePhoneMobile, badgeKey: 'pendingDeviceRequests' },
+    { id: 'dashboard', label: 'Dashboard', href: '/professor', icon: 'LayoutDashboard' },
+    { id: 'courses', label: 'My Courses', href: '/professor/courses', icon: 'GraduationCap' },
+    { id: 'sessions', label: 'Lectures', href: '/professor/sessions', icon: 'Presentation' },
+    { id: 'devices', label: 'Device Requests', href: '/professor/device-requests', icon: 'Smartphone', badgeKey: 'pendingDeviceRequests' },
   ],
   ADMIN: [
-    { to: '/admin', label: 'Overview', icon: HiOutlineHome, end: true },
-    { to: '/admin/approvals', label: 'Approvals', icon: HiOutlineUserPlus, badgeKey: 'pendingProfessors' },
-    { to: '/admin/users', label: 'Users', icon: HiOutlineUserGroup },
-    { to: '/admin/courses', label: 'Courses', icon: HiOutlineAcademicCap },
-    { to: '/admin/sessions', label: 'Lectures', icon: HiOutlineClipboardDocumentList },
-    { to: '/admin/device-requests', label: 'Device requests', icon: HiOutlineDevicePhoneMobile, badgeKey: 'pendingDeviceRequests' },
-    { to: '/admin/audit', label: 'Audit log', icon: HiOutlineDocumentMagnifyingGlass },
+    { id: 'overview', label: 'Overview', href: '/admin', icon: 'LayoutDashboard' },
+    { id: 'approvals', label: 'Approvals', href: '/admin/approvals', icon: 'UserCheck', badgeKey: 'pendingProfessors' },
+    { id: 'users', label: 'Users', href: '/admin/users', icon: 'Users' },
+    { id: 'courses', label: 'Courses', href: '/admin/courses', icon: 'GraduationCap' },
+    { id: 'sessions', label: 'Lectures', href: '/admin/sessions', icon: 'ClipboardList' },
+    { id: 'devices', label: 'Device Requests', href: '/admin/device-requests', icon: 'Smartphone', badgeKey: 'pendingDeviceRequests' },
+    { id: 'audit', label: 'Audit Log', href: '/admin/audit', icon: 'FileSearch' },
   ],
 };
+
+/** Where a signed-in user belongs, based on onboarding/approval status and role. */
+export function homePathFor(user: { status: string; role: Role | null; has_active_device?: boolean } | null): string {
+  if (!user) return '/login';
+  switch (user.status) {
+    case 'ONBOARDING':
+      return '/onboarding';
+    case 'PENDING_APPROVAL':
+      return '/pending-approval';
+    case 'REJECTED':
+    case 'SUSPENDED':
+      return '/account-status';
+    default:
+      break;
+  }
+  if (user.role === 'ADMIN') return '/admin';
+  if (user.role === 'PROFESSOR') return '/professor';
+  return user.has_active_device ? '/student' : '/student/device';
+}

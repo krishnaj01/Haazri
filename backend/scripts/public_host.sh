@@ -13,8 +13,6 @@ set_var() {  # set_var KEY VALUE — replace or append in .env
 }
 set_var PUBLIC_HOST "$HOST"
 set_var PUBLIC_URL "https://$HOST"
-# Through a tunnel the browser reaches the dev server on 443; locally via nginx on 8443.
-if [ "$HOST" = "localhost" ]; then set_var DAISY_HMR_PORT 8443; else set_var DAISY_HMR_PORT 443; fi
 
 echo "PUBLIC_URL=https://$HOST"
 echo "Google Cloud console → OAuth client must list:"
