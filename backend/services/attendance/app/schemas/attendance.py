@@ -96,6 +96,7 @@ class StudentRef(APIModel):
     id: uuid.UUID
     name: str
     email: str
+    avatar_url: str | None = None  # Google photo, from auth
 
 
 class SessionAttendanceRow(AttendanceOut):

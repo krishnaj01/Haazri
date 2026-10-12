@@ -55,7 +55,7 @@ export const MyAttendanceTable: React.FC<TableProps<MyAttendance>> = ({ rows, lo
 );
 
 const ROSTER_COLUMNS: ColumnConfig<SessionRosterRow>[] = [
-  { key: 'student', header: 'Student', customRender: (_v, r) => <UserCell name={r.student?.name ?? 'Unknown'} email={r.student?.email ?? r.student_id} /> },
+  { key: 'student', header: 'Student', customRender: (_v, r) => <UserCell name={r.student?.name ?? 'Unknown'} email={r.student?.email ?? r.student_id} avatarUrl={r.student?.avatar_url} /> },
   { key: 'start_scanned_at', header: 'Checked in', customRender: (_v, r) => formatTime(r.start_scanned_at) },
   { key: 'final_scanned_at', header: 'Final check', customRender: (_v, r) => formatTime(r.final_scanned_at) },
   { key: 'status', header: 'Status', align: 'right', customRender: (_v, r) => <AttendanceStatusBadge status={r.status} /> },

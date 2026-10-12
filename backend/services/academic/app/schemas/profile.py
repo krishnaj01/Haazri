@@ -24,6 +24,7 @@ class ProfileOut(APIModel):
     user_id: uuid.UUID
     email: str
     name: str = ""  # filled from auth (Google name) by ProfileService.to_out
+    avatar_url: str | None = None  # likewise from auth
     role: Role
     department: DepartmentRef | None
     roll_no: str | None

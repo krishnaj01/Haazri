@@ -40,7 +40,7 @@ export default function PeoplePage() {
   };
 
   const columns: ColumnConfig<AcademicProfile>[] = [
-    { key: 'name', header: 'Person', customRender: (_v, p) => <UserCell name={p.name} email={p.email} /> },
+    { key: 'name', header: 'Person', customRender: (_v, p) => <UserCell name={p.name} email={p.email} avatarUrl={p.avatar_url} /> },
     { key: 'role', header: 'Role', customRender: (_v, p) => <RoleBadge role={p.role} /> },
     { key: 'roll_no', header: 'Roll no', customRender: (_v, p) => <span className="font-mono text-xs">{p.roll_no ?? '—'}</span> },
     { key: 'department', header: 'Department', customRender: (_v, p) => p.department?.code ?? '—' },

@@ -12,6 +12,7 @@ class PersonRef(APIModel):
     id: uuid.UUID
     name: str
     email: str
+    avatar_url: str | None = None  # Google photo, from auth (never stored here)
 
 
 class OfferingProfessorOut(PersonRef):
@@ -88,6 +89,7 @@ class EnrollmentOut(APIModel):
     student_id: uuid.UUID
     name: str
     email: str
+    avatar_url: str | None = None
     source: EnrollmentSource
     enrolled_at: datetime
     profile: StudentBrief | None

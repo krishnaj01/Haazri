@@ -73,6 +73,7 @@ class OfferingService:
                     id=p.professor_id,
                     name=people.get(p.professor_id, {}).get("name", "Unknown"),
                     email=people.get(p.professor_id, {}).get("email", ""),
+                    avatar_url=people.get(p.professor_id, {}).get("avatar_url"),
                     is_primary=p.is_primary,
                 )
                 for p in sorted(o.professors, key=lambda p: not p.is_primary)
@@ -253,6 +254,7 @@ class OfferingService:
                     student_id=r.student_id,
                     name=person.get("name", "Unknown"),
                     email=person.get("email", ""),
+                    avatar_url=person.get("avatar_url"),
                     source=r.source,
                     enrolled_at=r.enrolled_at,
                     profile=StudentBrief.model_validate(p) if p else None,

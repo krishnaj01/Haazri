@@ -75,3 +75,30 @@ class TestMe:
     async def test_admin_has_no_offerings(self, client, world) -> None:
         await world.offering()
         assert (await client.get(f"{BASE}/me", headers=world.admin)).json()["offerings"] == []
+
+
+class TestAvatars:
+    """Photos come from auth (Google) on every read — none are stored in academic."""
+
+    async def test_profiles_rosters_and_professors_carry_avatar(
+        self, client, world, fake_auth
+    ) -> None:
+        prof, ph = world.user(Role.PROFESSOR)
+        sid, _ = world.user(Role.STUDENT)
+        fake_auth.users[prof]["avatar_url"] = "https://lh3.example/prof.jpg"
+        fake_auth.users[sid]["avatar_url"] = "https://lh3.example/student.jpg"
+        off = await world.offering([prof])
+        await world.post(f"/offerings/{off['id']}/enrollments", {"student_ids": [str(sid)]})
+        await client.put(f"{BASE}/profiles/{sid}", headers=world.admin, json={"roll_no": "R9"})
+
+        offering = (await client.get(f"{BASE}/offerings/{off['id']}", headers=ph)).json()
+        assert offering["professors"][0]["avatar_url"] == "https://lh3.example/prof.jpg"
+        roster = (await client.get(f"{BASE}/offerings/{off['id']}/enrollments", headers=ph)).json()
+        assert roster["items"][0]["avatar_url"] == "https://lh3.example/student.jpg"
+        profile = (await client.get(f"{BASE}/profiles/{sid}", headers=world.admin)).json()
+        assert profile["avatar_url"] == "https://lh3.example/student.jpg"
+
+        # A new Google photo shows up immediately — nothing to resync.
+        fake_auth.users[sid]["avatar_url"] = "https://lh3.example/new.jpg"
+        profile = (await client.get(f"{BASE}/profiles/{sid}", headers=world.admin)).json()
+        assert profile["avatar_url"] == "https://lh3.example/new.jpg"

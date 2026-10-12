@@ -179,6 +179,7 @@ export interface OfferingProfessor {
   id: ID;
   name: string;
   email: string;
+  avatar_url: string | null;
   is_primary: boolean;
 }
 
@@ -203,6 +204,7 @@ export interface Enrollment {
   student_id: ID;
   name: string;
   email: string;
+  avatar_url: string | null;
   source: 'MANUAL' | 'API' | 'CSV';
   enrolled_at: string;
   profile: StudentBrief | null;
@@ -212,6 +214,7 @@ export interface AcademicProfile extends StudentBrief {
   user_id: ID;
   email: string;
   name: string;
+  avatar_url: string | null;
   role: 'STUDENT' | 'PROFESSOR';
   designation: string | null;
   updated_at: string;
@@ -342,14 +345,14 @@ export interface CourseSummary {
 }
 
 export interface SessionRosterRow extends AttendanceRecord {
-  student: { id: ID; name: string; email: string } | null;
+  student: { id: ID; name: string; email: string; avatar_url?: string | null } | null;
 }
 
 export interface SessionRoster {
   session: SessionBrief;
   counts: AttendanceCounts;
   records: SessionRosterRow[];
-  absent: { id: ID; name: string; email: string }[];
+  absent: { id: ID; name: string; email: string; avatar_url?: string | null }[];
 }
 
 export interface ScanOptionsResponse {

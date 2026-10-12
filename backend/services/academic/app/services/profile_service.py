@@ -103,11 +103,14 @@ class ProfileService:
         return profile
 
     async def to_out(self, profiles: list[AcademicProfile]) -> list[ProfileOut]:
-        """Profiles with the current name from auth (Google), never a stored copy."""
+        """Profiles with the current name and photo from auth (Google), never a stored copy."""
         people = await self.auth.lookup([p.user_id for p in profiles])
         return [
             ProfileOut.model_validate(p).model_copy(
-                update={"name": people.get(p.user_id, {}).get("name") or p.email.split("@")[0]}
+                update={
+                    "name": people.get(p.user_id, {}).get("name") or p.email.split("@")[0],
+                    "avatar_url": people.get(p.user_id, {}).get("avatar_url"),
+                }
             )
             for p in profiles
         ]

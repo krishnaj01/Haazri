@@ -105,7 +105,7 @@ export default function SessionDetailPage() {
             </Typography>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {roster.absent.map((p) => (
-                <UserCell key={p.id} name={p.name} email={p.email} />
+                <UserCell key={p.id} name={p.name} email={p.email} avatarUrl={p.avatar_url} />
               ))}
             </div>
           </CardBody>

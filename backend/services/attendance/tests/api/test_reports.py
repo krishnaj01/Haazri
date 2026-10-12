@@ -125,6 +125,26 @@ class TestSessionRoster:
         ).text
         assert "ABSENT" in csv_text
 
+    async def test_roster_and_absentees_carry_avatar(
+        self, client, sessions, auth, academic
+    ) -> None:
+        prof_id, prof = user(Role.PROFESSOR)
+        s = sessions.add(professor_id=prof_id)
+        here_id, here = user()
+        away_id, _ = user()
+        academic.enrolled[s.offering_id] = {here_id, away_id}
+        for uid, photo in ((here_id, "here.jpg"), (away_id, "away.jpg")):
+            auth.names[uid] = {
+                "id": str(uid),
+                "name": "Student",
+                "email": f"{uid.hex[:8]}@iitbhilai.ac.in",
+                "avatar_url": f"https://lh3.example/{photo}",
+            }
+        await _mark(client, sessions, here, s)
+        body = (await client.get(f"/api/v1/attendance/sessions/{s.id}", headers=prof)).json()
+        assert body["records"][0]["student"]["avatar_url"] == "https://lh3.example/here.jpg"
+        assert body["absent"][0]["avatar_url"] == "https://lh3.example/away.jpg"
+
     async def test_co_professor_sees_roster(self, client, sessions) -> None:
         s = sessions.add()
         co_id, co = user(Role.PROFESSOR)

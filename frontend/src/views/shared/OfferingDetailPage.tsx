@@ -64,7 +64,7 @@ export default function OfferingDetailPage() {
   };
 
   const columns: ColumnConfig<Enrollment>[] = [
-    { key: 'name', header: 'Student', customRender: (_v, e) => <UserCell name={e.name} email={e.email} /> },
+    { key: 'name', header: 'Student', customRender: (_v, e) => <UserCell name={e.name} email={e.email} avatarUrl={e.avatar_url} /> },
     { key: 'roll_no', header: 'Roll no', customRender: (_v, e) => <span className="font-mono text-xs">{e.profile?.roll_no ?? '—'}</span> },
     {
       key: 'program',
@@ -126,7 +126,7 @@ export default function OfferingDetailPage() {
             <div className="flex flex-col gap-2">
               {offering.professors.map((p) => (
                 <div key={p.id} className="flex items-center justify-between">
-                  <UserCell name={p.name} email={p.email} />
+                  <UserCell name={p.name} email={p.email} avatarUrl={p.avatar_url} />
                   {p.is_primary && <Badge size="sm" variant="primary" outline>Primary</Badge>}
                 </div>
               ))}
