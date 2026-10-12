@@ -14,6 +14,7 @@ from common.errors import BadRequest, ServiceUnavailable
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - URL, not a secret
 GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs"
+CLOCK_LEEWAY_SECONDS = 60
 GOOGLE_ISSUERS = ("https://accounts.google.com", "accounts.google.com")
 
 
@@ -109,6 +110,9 @@ class GoogleOIDC:
                 algorithms=["RS256"],
                 audience=self.client_id,
                 issuer=GOOGLE_ISSUERS,  # type: ignore[arg-type]
+                # Google's clock can be a second or two ahead of ours (Docker Desktop's VM drifts);
+                # without leeway a fresh token is rejected as "not yet valid (iat)".
+                leeway=CLOCK_LEEWAY_SECONDS,
             )
         except (jwt.PyJWTError, KeyError) as exc:
             raise BadRequest("Invalid ID token", code="oidc_invalid_token") from exc

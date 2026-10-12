@@ -19,9 +19,12 @@ from app.services.google_oidc import OIDCIdentity, OIDCProvider
 from app.services.tokens import SERVICE, TokenService
 from common.audit import AuditEventType, write_audit
 from common.errors import AppError, BadRequest, Conflict
+from common.logging import get_logger
 from common.redis import redis_guard
 from common.security.rbac import Role, UserStatus, permissions_for
 from common.time import utcnow
+
+log = get_logger(__name__)
 
 STATE_PREFIX = "oauth:state:"
 
@@ -105,6 +108,7 @@ class AuthFlowService:
         async with redis_guard():
             raw_state = await self.redis.getdel(STATE_PREFIX + state)
         if not raw_state:
+            log.warning("google_login_failed", code="invalid_state")
             return LoginResult(self._frontend("/login", error="invalid_state"))
         saved = json.loads(raw_state)
         origin = self.allowed_origin(saved.get("origin"))
@@ -115,6 +119,9 @@ class AuthFlowService:
                 code=code, code_verifier=saved["verifier"], nonce=saved["nonce"]
             )
         except AppError as exc:
+            log.warning(
+                "google_login_failed", code=exc.code, reason=exc.message, cause=repr(exc.__cause__)
+            )
             return LoginResult(self._frontend("/login", origin, error=exc.code))
 
         if not self._domain_allowed(ident):

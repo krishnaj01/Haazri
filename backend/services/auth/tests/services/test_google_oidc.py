@@ -80,6 +80,24 @@ async def test_nonce_mismatch(oidc, key) -> None:
         await oidc.exchange(code="c", code_verifier="v", nonce="n1")
 
 
+@pytest.mark.parametrize("ahead", [2, 30])
+@respx.mock
+async def test_google_clock_slightly_ahead_is_accepted(oidc, key, ahead) -> None:
+    # Regression: Google's clock was ~2s ahead of the container, so a fresh ID token was
+    # rejected as "not yet valid (iat)" and every login bounced back to /login.
+    mock_google(key, id_token(key, iat=int(time.time()) + ahead))
+    ident = await oidc.exchange(code="c", code_verifier="v", nonce="n1")
+    assert ident.email == "student@iitbhilai.ac.in"
+
+
+@respx.mock
+async def test_token_far_in_the_future_is_rejected(oidc, key) -> None:
+    mock_google(key, id_token(key, iat=int(time.time()) + 600))
+    with pytest.raises(BadRequest) as exc:
+        await oidc.exchange(code="c", code_verifier="v", nonce="n1")
+    assert exc.value.code == "oidc_invalid_token"
+
+
 @pytest.mark.parametrize("override", [{"aud": "someone-else"}, {"iss": "https://evil"}, {"exp": 1}])
 @respx.mock
 async def test_invalid_token_claims(oidc, key, override) -> None:
