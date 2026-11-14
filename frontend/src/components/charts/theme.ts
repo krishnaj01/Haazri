@@ -1,0 +1,101 @@
+import { useTheme } from '@/hooks/useTheme';
+
+/**
+ * Chart colours, validated (dataviz validate_palette.js) against the IIT Bhilai light (#ffffff) and
+ * dark (#13161d) card surfaces. present/incomplete/absent are always shown with a legend, labels and a
+ * table view (light amber is < 3:1 on white). Text never uses a series colour.
+ */
+const LIGHT = {
+  present: '#2a78d6',
+  incomplete: '#eda100',
+  absent: '#d03b3b',
+  series: '#2a78d6',
+  ink: '#0b0b0b',
+  inkSecondary: '#52514e',
+  muted: '#898781',
+  grid: '#e1e0d9',
+  axis: '#c3c2b7',
+  surface: '#ffffff',
+};
+
+const DARK: typeof LIGHT = {
+  present: '#3987e5',
+  incomplete: '#c98500',
+  absent: '#d03b3b',
+  series: '#3987e5',
+  ink: '#f0efec',
+  inkSecondary: '#c3c2b7',
+  muted: '#898781',
+  grid: '#2c2c2a',
+  axis: '#383835',
+  surface: '#13161d',
+};
+
+export type ChartColors = typeof LIGHT;
+
+/** Text drawn on top of a fill: near-black on amber, white otherwise. */
+export const inkOn = (fill: string) => (fill === LIGHT.incomplete || fill === DARK.incomplete ? '#0b0b0b' : '#ffffff');
+
+export function useChartColors(): ChartColors {
+  const dark = useTheme((s) => s.currentTheme.isDark);
+  return dark ? DARK : LIGHT;
+}
+
+export const ATTENDANCE_THRESHOLD = 75;
+
+const FONT = 'Inter, system-ui, sans-serif';
+
+/** Shared chrome: recessive hairline axes/grid, text tokens, themed tooltip. */
+export function baseOption(c: ChartColors) {
+  return {
+    animationDuration: 400,
+    textStyle: { fontFamily: FONT, color: c.inkSecondary },
+    grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
+    tooltip: {
+      backgroundColor: c.surface,
+      borderColor: c.grid,
+      borderWidth: 1,
+      padding: [8, 10],
+      textStyle: { color: c.ink, fontFamily: FONT, fontSize: 12 },
+      extraCssText: 'box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); border-radius: 8px;',
+    },
+  };
+}
+
+export function valueAxis(c: ChartColors, extra: Record<string, unknown> = {}) {
+  return {
+    type: 'value',
+    axisLine: { show: false },
+    axisTick: { show: false },
+    axisLabel: { color: c.muted, fontSize: 11 },
+    splitLine: { lineStyle: { color: c.grid, width: 1, type: 'solid' } },
+    ...extra,
+  };
+}
+
+export function categoryAxis(c: ChartColors, data: string[], extra: Record<string, unknown> = {}) {
+  return {
+    type: 'category',
+    data,
+    axisLine: { lineStyle: { color: c.axis } },
+    axisTick: { show: false },
+    axisLabel: { color: c.muted, fontSize: 11 },
+    ...extra,
+  };
+}
+
+/** The 75% requirement as a labelled reference line on a percentage axis. */
+export function thresholdLine(c: ChartColors, axis: 'x' | 'y' = 'y') {
+  return {
+    silent: true,
+    symbol: 'none',
+    lineStyle: { color: c.muted, type: 'dashed', width: 1 },
+    label:
+      axis === 'y'
+        ? { formatter: `${ATTENDANCE_THRESHOLD}% required`, color: c.muted, fontSize: 11, position: 'insideStartTop' }
+        : { formatter: `${ATTENDANCE_THRESHOLD}%`, color: c.muted, fontSize: 11, position: 'start' },
+    data: [axis === 'y' ? { yAxis: ATTENDANCE_THRESHOLD } : { xAxis: ATTENDANCE_THRESHOLD }],
+  };
+}
+
+export const pct = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}%`;

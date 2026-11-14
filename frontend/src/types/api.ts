@@ -372,3 +372,79 @@ export interface ScanVerifyResponse {
 // WebAuthn JSON shapes (as exchanged with @simplewebauthn/browser).
 export type PublicKeyCredentialRequestOptionsJSON = Record<string, unknown> & { challenge: string };
 export type PublicKeyCredentialCreationOptionsJSON = Record<string, unknown> & { challenge: string };
+
+// ---- dashboard stats (attendance /me/stats, /stats/*; auth /admin/audit/summary) ----------------
+export interface WeekPoint {
+  week_start: string;
+  held: number;
+  present: number;
+  incomplete: number;
+}
+
+export interface MyStats {
+  weeks: WeekPoint[];
+}
+
+export interface CountBucket {
+  label: string;
+  count: number;
+}
+
+export interface StudentStanding {
+  student: { id: ID; name: string; email: string; avatar_url?: string | null };
+  offering_id: ID;
+  course_code: string;
+  attended: number;
+  incomplete: number;
+  held: number;
+  percentage: number;
+}
+
+export interface LecturePoint {
+  session_id: ID;
+  started_at: string;
+  present: number;
+  incomplete: number;
+  absent: number;
+}
+
+export interface OfferingStats {
+  offering_id: ID;
+  course_code: string;
+  course_name: string;
+  held: number;
+  enrolled: number;
+  rate: number;
+  lectures: LecturePoint[];
+  students: StudentStanding[];
+  checkin_minutes: CountBucket[];
+}
+
+export interface CourseRate {
+  offering_id: ID;
+  course_code: string;
+  course_name: string;
+  held: number;
+  enrolled: number;
+  rate: number;
+}
+
+export interface StatsOverview {
+  days: number;
+  lectures_held: number;
+  present: number;
+  incomplete: number;
+  rate: number;
+  courses: CourseRate[];
+  daily: { date: string; lectures: number; present: number }[];
+  weekly: { week_start: string; rate: number }[];
+  at_risk: StudentStanding[];
+  checkin_minutes: CountBucket[];
+}
+
+export interface AuditSummary {
+  days: number;
+  by_event: { key: string; count: number }[];
+  scan_rejections: { key: string; count: number }[];
+  daily_rejections: { date: string; count: number }[];
+}

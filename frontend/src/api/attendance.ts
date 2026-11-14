@@ -3,11 +3,14 @@ import type {
   AttendanceStatus,
   CourseSummary,
   MyAttendance,
+  MyStats,
+  OfferingStats,
   Page,
   QRPhase,
   ScanOptionsResponse,
   ScanVerifyResponse,
   SessionRoster,
+  StatsOverview,
 } from '@/types';
 
 export const attendanceApi = {
@@ -18,6 +21,9 @@ export const attendanceApi = {
   mine: (params: { offering_id?: string; status?: AttendanceStatus; page?: number; size?: number }) =>
     apiClient.get<Page<MyAttendance>>('/attendance/me', { params }),
   summary: () => apiClient.get<CourseSummary[]>('/attendance/me/summary'),
+  myStats: (weeks = 12) => apiClient.get<MyStats>('/attendance/me/stats', { params: { weeks } }),
+  overview: (days = 90) => apiClient.get<StatsOverview>('/attendance/stats/overview', { params: { days } }),
+  offeringStats: (offeringId: string) => apiClient.get<OfferingStats>(`/attendance/stats/offerings/${offeringId}`),
   roster: (sessionId: string) => apiClient.get<SessionRoster>(`/attendance/sessions/${sessionId}`),
   exportCsv: (sessionId: string) => apiClient.download(`/attendance/sessions/${sessionId}/export.csv`, 'attendance.csv'),
 };

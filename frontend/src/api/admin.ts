@@ -1,5 +1,5 @@
 import { apiClient } from '@/core';
-import type { AdminStats, AuditEvent, Page, Role, UserDetail, UserStatus } from '@/types';
+import type { AdminStats, AuditEvent, AuditSummary, Page, Role, UserDetail, UserStatus } from '@/types';
 
 export interface UserQuery {
   role?: Role;
@@ -26,4 +26,5 @@ export const adminApi = {
     apiClient.post<UserDetail>(`/admin/users/${id}/${action}`, action === 'approve' || action === 'reactivate' ? undefined : { reason }),
   stats: () => apiClient.get<AdminStats>('/admin/stats'),
   audit: (params: AuditQuery) => apiClient.get<Page<AuditEvent>>('/admin/audit', { params }),
+  auditSummary: (days = 30) => apiClient.get<AuditSummary>('/admin/audit/summary', { params: { days } }),
 };
