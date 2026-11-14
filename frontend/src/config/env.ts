@@ -1,8 +1,8 @@
 /** Runtime configuration (same-origin defaults: nginx serves the SPA and /api/v1). */
 export const env = {
   apiBase: import.meta.env.VITE_API_URL ?? '/api/v1',
-  appName: 'IIT Bhilai Attendance',
-  shortName: 'Attendance',
+  appName: 'Haazri · IIT Bhilai',
+  shortName: 'Haazri',
   collegeDomain: 'iitbhilai.ac.in',
 } as const;
 

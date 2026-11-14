@@ -66,7 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await app.state.redis.aclose()
 
     app = FastAPI(
-        title="Attendance API Gateway",
+        title="Haazri API Gateway",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
@@ -131,7 +131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def docs() -> HTMLResponse:
         return get_swagger_ui_html(
             openapi_url="/openapi.json",
-            title="Attendance API",
+            title="Haazri API",
             swagger_ui_parameters={"persistAuthorization": True},
         )
 

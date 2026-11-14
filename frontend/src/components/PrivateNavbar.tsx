@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { BrandLogo } from '@/components/BrandLogo';
+import { Wordmark } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Typography } from '@/components/Typography';
 import { Avatar } from '@/components/ui/Avatar';
@@ -111,12 +111,7 @@ export const PrivateNavbar: React.FC<PrivateNavbarProps> = ({ onOpenMenu }) => {
     <header className="flex h-16 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 px-3 sm:px-6">
       <Button variant="ghost" square size="sm" className="lg:hidden" aria-label="Open menu" icon={getIconComponent('Menu', 20)} onClick={onOpenMenu} />
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <div className="flex items-center gap-2 lg:hidden">
-          <BrandLogo size={24} />
-          <Typography variant="h6" className="font-courgette font-bold text-primary">
-            Attendance
-          </Typography>
-        </div>
+        <Wordmark size={28} tagline={false} className="lg:hidden" />
         <Breadcrumbs items={crumbs} className="hidden lg:block" />
       </div>
       <ThemeToggle />

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 
-import { BrandLogo } from '@/components/BrandLogo';
+import { Wordmark } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Typography } from '@/components/Typography';
 import { Card, CardBody } from '@/components/ui/Card';
@@ -41,16 +41,11 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
 
       <div className="relative z-10 mx-auto grid grid-cols-1 w-full max-w-6xl items-center gap-8 lg:grid-cols-2">
         <div className="hidden flex-col items-start justify-center space-y-8 p-8 lg:flex">
-          <div className="flex items-center gap-4">
-            <BrandLogo size={56} />
-            <div>
-              <Typography variant="h1" className="font-courgette text-4xl font-bold">
-                Attendance
-              </Typography>
-              <Typography variant="body1" className="text-base-content/60">
-                Indian Institute of Technology Bhilai
-              </Typography>
-            </div>
+          <div>
+            <Wordmark size={60} tagline={false} />
+            <Typography variant="body1" className="mt-3 text-base-content/60">
+              Attendance for the Indian Institute of Technology Bhilai
+            </Typography>
           </div>
           <div className="max-w-md space-y-4">
             {FEATURES.map((f) => (
@@ -76,7 +71,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
             <Card bordered>
               <CardBody className="p-8">
                 <div className="mb-6 flex justify-center lg:hidden">
-                  <BrandLogo size={64} />
+                  <Wordmark size={44} />
                 </div>
                 <Typography variant="h3" className="text-center font-bold">
                   {title}

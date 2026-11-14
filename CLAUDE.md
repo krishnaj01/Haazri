@@ -1,4 +1,4 @@
-# College Attendance System (IIT Bhilai)
+# Haazri — College Attendance System (IIT Bhilai)
 
 Website-only, two-phase attendance: a professor shows a rotating QR; students scan it and pass
 WebAuthn (biometric/PIN) on their single registered device at lecture START → `TEMPORARY`, and
@@ -74,4 +74,5 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - 2026-11-14 UI clean-up (user request): right settings sidebar removed (theme gallery, fonts, typography sliders, fullscreen); only the IIT Bhilai light/dark themes remain, toggled from the top bar; profile + sign-out moved to an account menu; footer removed; table gear menus replaced by inline edit/delete buttons with tooltips.
 - 2026-11-14 Role dashboards with charts (user request): **ECharts** added (user's choice) and read-only stats endpoints — attendance `GET /attendance/me/stats`, `/attendance/stats/overview`, `/attendance/stats/offerings/{id}`; session internal `POST /internal/lectures/held`; auth `GET /admin/audit/summary`. No schema changes. Approved.
 - 2026-11-14 Per-course / per-lecture / per-student analytics (user request, approved): attendance `GET /attendance/stats/students/{id}`, `GET /attendance/me/offerings/{id}`; standings gain streaks + 75% projection, course/overview stats gain a weekday × hour heatmap and a left-early count. New pages: student report (`/professor|admin/students/:id`), student course view (`/student/courses/:id`); course and lecture pages gain analytics. No schema changes.
+- 2026-11-14 App renamed **Haazri** (user request): `env.appName`/`shortName`, page titles, favicon kept, WebAuthn RP name `Haazri · IIT Bhilai`, gateway docs title. Original scan-line logo kept; name set in Baloo 2 (`.font-brand`), solid primary, no gradients.
 - Implementation choices (no design change): Google OIDC via PyJWT + httpx (no authlib); one parameterized backend `Dockerfile`; gateway rate limiter fails open if Redis is down (services still fail closed); X-Forwarded-For trusted only from `TRUSTED_PROXIES`; admins hold every permission except student-only ones (marking attendance, owning a device).

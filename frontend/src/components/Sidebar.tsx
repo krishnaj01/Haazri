@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { BrandLogo } from '@/components/BrandLogo';
+import { BrandLogo, Wordmark } from '@/components/BrandLogo';
 import { Typography } from '@/components/Typography';
 import { Button } from '@/components/ui/Button';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -78,19 +78,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '', collapsed = fa
       )}
     >
       <div className={cn('flex h-16 shrink-0 items-center border-b border-base-300', collapsed ? 'justify-center' : 'justify-between px-4')}>
-        <div className="flex min-w-0 items-center gap-2">
-          <BrandLogo size={30} />
-          {!collapsed && (
-            <div className="min-w-0 leading-tight">
-              <Typography variant="h6" className="font-courgette font-bold text-primary">
-                Attendance
-              </Typography>
-              <Typography variant="caption" className="text-base-content/60">
-                IIT Bhilai
-              </Typography>
-            </div>
-          )}
-        </div>
+        {collapsed ? <BrandLogo size={32} /> : <Wordmark size={32} />}
         {onClose && <Button variant="ghost" circle size="sm" aria-label="Close menu" icon={getIconComponent('X', 16)} onClick={onClose} />}
       </div>
 

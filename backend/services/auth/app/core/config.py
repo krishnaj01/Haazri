@@ -29,7 +29,7 @@ class Settings(BaseServiceSettings):
 
     # WebAuthn relying party.
     webauthn_rp_id: str = "localhost"
-    webauthn_rp_name: str = "IIT Bhilai Attendance"
+    webauthn_rp_name: str = "Haazri · IIT Bhilai"
     webauthn_origins: CommaList = Field(default_factory=lambda: ["https://localhost:5173"])
     webauthn_timeout_ms: int = 60000
 

@@ -26,7 +26,14 @@ export default function LoginPage() {
     >
       <div className="space-y-5">
         {error && <Alert variant="error">{messageFor(error)}</Alert>}
-        <AnchorButton href={authApi.googleLoginUrl(next)} variant="neutral" outline block size="lg" icon={<FcGoogle size={22} />}>
+        <AnchorButton
+          href={authApi.googleLoginUrl(next)}
+          variant="ghost"
+          block
+          size="lg"
+          className="border border-base-content/20 text-base-content hover:bg-base-200"
+          icon={<FcGoogle size={22} />}
+        >
           Continue with Google
         </AnchorButton>
         <div className="divider text-xs text-base-content/50">first time here?</div>

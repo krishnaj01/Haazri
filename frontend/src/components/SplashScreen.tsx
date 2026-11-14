@@ -109,8 +109,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <div className="relative">
             <BrandLogo size={88} />
           </div>
-          <Typography variant="h1" className="font-courgette text-primary" component="div">
-            {'Attendance'.split('').map((ch, i) => (
+          <Typography
+            variant="h1"
+            className="font-brand text-6xl font-extrabold tracking-tight text-primary"
+            component="div"
+          >
+            {env.shortName.split('').map((ch, i) => (
               <span key={i} className="inline-block animate-text-wave" style={{ animationDelay: `${i * 0.08}s` }}>
                 {ch}
               </span>
@@ -121,7 +125,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         {/* Subtitle */}
         <div className={`transition-all duration-1000 ${showSubtitle ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
           <Typography variant="h4" className="text-xl font-light text-base-content/70 tracking-wide">
-            {env.appName}
+            IIT Bhilai
           </Typography>
         </div>
 

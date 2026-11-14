@@ -22,7 +22,7 @@ async def merged_openapi(clients: dict[str, httpx.AsyncClient]) -> dict[str, Any
 
     spec: dict[str, Any] = {
         "openapi": "3.1.0",
-        "info": {"title": "IIT Bhilai Attendance API", "version": "1.0.0"},
+        "info": {"title": "Haazri API (IIT Bhilai attendance)", "version": "1.0.0"},
         "paths": {},
         "components": {
             "schemas": {},
