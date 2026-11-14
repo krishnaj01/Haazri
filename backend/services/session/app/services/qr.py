@@ -7,6 +7,16 @@ computes the same QR without a rotation job or shared state:
     token   = b64url(json(payload)) "." b64url(HMAC-SHA256(secret, sid|ph|b))
 
 The QR is never consumed globally — validity is judged at the student's `scanned_at`.
+
+Why not a standard TOTP/HOTP library (e.g. pyotp)? The core math is the same family —
+HMAC(secret, counter) with the time bucket standing in for HOTP's counter (RFC 4226/6238) —
+but TOTP is built to produce a short *numeric* code a human retypes, derived independently
+by two parties who both hold the secret. Neither fits here: a scanned QR needs to carry
+structured, self-describing data (which session, which phase, the bucket's exact iat/exp)
+that a 6-8 digit truncated code has no room for, and only the server ever holds the secret —
+it's broadcast one-way to a camera, never re-derived by a device. A TOTP library would give
+us the HMAC step we already have in `_sign()` and nothing for the payload it's signing, so
+there's nothing to swap in.
 """
 
 import base64
