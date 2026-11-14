@@ -35,6 +35,7 @@ class FakeSession:
     course_code: str = "CS301"
     course_name: str = "Distributed Systems"
     started_at: datetime = field(default_factory=utcnow)
+    open_to_all: bool = False
 
     @property
     def token(self) -> str:
@@ -50,7 +51,7 @@ class FakeSession:
             "professor_id": str(self.professor_id),
             "professor_ids": [str(self.professor_id)],
             "semester_name": "Monsoon 2026",
-            "open_to_all": False,
+            "open_to_all": self.open_to_all,
             "status": self.status,
             "created_at": now,
             "started_at": self.started_at.isoformat(),
@@ -140,6 +141,7 @@ class FakeAcademic:
     enrolled: dict[uuid.UUID, set[uuid.UUID]] = field(default_factory=dict)  # offering -> students
     professors: dict[uuid.UUID, list[uuid.UUID]] = field(default_factory=dict)
     unknown: set[uuid.UUID] = field(default_factory=set)  # offerings that "don't exist"
+    rolls: dict[str, uuid.UUID] = field(default_factory=dict)  # upper-case roll -> student
 
     async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
         return {
@@ -159,6 +161,9 @@ class FakeAcademic:
 
     async def roster(self, offering_id: uuid.UUID) -> list[uuid.UUID]:
         return sorted(self.enrolled.get(offering_id, set()))
+
+    async def students_by_roll(self, roll_nos: list[str]) -> dict[str, uuid.UUID]:
+        return {r: self.rolls[r] for r in roll_nos if r in self.rolls}
 
 
 @dataclass

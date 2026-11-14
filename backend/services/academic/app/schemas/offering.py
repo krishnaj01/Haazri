@@ -126,3 +126,18 @@ class StudentOfferings(APIModel):
 
 class Roster(APIModel):
     student_ids: list[uuid.UUID]
+
+
+class RollLookupRequest(APIModel):
+    roll_nos: list[str] = Field(min_length=1, max_length=500)
+
+
+class StudentByRoll(APIModel):
+    roll_no: str
+    student_id: uuid.UUID
+
+
+class RollLookupResult(APIModel):
+    """Students found, keyed by the normalised (trimmed, upper-case) roll number."""
+
+    students: list[StudentByRoll]

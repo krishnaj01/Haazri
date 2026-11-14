@@ -1,0 +1,71 @@
+# Haazri tunables — one file for every backend service.
+#
+# Each service reads the `shared` section plus the section named after it
+# (auth, session, attendance, academic, gateway). Keys must match the service's setting
+# names (unknown keys stop the service at start-up). Precedence, highest first:
+#   environment variables  >  .env  >  this file  >  built-in defaults
+# Secrets, URLs and database credentials stay in .env / the compose file, not here.
+# Containers mount this directory read-only at /config (HAAZRI_CONFIG=/config/haazri.yaml);
+# after editing, recreate the services: docker compose up -d auth session attendance academic gateway
+# Gateway routes and rate-limit tiers live in gateway/app/routes.yaml.
+
+shared:
+  # Days and weeks in dashboards are cut in this time zone.
+  report_timezone: Asia/Kolkata
+  log_level: INFO
+
+auth:
+  # Only Google accounts of this hosted domain may sign in.
+  allowed_domain: iitbhilai.ac.in
+  access_token_ttl_minutes: 15
+  refresh_token_ttl_days: 7
+  # Shown in the operating system's passkey prompt.
+  webauthn_rp_name: "Haazri · IIT Bhilai"
+  # How long the browser waits for the fingerprint / face / PIN step (ms).
+  webauthn_timeout_ms: 60000
+  # After a device change is approved, the student has this long to register the new device.
+  registration_window_hours: 24
+  # Google sign-in round trip (state / nonce / PKCE) must finish within this.
+  oauth_state_ttl_seconds: 600
+
+session:
+  # The QR changes every `qr_rotation_seconds`; a scan is still accepted `qr_grace_seconds` late.
+  qr_rotation_seconds: 6
+  qr_grace_seconds: 2
+  # Anti-forgery bounds between the phone's scan time and the server's receive time.
+  clock_skew_seconds: 5
+  max_scan_lag_seconds: 30
+  # Check-in (first QR): shown for this long after "Start lecture", then hidden until the
+  # professor reopens check-in (each reopen gives another window of the same length).
+  check_in_window_seconds: 600
+  # Final check (second QR): default length, and the range a professor may choose.
+  final_window_seconds: 300
+  min_final_window_seconds: 30
+  max_final_window_seconds: 1800
+  # Projector WebSocket ticket lifetime.
+  ws_ticket_ttl_seconds: 30
+  # Background sweeper: how often it closes elapsed final windows.
+  sweeper_interval_seconds: 15
+  # Wait after a lecture closes before unconfirmed check-ins become "left early".
+  # Keep it >= max_scan_lag_seconds + attendance.challenge_ttl_seconds.
+  expiry_grace_seconds: 90
+
+attendance:
+  # Time a student has to finish the fingerprint / face / PIN step after scanning.
+  challenge_ttl_seconds: 60
+  # Required attendance percentage (dashboards, projections, "at risk" lists).
+  attendance_threshold: 75
+  # Nobody is "at risk" until a course has held at least this many lectures.
+  at_risk_min_lectures: 3
+  # Missing this many lectures in a row raises an alert.
+  streak_alert: 3
+
+academic:
+  # Bulk import limits per file.
+  import_max_rows: 5000
+  import_max_bytes: 2097152
+
+gateway:
+  upstream_timeout_seconds: 15
+  rate_limit_enabled: true
+  hsts: true

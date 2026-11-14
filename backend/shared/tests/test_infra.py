@@ -10,7 +10,14 @@ from common.errors import Conflict, ServiceUnavailable, register_exception_handl
 from common.logging import RequestContextMiddleware
 from common.ratelimit import RateLimiter
 from common.redis import redis_guard, redis_lock
-from common.security.rbac import ROLE_PERMISSIONS, STUDENT_ONLY, Permission, Role, permissions_for
+from common.security.rbac import (
+    PROFESSOR_ONLY,
+    ROLE_PERMISSIONS,
+    STUDENT_ONLY,
+    Permission,
+    Role,
+    permissions_for,
+)
 
 
 @pytest.fixture
@@ -47,6 +54,10 @@ def test_role_permissions() -> None:
     assert Permission.DEVICE_REVOKE in ROLE_PERMISSIONS[Role.PROFESSOR]
     assert Permission.COURSE_MANAGE not in ROLE_PERMISSIONS[Role.PROFESSOR]
     assert Permission.ATTENDANCE_MARK in ROLE_PERMISSIONS[Role.STUDENT]
+    # Manual attendance is the teaching professor's call; admins don't get it.
+    assert Permission.ATTENDANCE_MARK_MANUAL in ROLE_PERMISSIONS[Role.PROFESSOR]
+    assert not (ROLE_PERMISSIONS[Role.ADMIN] & PROFESSOR_ONLY)
+    assert Permission.ATTENDANCE_MARK_MANUAL not in ROLE_PERMISSIONS[Role.STUDENT]
 
 
 def test_comma_lists_from_env(monkeypatch) -> None:

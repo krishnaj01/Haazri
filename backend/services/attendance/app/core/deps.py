@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.services.clients import AcademicGateway, AuthGateway, SessionGateway
+from app.services.manual_service import ManualService
 from app.services.report_service import ReportService
 from app.services.scan_service import ScanService
 from app.services.stats_service import StatsService
@@ -61,6 +62,17 @@ def stats_service(
     return StatsService(db, settings, auth, sessions, academic)
 
 
+def manual_service(
+    db: DbSession,
+    redis: RedisClient,
+    auth: AuthGateway = Depends(get_auth),
+    sessions: SessionGateway = Depends(get_sessions),
+    academic: AcademicGateway = Depends(get_academic),
+) -> ManualService:
+    return ManualService(db, redis, auth, sessions, academic)
+
+
 Scans = Annotated[ScanService, Depends(scan_service)]
+Manual = Annotated[ManualService, Depends(manual_service)]
 Stats = Annotated[StatsService, Depends(stats_service)]
 Reports = Annotated[ReportService, Depends(report_service)]

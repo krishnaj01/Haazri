@@ -130,7 +130,15 @@ class ReportService:
         buf = io.StringIO()
         writer = csv.writer(buf)
         writer.writerow(
-            ["name", "email", "status", "start_scanned_at", "final_scanned_at", "confirmed_at"]
+            [
+                "name",
+                "email",
+                "status",
+                "source",
+                "start_scanned_at",
+                "final_scanned_at",
+                "confirmed_at",
+            ]
         )
         for r in roster.records:
             writer.writerow(
@@ -138,13 +146,14 @@ class ReportService:
                     r.student.name if r.student else "",
                     r.student.email if r.student else str(r.student_id),
                     r.status.value,
-                    r.start_scanned_at.isoformat(),
+                    r.source.value,
+                    r.start_scanned_at.isoformat() if r.start_scanned_at else "",
                     r.final_scanned_at.isoformat() if r.final_scanned_at else "",
                     r.confirmed_at.isoformat() if r.confirmed_at else "",
                 ]
             )
         for p in roster.absent:
-            writer.writerow([p.name, p.email, "ABSENT", "", "", ""])
+            writer.writerow([p.name, p.email, "ABSENT", "", "", "", ""])
         started = (
             roster.session.started_at.date().isoformat() if roster.session.started_at else "draft"
         )

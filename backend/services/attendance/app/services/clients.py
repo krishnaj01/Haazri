@@ -44,6 +44,8 @@ class AcademicGateway(Protocol):
 
     async def roster(self, offering_id: uuid.UUID) -> list[uuid.UUID]: ...
 
+    async def students_by_roll(self, roll_nos: list[str]) -> dict[str, uuid.UUID]: ...
+
 
 class AuthClient:
     def __init__(self, client: InternalClient) -> None:
@@ -148,3 +150,10 @@ class AcademicClient:
     async def roster(self, offering_id: uuid.UUID) -> list[uuid.UUID]:
         body = await self._c.get(f"/internal/offerings/{offering_id}/roster")
         return [uuid.UUID(i) for i in body["student_ids"]]
+
+    async def students_by_roll(self, roll_nos: list[str]) -> dict[str, uuid.UUID]:
+        """Normalised (upper-case) roll number -> student id; unknown rolls are absent."""
+        if not roll_nos:
+            return {}
+        body = await self._c.post("/internal/students/by-roll", json={"roll_nos": roll_nos})
+        return {s["roll_no"]: uuid.UUID(s["student_id"]) for s in body["students"]}

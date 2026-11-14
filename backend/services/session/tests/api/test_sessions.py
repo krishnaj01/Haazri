@@ -289,7 +289,7 @@ async def test_rbac_requires_auth(client) -> None:
 async def test_students_cannot_manage(client, world, role) -> None:
     s, _ = await live_session(client, world)
     _, headers = world.user(role)
-    for action in ("start", "end", "close"):
+    for action in ("start", "end", "close", "reopen-check-in"):
         assert (
             await client.post(f"{SESSIONS}/{s['id']}/{action}", headers=headers, json={})
         ).status_code == 403
@@ -313,3 +313,84 @@ class TestEnrollmentScoping:
         page = (await client.get(f"{SESSIONS}/live", headers=student)).json()
         ids = {s["id"] for s in page["items"]}
         assert ids == {enrolled_live["id"], opened["id"]} and other_live["id"] not in ids
+
+
+class TestCheckInWindow:
+    """The check-in QR is timed (CHECK_IN_WINDOW) and can be reopened while ACTIVE."""
+
+    async def _close_check_in(self, db, session_id: str) -> None:  # type: ignore[no-untyped-def]
+        from datetime import timedelta
+
+        from app.models import LectureSession
+        from common.time import utcnow
+
+        row = await db.get(LectureSession, uuid.UUID(session_id), populate_existing=True)
+        row.check_in_closes_at = utcnow() - timedelta(seconds=1)
+        await db.commit()
+
+    async def test_start_sets_close_time(self, client, world, settings) -> None:
+        from datetime import datetime
+
+        s, _ = await live_session(client, world)
+        started = datetime.fromisoformat(s["started_at"])
+        closes = datetime.fromisoformat(s["check_in_closes_at"])
+        assert (closes - started).total_seconds() == settings.check_in_window_seconds
+
+    async def test_qr_hidden_after_window(self, client, world, db) -> None:
+        s, headers = await live_session(client, world)
+        assert (await client.get(f"{SESSIONS}/{s['id']}/qr", headers=headers)).status_code == 200
+        await self._close_check_in(db, s["id"])
+        resp = await client.get(f"{SESSIONS}/{s['id']}/qr", headers=headers)
+        assert resp.status_code == 409 and resp.json()["error"]["code"] == "check_in_closed"
+
+    async def test_reopen_shows_qr_again_and_audits(self, client, world, db, settings) -> None:
+        from datetime import datetime
+
+        s, headers = await live_session(client, world)
+        await self._close_check_in(db, s["id"])
+        resp = await client.post(f"{SESSIONS}/{s['id']}/reopen-check-in", headers=headers)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        closes = datetime.fromisoformat(body["check_in_closes_at"])
+        assert closes > datetime.fromisoformat(s["check_in_closes_at"])
+        qr = await client.get(f"{SESSIONS}/{s['id']}/qr", headers=headers)
+        assert qr.status_code == 200 and qr.json()["phase"] == "START"
+        events = (
+            (
+                await db.execute(
+                    select(AuditEvent).where(AuditEvent.event_type == "CHECK_IN_REOPENED")
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(events) == 1
+        assert events[0].meta["check_in_window_seconds"] == settings.check_in_window_seconds
+
+    async def test_reopen_only_while_active(self, client, world) -> None:
+        prof, headers = world.professor()
+        course = await world.course(prof)
+        created = (
+            await client.post(SESSIONS, headers=headers, json={"offering_id": str(course.id)})
+        ).json()
+        resp = await client.post(f"{SESSIONS}/{created['id']}/reopen-check-in", headers=headers)
+        assert resp.status_code == 409
+        assert resp.json()["error"]["code"] == "check_in_not_reopenable"
+
+    async def test_reopen_after_final_check_started(self, client, world) -> None:
+        s, headers = await live_session(client, world, end=True)
+        resp = await client.post(f"{SESSIONS}/{s['id']}/reopen-check-in", headers=headers)
+        assert resp.json()["error"]["code"] == "check_in_not_reopenable"
+
+    async def test_other_professor_gets_404(self, client, world) -> None:
+        s, _ = await live_session(client, world)
+        _, intruder = world.professor()
+        resp = await client.post(f"{SESSIONS}/{s['id']}/reopen-check-in", headers=intruder)
+        assert resp.status_code == 404
+
+    async def test_admin_may_reopen(self, client, world, db) -> None:
+        s, _ = await live_session(client, world)
+        await self._close_check_in(db, s["id"])
+        _, admin = world.admin()
+        resp = await client.post(f"{SESSIONS}/{s['id']}/reopen-check-in", headers=admin)
+        assert resp.status_code == 200

@@ -22,6 +22,9 @@ class Settings(BaseServiceSettings):
     clock_skew_seconds: int = 5
     max_scan_lag_seconds: int = 30
 
+    # The check-in (START) QR is shown for this long after the lecture starts, then it stops
+    # (no QR, no scans) until the professor reopens check-in for another window.
+    check_in_window_seconds: int = 600
     final_window_seconds: int = 300
     min_final_window_seconds: int = 30
     max_final_window_seconds: int = 1800

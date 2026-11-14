@@ -16,6 +16,10 @@ class Settings(BaseServiceSettings):
     # Dashboards: weeks/days are cut in the institute's time zone; below this % is "at risk".
     report_timezone: str = "Asia/Kolkata"
     attendance_threshold: float = 75.0
+    # Fewer lectures than this and nobody is called "at risk" yet.
+    at_risk_min_lectures: int = 3
+    # Missed (absent or left early) this many lectures in a row -> flagged.
+    streak_alert: int = 3
 
 
 @lru_cache

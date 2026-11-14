@@ -9,6 +9,7 @@ import asyncio
 import contextlib
 import json
 import uuid
+from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -18,7 +19,7 @@ from app.services.realtime import channel
 from app.services.session_service import SessionService, status_event
 from common.errors import AppError
 from common.logging import get_logger
-from common.time import now_ms
+from common.time import from_ms, now_ms, to_ms
 
 router = APIRouter(tags=["realtime"])
 log = get_logger(__name__)
@@ -52,20 +53,33 @@ async def session_socket(websocket: WebSocket, session_id: uuid.UUID, ticket: st
     await websocket.accept()
     pubsub = redis.pubsub()
     await pubsub.subscribe(channel(session_id))
-    state: dict[str, LectureSession] = {"session": session}
+    state: dict[str, Any] = {"session": session, "shown": None}
 
     async def send_qr() -> None:
-        current = state["session"]
-        if current.is_live:
+        """Push the current QR, or tell the screen to hide it once check-in has closed.
+
+        No QR is generated or sent while check-in is closed, so idle projectors cost nothing.
+        """
+        current: LectureSession = state["session"]
+        if current.qr_visible(from_ms(now_ms())):
+            state["shown"] = True
             await _send(
                 websocket, {"type": "qr", **svc.current_qr(current).model_dump(mode="json")}
             )
+        elif state["shown"] is not False and current.status == SessionStatus.ACTIVE:
+            state["shown"] = False
+            await _send(websocket, {"type": "qr_hidden", "reason": "check_in_closed"})
 
     async def ticker() -> None:
         rotation_ms = app.state.settings.qr_rotation_seconds * 1000
         while True:
             await send_qr()
-            await asyncio.sleep((rotation_ms - now_ms() % rotation_ms) / 1000 + 0.01)
+            now = now_ms()
+            wait_ms = rotation_ms - now % rotation_ms
+            closes = state["session"].check_in_closes_at
+            if state["shown"] and closes is not None and now < to_ms(closes) < now + wait_ms:
+                wait_ms = to_ms(closes) - now  # hide the QR exactly when check-in closes
+            await asyncio.sleep(wait_ms / 1000 + 0.01)
 
     async def forwarder() -> None:
         async for message in pubsub.listen():
@@ -75,6 +89,8 @@ async def session_socket(websocket: WebSocket, session_id: uuid.UUID, ticket: st
             if data.get("type") == "status":
                 current = state["session"]
                 current.status = SessionStatus(data["session"]["status"])
+                closes = data["session"].get("check_in_closes_at")
+                current.check_in_closes_at = datetime.fromisoformat(closes) if closes else None
                 await _send(websocket, data)
                 await send_qr()  # phase change => new QR immediately
                 if current.status == SessionStatus.CLOSED:

@@ -10,6 +10,9 @@ x-backend: &backend
   restart: unless-stopped
   env_file: .env
   networks: [internal]
+  # Shared tunables (timings, thresholds, limits): edit config/haazri.yaml, then recreate
+  # the services (docker compose up -d auth session attendance academic gateway).
+  volumes: ["./config:/config:ro"]
   depends_on: &core-deps
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -26,6 +29,7 @@ x-common-env: &common-env
   CORS_ORIGINS: ${PUBLIC_URL}
   # Only nginx/gateway (this network) may set X-Forwarded-For.
   TRUSTED_PROXIES: 172.28.0.0/16
+  HAAZRI_CONFIG: /config/haazri.yaml
 
 services:
   postgres:

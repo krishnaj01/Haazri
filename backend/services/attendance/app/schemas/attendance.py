@@ -5,7 +5,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from app.models import AttendanceStatus
+from app.models import AttendanceSource, AttendanceStatus
 from common.schemas import APIModel
 
 Phase = Literal["START", "FINAL"]
@@ -45,7 +45,9 @@ class AttendanceOut(APIModel):
     lecture_session_id: uuid.UUID
     offering_id: uuid.UUID
     status: AttendanceStatus
-    start_scanned_at: datetime
+    source: AttendanceSource = AttendanceSource.SCAN
+    marked_by: uuid.UUID | None = None
+    start_scanned_at: datetime | None
     started_at: datetime
     final_scanned_at: datetime | None
     confirmed_at: datetime | None
@@ -114,3 +116,28 @@ class SessionAttendance(APIModel):
     counts: Counts
     records: list[SessionAttendanceRow]
     absent: list[StudentRef] = []  # enrolled students with no record for this lecture
+
+
+class ManualMarkRequest(APIModel):
+    """Roll numbers to mark present (CONFIRMED). Trimmed, case-insensitive, duplicates ignored."""
+
+    roll_nos: list[str] = Field(min_length=1, max_length=200)
+
+
+class ManualOutcome(StrEnum):
+    MARKED = "marked"  # new CONFIRMED row
+    CONFIRMED = "confirmed"  # an existing check-in (TEMPORARY / EXPIRED) confirmed by hand
+    ALREADY_CONFIRMED = "already_confirmed"
+    NOT_FOUND = "not_found"  # no student has this roll number
+    NOT_ENROLLED = "not_enrolled"  # student exists but isn't enrolled (lecture not open to all)
+
+
+class ManualMarkResult(APIModel):
+    roll_no: str
+    outcome: ManualOutcome
+    student: StudentRef | None = None
+
+
+class ManualMarkResponse(APIModel):
+    results: list[ManualMarkResult]
+    counts: Counts

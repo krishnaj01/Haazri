@@ -23,6 +23,8 @@ class Permission(StrEnum):
     ATTENDANCE_READ_OWN = "attendance:read_own"
     ATTENDANCE_READ_SESSION = "attendance:read_session"
     ATTENDANCE_READ_ALL = "attendance:read_all"
+    # Professors add attendance by roll number (CONFIRMED, any lecture state).
+    ATTENDANCE_MARK_MANUAL = "attendance:mark_manual"
     # sessions / courses
     SESSION_CREATE = "session:create"
     SESSION_MANAGE_OWN = "session:manage_own"
@@ -67,6 +69,7 @@ _PROFESSOR = frozenset(
         Permission.SESSION_READ_LIVE,
         Permission.COURSE_READ,
         Permission.ATTENDANCE_READ_SESSION,
+        Permission.ATTENDANCE_MARK_MANUAL,
         Permission.ENROLLMENT_READ,
         Permission.DEVICE_REVIEW,
         Permission.DEVICE_REVOKE,
@@ -84,10 +87,13 @@ STUDENT_ONLY = frozenset(
     }
 )
 
+# Vouching for a student's presence in a lecture is the teaching professor's call only.
+PROFESSOR_ONLY = frozenset({Permission.ATTENDANCE_MARK_MANUAL})
+
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.STUDENT: _STUDENT,
     Role.PROFESSOR: _PROFESSOR,
-    Role.ADMIN: frozenset(Permission) - STUDENT_ONLY,
+    Role.ADMIN: frozenset(Permission) - STUDENT_ONLY - PROFESSOR_ONLY,
 }
 
 

@@ -5,17 +5,21 @@ import uuid
 from fastapi import APIRouter, Depends
 
 from app.core.deps import DbSession
-from app.repositories.academic import EnrollmentRepository, OfferingRepository
+from app.repositories.academic import EnrollmentRepository, OfferingRepository, ProfileRepository
 from app.schemas.offering import (
     EnrollmentCheck,
     EnrollmentCheckResult,
     OfferingBrief,
     OfferingLookupRequest,
+    RollLookupRequest,
+    RollLookupResult,
     Roster,
+    StudentByRoll,
     StudentOfferings,
 )
 from app.services.offering_service import brief
 from common.internal import require_internal
+from common.security.rbac import Role
 
 router = APIRouter(prefix="/internal", tags=["internal"], dependencies=[Depends(require_internal)])
 
@@ -45,4 +49,17 @@ async def check_enrollment(body: EnrollmentCheck, db: DbSession) -> EnrollmentCh
 async def student_offerings(student_id: uuid.UUID, db: DbSession) -> StudentOfferings:
     return StudentOfferings(
         offering_ids=await EnrollmentRepository(db).offering_ids_for(student_id)
+    )
+
+
+@router.post("/students/by-roll", response_model=RollLookupResult)
+async def students_by_roll(body: RollLookupRequest, db: DbSession) -> RollLookupResult:
+    """Student accounts for roll numbers (trimmed, case-insensitive); unknown ones are omitted."""
+    found = await ProfileRepository(db).by_roll_nos_ci(body.roll_nos)
+    return RollLookupResult(
+        students=[
+            StudentByRoll(roll_no=roll, student_id=p.user_id)
+            for roll, p in sorted(found.items())
+            if p.role == Role.STUDENT
+        ]
     )

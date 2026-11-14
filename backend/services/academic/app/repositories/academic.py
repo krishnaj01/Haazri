@@ -321,6 +321,16 @@ class ProfileRepository(_Repo[AcademicProfile]):
         )
         return {p.roll_no: p for p in rows if p.roll_no}
 
+    async def by_roll_nos_ci(self, roll_nos: Iterable[str]) -> dict[str, AcademicProfile]:
+        """Like by_roll_nos, but trimmed and case-insensitive; keys are upper-cased."""
+        wanted = list({r.strip().upper() for r in roll_nos if r.strip()})
+        if not wanted:
+            return {}
+        rows = await self.db.scalars(
+            select(AcademicProfile).where(func.upper(AcademicProfile.roll_no).in_(wanted))
+        )
+        return {p.roll_no.upper(): p for p in rows if p.roll_no}
+
     def search(
         self,
         *,

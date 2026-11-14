@@ -2,10 +2,12 @@ import uuid
 
 from fastapi import APIRouter, Depends, Response
 
-from app.core.deps import Reports, Scans
+from app.core.deps import Manual, Reports, Scans
 from app.models import AttendanceStatus
 from app.schemas.attendance import (
     CourseSummary,
+    ManualMarkRequest,
+    ManualMarkResponse,
     MyAttendance,
     ScanOptionsRequest,
     ScanOptionsResponse,
@@ -21,6 +23,7 @@ router = APIRouter(prefix="/attendance", tags=["attendance"])
 Marker = permitted(Permission.ATTENDANCE_MARK)
 Own = permitted(Permission.ATTENDANCE_READ_OWN)
 Roster = permitted(Permission.ATTENDANCE_READ_SESSION)
+ManualMarker = permitted(Permission.ATTENDANCE_MARK_MANUAL)
 
 
 @router.post(
@@ -77,3 +80,14 @@ async def export_csv(session_id: uuid.UUID, actor: Roster, svc: Reports) -> Resp
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post(
+    "/sessions/{session_id}/manual",
+    response_model=ManualMarkResponse,
+    summary="Professor: mark students present (CONFIRMED) by roll number, any lecture state",
+)
+async def manual_mark(
+    session_id: uuid.UUID, body: ManualMarkRequest, actor: ManualMarker, svc: Manual
+) -> ManualMarkResponse:
+    return await svc.mark(actor, session_id, body.roll_nos)

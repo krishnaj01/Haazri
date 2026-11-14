@@ -134,3 +134,32 @@ async def test_counts_unavailable_does_not_break_socket(
     ):
         assert json.loads(ws.receive_text())["type"] == "status"
         assert _receive_until(ws, "qr")["phase"] == "START"
+
+
+async def test_qr_hidden_when_check_in_closed_and_back_on_reopen(
+    ws_env, client, server, db
+) -> None:
+    """No QR is pushed while check-in is closed; a reopen status brings it back at once."""
+    from datetime import timedelta
+
+    from app.models import LectureSession
+    from common.time import utcnow
+
+    app, session, headers = ws_env
+    row = await db.get(LectureSession, uuid.UUID(session["id"]), populate_existing=True)
+    row.check_in_closes_at = utcnow() - timedelta(seconds=1)
+    await db.commit()
+    ticket = await _ticket(client, server, session["id"], headers)
+    channel = f"session:{session['id']}"
+    with (
+        TestClient(app) as tc,
+        tc.websocket_connect(f"/api/v1/ws/sessions/{session['id']}?ticket={ticket}") as ws,
+    ):
+        assert json.loads(ws.receive_text())["type"] == "status"
+        hidden = _receive_until(ws, "qr_hidden")
+        assert hidden["reason"] == "check_in_closed"
+        reopened = dict(session, check_in_closes_at=(utcnow() + timedelta(minutes=10)).isoformat())
+        tc.portal.call(
+            app.state.redis.publish, channel, json.dumps({"type": "status", "session": reopened})
+        )
+        assert _receive_until(ws, "qr")["phase"] == "START"

@@ -55,6 +55,7 @@ def session_out(s: LectureSession) -> SessionOut:
         status=s.status,
         created_at=s.created_at,
         started_at=s.started_at,
+        check_in_closes_at=s.check_in_closes_at,
         ended_at=s.ended_at,
         final_verification_expires_at=s.final_verification_expires_at,
         closed_at=s.closed_at,
@@ -207,7 +208,37 @@ class SessionService:
         s = await self.owned(actor, session_id, for_update=True)
         self._transition(s, SessionStatus.ACTIVE)
         s.started_at = utcnow()
-        self._audit(actor.id, actor.role, AuditEventType.SESSION_STARTED, s)
+        s.check_in_closes_at = s.started_at + timedelta(
+            seconds=self.settings.check_in_window_seconds
+        )
+        self._audit(
+            actor.id,
+            actor.role,
+            AuditEventType.SESSION_STARTED,
+            s,
+            check_in_window_seconds=self.settings.check_in_window_seconds,
+        )
+        await self.db.commit()
+        await publish(self.redis, s.id, status_event(s))
+        return s
+
+    async def reopen_check_in(self, actor: CurrentUser, session_id: uuid.UUID) -> LectureSession:
+        """Show the check-in QR again for another window (only while the lecture is ACTIVE)."""
+        s = await self.owned(actor, session_id, for_update=True)
+        if s.status != SessionStatus.ACTIVE:
+            raise Conflict(
+                "Check-in can only be reopened while the lecture is running",
+                code="check_in_not_reopenable",
+            )
+        now = utcnow()
+        s.check_in_closes_at = now + timedelta(seconds=self.settings.check_in_window_seconds)
+        self._audit(
+            actor.id,
+            actor.role,
+            AuditEventType.CHECK_IN_REOPENED,
+            s,
+            check_in_window_seconds=self.settings.check_in_window_seconds,
+        )
         await self.db.commit()
         await publish(self.redis, s.id, status_event(s))
         return s
@@ -267,6 +298,10 @@ class SessionService:
         if phase is None:
             raise Conflict("QR is only shown while the lecture is live", code="session_not_live")
         now = at_ms or now_ms()
+        if phase == QRPhase.START and not s.check_in_open(from_ms(now)):
+            raise Conflict(
+                "Check-in is closed; reopen it to show the QR again", code="check_in_closed"
+            )
         token, payload = self.codec.issue(
             secret=self.box.open(s.qr_secret), session_id=str(s.id), phase=phase, now_ms=now
         )
@@ -331,6 +366,10 @@ class SessionService:
                 "Scan is outside the lecture's window for this phase",
                 code="scan_outside_session_window",
             )
+        # Check-in closes a while after the start (reopening moves the close time forward).
+        closes = to_ms(session.check_in_closes_at) if session.check_in_closes_at else None
+        if payload.phase == QRPhase.START and closes is not None and scanned_at >= closes:
+            raise Conflict("Check-in for this lecture has closed", code="check_in_closed")
         if session.attendance_finalized_at is not None:
             raise Conflict(
                 "Attendance for this lecture is already finalised", code="session_finalized"

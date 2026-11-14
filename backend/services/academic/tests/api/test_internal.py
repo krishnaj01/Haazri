@@ -56,3 +56,33 @@ class TestInternal:
         assert mine.json() == {"offering_ids": [off["id"]]}
         roster = await client.get(f"/internal/offerings/{off['id']}/roster", headers=internal)
         assert roster.json() == {"student_ids": [str(sid)]}
+
+    async def test_students_by_roll(self, client, world, internal) -> None:
+        s1, _ = world.user(Role.STUDENT)
+        s2, _ = world.user(Role.STUDENT)
+        prof, _ = world.user(Role.PROFESSOR)
+        for uid, roll in ((s1, "12340001"), (s2, "ab12")):
+            resp = await client.put(
+                f"/api/v1/academic/profiles/{uid}", headers=world.admin, json={"roll_no": roll}
+            )
+            assert resp.status_code == 200, resp.text
+        await client.put(f"/api/v1/academic/profiles/{prof}", headers=world.admin, json={})
+        resp = await client.post(
+            "/internal/students/by-roll",
+            headers=internal,
+            json={"roll_nos": [" 12340001 ", "AB12", "nope"]},
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json() == {
+            "students": [
+                {"roll_no": "12340001", "student_id": str(s1)},
+                {"roll_no": "AB12", "student_id": str(s2)},
+            ]
+        }
+        assert (
+            await client.post("/internal/students/by-roll", json={"roll_nos": ["x"]})
+        ).status_code == 403
+        empty = await client.post(
+            "/internal/students/by-roll", headers=internal, json={"roll_nos": []}
+        )
+        assert empty.status_code == 422

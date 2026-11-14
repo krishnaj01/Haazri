@@ -42,8 +42,6 @@ from common.time import utcnow
 CHECKIN_BUCKETS = [(0, 1, "<1"), (1, 2, "1-2"), (2, 5, "2-5"), (5, 10, "5-10"), (10, 15, "10-15")]
 CHECKIN_OVERFLOW = "15+"
 LIST_LIMIT = 20
-AT_RISK_MIN_HELD = 3  # too few lectures to call anyone at risk
-STREAK_ALERT = 3  # missed this many in a row -> flagged
 
 
 def _pct(part: int, whole: int) -> float:
@@ -94,6 +92,8 @@ class StatsService:
         self.records = AttendanceRepository(db)
         self.tz = ZoneInfo(settings.report_timezone)
         self.threshold = settings.attendance_threshold
+        self.at_risk_min = settings.at_risk_min_lectures
+        self.streak_alert = settings.streak_alert
         self.auth = auth
         self.sessions = sessions
         self.academic = academic
@@ -113,7 +113,10 @@ class StatsService:
         return starts, since
 
     @staticmethod
-    def _minutes(row: Attendance, started: datetime) -> float:
+    def _minutes(row: Attendance, started: datetime) -> float | None:
+        """Check-in delay; None for manual records (nobody scanned)."""
+        if row.start_scanned_at is None:
+            return None
         return round(max(0.0, (row.start_scanned_at - started).total_seconds() / 60), 1)
 
     def _checkins(self, rows: list[Attendance], started: dict[uuid.UUID, datetime]) -> list[Bucket]:
@@ -122,6 +125,8 @@ class StatsService:
             if (start := started.get(r.lecture_session_id)) is None:
                 continue
             minutes = self._minutes(r, start)
+            if minutes is None:
+                continue
             label = next(
                 (b[2] for b in CHECKIN_BUCKETS if b[0] <= minutes < b[1]), CHECKIN_OVERFLOW
             )
@@ -439,12 +444,12 @@ class StatsService:
             (
                 f
                 for f in flagged
-                if f[2].held >= AT_RISK_MIN_HELD and f[2].percentage < self.threshold
+                if f[2].held >= self.at_risk_min and f[2].percentage < self.threshold
             ),
             key=lambda f: (f[2].percentage, f[1]),
         )[:LIST_LIMIT]
         streak_rows = sorted(
-            (f for f in flagged if f[2].current_streak >= STREAK_ALERT),
+            (f for f in flagged if f[2].current_streak >= self.streak_alert),
             key=lambda f: (-f[2].current_streak, f[1]),
         )[:LIST_LIMIT]
         people = await self._people({f[2].student_id for f in at_risk_rows + streak_rows})

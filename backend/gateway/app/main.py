@@ -16,6 +16,7 @@ from app.docs import merged_openapi
 from app.edge import authenticate, rate_limit
 from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.proxy import proxy_http
+from app.public_config import PublicConfig, public_config
 from app.routing import RouteTable
 from app.ws_proxy import relay, to_ws_url
 from common.app_factory import build_verifier
@@ -37,6 +38,7 @@ METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"]
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     table = RouteTable.load(settings.routes_file, set(settings.upstreams))
+    client_config = public_config()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -134,6 +136,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             title="Haazri API",
             swagger_ui_parameters={"persistAuthorization": True},
         )
+
+    @app.get("/api/v1/config", response_model=PublicConfig, tags=["config"])
+    async def config(response: Response) -> PublicConfig:
+        """Tunables the web client shows (threshold, streak alert, window lengths). No auth."""
+        response.headers["Cache-Control"] = "public, max-age=300"
+        return client_config
 
     @app.api_route("/api/{path:path}", methods=METHODS, include_in_schema=False)
     async def gateway(request: Request) -> Response:

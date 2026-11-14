@@ -369,3 +369,45 @@ class TestEnrollment:
         token, _, _ = await token_at(db, s["id"], QRPhase.START, now, settings)
         resp = await validate(client, internal, token, now)
         assert resp.status_code == 200 and resp.json()["offering_id"] == s["offering_id"]
+
+
+class TestCheckInWindow:
+    async def test_start_scan_after_check_in_closed(
+        self, client, world, db, internal, settings
+    ) -> None:
+        s, _ = await live_session(client, world)
+        now = now_ms()
+        token, _, _ = await token_at(db, s["id"], QRPhase.START, now, settings)
+        await set_times(db, s["id"], check_in_closes_at=utcnow() - timedelta(milliseconds=1))
+        resp = await validate(client, internal, token, now + 100)
+        assert resp.status_code == 409 and resp.json()["error"]["code"] == "check_in_closed"
+
+    async def test_scan_before_close_still_counts(
+        self, client, world, db, internal, settings
+    ) -> None:
+        """Judged at scanned_at: scanned just before the close, received just after."""
+        s, _ = await live_session(client, world)
+        now = now_ms()
+        token, _, _ = await token_at(db, s["id"], QRPhase.START, now, settings)
+        await set_times(db, s["id"], check_in_closes_at=utcnow() + timedelta(milliseconds=300))
+        resp = await validate(client, internal, token, now, received_at=now + 2 * SEC)
+        assert resp.status_code == 200, resp.text
+
+    async def test_reopened_check_in_accepts_scans(
+        self, client, world, db, internal, settings
+    ) -> None:
+        s, headers = await live_session(client, world)
+        await set_times(db, s["id"], check_in_closes_at=utcnow() - timedelta(seconds=5))
+        await client.post(f"/api/v1/sessions/{s['id']}/reopen-check-in", headers=headers)
+        now = now_ms()
+        token, _, _ = await token_at(db, s["id"], QRPhase.START, now, settings)
+        assert (await validate(client, internal, token, now)).status_code == 200
+
+    async def test_final_scan_unaffected_by_check_in_close(
+        self, client, world, db, internal, settings
+    ) -> None:
+        s, _ = await live_session(client, world, end=True)
+        await set_times(db, s["id"], check_in_closes_at=utcnow() - timedelta(minutes=1))
+        now = now_ms()
+        token, _, _ = await token_at(db, s["id"], QRPhase.FINAL, now, settings)
+        assert (await validate(client, internal, token, now)).status_code == 200

@@ -62,6 +62,15 @@ async def end_session(
     return session_out(await svc.end(actor, session_id, window))
 
 
+@router.post(
+    "/{session_id}/reopen-check-in",
+    response_model=SessionOut,
+    summary="Show the check-in QR again for another check-in window",
+)
+async def reopen_check_in(session_id: uuid.UUID, actor: Manager, svc: Sessions) -> SessionOut:
+    return session_out(await svc.reopen_check_in(actor, session_id))
+
+
 @router.post("/{session_id}/close", response_model=SessionOut)
 async def close_session(session_id: uuid.UUID, actor: Manager, svc: Sessions) -> SessionOut:
     return session_out(await svc.close(actor, session_id))

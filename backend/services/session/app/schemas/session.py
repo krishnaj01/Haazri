@@ -31,6 +31,7 @@ class SessionOut(APIModel):
     status: SessionStatus
     created_at: datetime
     started_at: datetime | None
+    check_in_closes_at: datetime | None = None
     ended_at: datetime | None
     final_verification_expires_at: datetime | None
     closed_at: datetime | None

@@ -50,6 +50,9 @@ class LectureSession(UUIDPrimaryKeyMixin, Base):  # type: ignore[misc,valid-type
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Server-recorded phase boundaries; scan validity is judged against these (plan §3.5).
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The check-in (START) QR is shown and accepted until this instant; reopening check-in
+    # moves it forward. Null before the lecture starts.
+    check_in_closes_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     final_verification_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -59,3 +62,14 @@ class LectureSession(UUIDPrimaryKeyMixin, Base):  # type: ignore[misc,valid-type
     @property
     def is_live(self) -> bool:
         return self.status in LIVE_STATUSES
+
+    def check_in_open(self, at: datetime) -> bool:
+        """START QR is on screen: lecture ACTIVE and inside the current check-in window."""
+        return (
+            self.status == SessionStatus.ACTIVE
+            and self.check_in_closes_at is not None
+            and at < self.check_in_closes_at
+        )
+
+    def qr_visible(self, at: datetime) -> bool:
+        return self.status == SessionStatus.FINAL_VERIFICATION or self.check_in_open(at)
