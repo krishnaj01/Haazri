@@ -204,3 +204,62 @@ async def test_audit_time_and_session_filters(client, factory) -> None:
     assert (await client.get("/api/v1/admin/audit", headers=h, params=params)).json()["total"] == 0
     other = {"session_id": str(uuid.uuid4())}
     assert (await client.get("/api/v1/admin/audit", headers=h, params=other)).json()["total"] == 0
+
+
+class TestAuditSummary:
+    async def test_counts_rejections_by_code_and_day(self, client, admin, db) -> None:
+        from datetime import timedelta
+
+        from common.time import utcnow
+
+        _, h = admin
+        now = utcnow()
+
+        def ev(event_type, *, days_ago=0, code=None):  # type: ignore[no-untyped-def]
+            return AuditEvent(
+                ts=now - timedelta(days=days_ago),
+                service="attendance",
+                event_type=event_type,
+                meta={"code": code} if code else {},
+            )
+
+        db.add_all(
+            [
+                ev("SCAN_REJECTED", code="scan_too_old"),
+                ev("SCAN_REJECTED", code="scan_too_old", days_ago=2),
+                ev("SCAN_REJECTED", code="not_enrolled"),
+                ev("SCAN_REJECTED"),  # no code recorded
+                ev("ATTENDANCE_CONFIRMED"),
+                ev("SCAN_REJECTED", code="scan_too_old", days_ago=40),  # outside the window
+            ]
+        )
+        await db.commit()
+        resp = await client.get("/api/v1/admin/audit/summary", headers=h)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["days"] == 30 and len(body["daily_rejections"]) == 30
+        assert body["scan_rejections"] == [
+            {"key": "scan_too_old", "count": 2},
+            {"key": "not_enrolled", "count": 1},
+            {"key": "unknown", "count": 1},
+        ]
+        assert {"key": "SCAN_REJECTED", "count": 4} in body["by_event"]
+        assert sum(d["count"] for d in body["daily_rejections"]) == 4
+        assert body["daily_rejections"][-1]["count"] == 3
+
+    async def test_empty_and_days_param(self, client, admin) -> None:
+        _, h = admin
+        body = (
+            await client.get("/api/v1/admin/audit/summary", headers=h, params={"days": 7})
+        ).json()
+        assert (body["days"], body["scan_rejections"], len(body["daily_rejections"])) == (7, [], 7)
+
+    @pytest.mark.parametrize("days", [0, 366])
+    async def test_days_validated(self, client, admin, days) -> None:
+        _, h = admin
+        resp = await client.get("/api/v1/admin/audit/summary", headers=h, params={"days": days})
+        assert resp.status_code == 422
+
+    async def test_admin_only(self, client, factory) -> None:
+        _, h = await factory.user_with_headers(Role.PROFESSOR)
+        assert (await client.get("/api/v1/admin/audit/summary", headers=h)).status_code == 403

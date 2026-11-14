@@ -89,6 +89,25 @@ class SessionRepository(BaseRepository[LectureSession]):
             return []
         return list(await self.db.scalars(select(LectureSession).where(LectureSession.id.in_(ids))))
 
+    async def held(
+        self,
+        *,
+        offering_ids: list[uuid.UUID] | None,
+        professor_id: uuid.UUID | None,
+        since: datetime | None,
+    ) -> Sequence[LectureSession]:
+        """CLOSED lectures (the attendance denominator), oldest first."""
+        stmt = select(LectureSession).where(
+            LectureSession.status == SessionStatus.CLOSED, LectureSession.started_at.is_not(None)
+        )
+        if offering_ids is not None:
+            stmt = stmt.where(LectureSession.offering_id.in_(offering_ids))
+        if professor_id is not None:
+            stmt = stmt.where(LectureSession.professor_ids.contains([professor_id]))
+        if since is not None:
+            stmt = stmt.where(LectureSession.started_at >= since)
+        return (await self.db.scalars(stmt.order_by(LectureSession.started_at))).all()
+
     async def lectures_held(self, offering_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
         if not offering_ids:
             return {}

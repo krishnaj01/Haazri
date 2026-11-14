@@ -36,6 +36,9 @@ class Settings(BaseServiceSettings):
     registration_window_hours: int = 24
     oauth_state_ttl_seconds: int = 600
 
+    # Audit summary days are cut in the institute's time zone.
+    report_timezone: str = "Asia/Kolkata"
+
 
 @lru_cache
 def get_settings() -> Settings:

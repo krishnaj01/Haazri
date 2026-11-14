@@ -13,6 +13,10 @@ class Settings(BaseServiceSettings):
     # How long a student has to finish the biometric step after /scan/options.
     challenge_ttl_seconds: int = 60
 
+    # Dashboards: weeks/days are cut in the institute's time zone; below this % is "at risk".
+    report_timezone: str = "Asia/Kolkata"
+    attendance_threshold: float = 75.0
+
 
 @lru_cache
 def get_settings() -> Settings:

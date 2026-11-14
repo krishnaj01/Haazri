@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends
 from app.core.deps import DbSession, Sessions
 from app.repositories.sessions import SessionRepository
 from app.schemas.session import (
+    HeldLecture,
+    HeldLectureQuery,
     LectureCount,
     OfferingStats,
     OfferingStatsRequest,
@@ -38,6 +40,14 @@ async def lookup_sessions(body: SessionLookupRequest, db: DbSession) -> list[Ses
 async def offering_stats(body: OfferingStatsRequest, db: DbSession) -> list[OfferingStats]:
     held = await SessionRepository(db).lectures_held(body.offering_ids)
     return [OfferingStats(offering_id=o, lectures_held=held.get(o, 0)) for o in body.offering_ids]
+
+
+@router.post("/lectures/held", response_model=list[HeldLecture])
+async def held_lectures(body: HeldLectureQuery, db: DbSession) -> list[HeldLecture]:
+    rows = await SessionRepository(db).held(
+        offering_ids=body.offering_ids, professor_id=body.professor_id, since=body.since
+    )
+    return [HeldLecture.model_validate(r) for r in rows]
 
 
 @router.get("/offerings/{offering_id}/lecture-count", response_model=LectureCount)

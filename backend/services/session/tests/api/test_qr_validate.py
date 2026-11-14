@@ -316,6 +316,27 @@ async def test_internal_offering_stats_and_count(client, world, internal) -> Non
     assert count.json() == {"count": 2}
 
 
+async def test_internal_held_lectures(client, world, internal, db) -> None:
+    done, headers = await live_session(client, world, end=True)
+    await client.post(f"/api/v1/sessions/{done['id']}/close", headers=headers)
+    await client.post(  # a draft lecture is never "held"
+        "/api/v1/sessions", headers=headers, json={"offering_id": done["offering_id"]}
+    )
+
+    async def held(**body):  # type: ignore[no-untyped-def]
+        resp = await client.post("/internal/lectures/held", headers=internal, json=body)
+        assert resp.status_code == 200, resp.text
+        return [x["id"] for x in resp.json()]
+
+    assert await held(offering_ids=[done["offering_id"]]) == [done["id"]]
+    assert await held() == [done["id"]]
+    assert await held(offering_ids=[str(uuid.uuid4())]) == []
+    assert await held(professor_id=done["professor_id"]) == [done["id"]]
+    assert await held(professor_id=str(uuid.uuid4())) == []
+    assert await held(since="2999-01-01T00:00:00Z") == []
+    assert (await client.post("/internal/lectures/held", json={})).status_code == 403
+
+
 class TestEnrollment:
     async def test_not_enrolled_rejected(  # type: ignore[no-untyped-def]
         self, client, world, db, internal, settings, fake_academic

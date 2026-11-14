@@ -69,6 +69,16 @@ class AttendanceRepository(BaseRepository[Attendance]):
             )
         )
 
+    async def for_lectures(
+        self, lecture_ids: list[uuid.UUID], *, student_id: uuid.UUID | None = None
+    ) -> list[Attendance]:
+        if not lecture_ids:
+            return []
+        stmt = select(Attendance).where(Attendance.lecture_session_id.in_(lecture_ids))
+        if student_id is not None:
+            stmt = stmt.where(Attendance.student_id == student_id)
+        return list(await self.db.scalars(stmt))
+
     async def per_offering_for_student(self, student_id: uuid.UUID) -> dict[uuid.UUID, Counts]:
         rows = await self.db.execute(
             select(Attendance.offering_id, Attendance.status, func.count())

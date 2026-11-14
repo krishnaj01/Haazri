@@ -27,6 +27,7 @@ ROUTES = [
     ("POST", f"/api/v1/admin/users/{U}/reactivate", {Role.ADMIN}),
     ("GET", "/api/v1/admin/stats", {Role.ADMIN}),
     ("GET", "/api/v1/admin/audit", {Role.ADMIN}),
+    ("GET", "/api/v1/admin/audit/summary", {Role.ADMIN}),
 ]
 
 

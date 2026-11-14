@@ -8,6 +8,7 @@ from app.core.config import Settings
 from app.services.clients import AcademicGateway, AuthGateway, SessionGateway
 from app.services.report_service import ReportService
 from app.services.scan_service import ScanService
+from app.services.stats_service import StatsService
 from common.db import get_db
 from common.redis import get_redis
 
@@ -50,5 +51,16 @@ def report_service(
     return ReportService(db, auth, sessions, academic)
 
 
+def stats_service(
+    db: DbSession,
+    settings: Settings = Depends(get_settings_dep),
+    auth: AuthGateway = Depends(get_auth),
+    sessions: SessionGateway = Depends(get_sessions),
+    academic: AcademicGateway = Depends(get_academic),
+) -> StatsService:
+    return StatsService(db, settings, auth, sessions, academic)
+
+
 Scans = Annotated[ScanService, Depends(scan_service)]
+Stats = Annotated[StatsService, Depends(stats_service)]
 Reports = Annotated[ReportService, Depends(report_service)]

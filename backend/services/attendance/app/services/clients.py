@@ -1,6 +1,7 @@
 """Typed wrappers over the auth, session and academic services' /internal APIs."""
 
 import uuid
+from datetime import datetime
 from typing import Any, Protocol
 
 from common.internal import InternalClient
@@ -26,6 +27,14 @@ class SessionGateway(Protocol):
     async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]: ...
 
     async def lectures_held(self, offering_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]: ...
+
+    async def held_lectures(
+        self,
+        *,
+        offering_ids: list[uuid.UUID] | None = None,
+        professor_id: uuid.UUID | None = None,
+        since: datetime | None = None,
+    ) -> list[dict[str, Any]]: ...
 
 
 class AcademicGateway(Protocol):
@@ -102,6 +111,22 @@ class SessionClient:
             json={"offering_ids": [str(i) for i in set(offering_ids)]},
         )
         return {uuid.UUID(r["offering_id"]): int(r["lectures_held"]) for r in rows}
+
+    async def held_lectures(
+        self,
+        *,
+        offering_ids: list[uuid.UUID] | None = None,
+        professor_id: uuid.UUID | None = None,
+        since: datetime | None = None,
+    ) -> list[dict[str, Any]]:
+        return await self._c.post(  # type: ignore[no-any-return]
+            "/internal/lectures/held",
+            json={
+                "offering_ids": None if offering_ids is None else [str(i) for i in offering_ids],
+                "professor_id": str(professor_id) if professor_id else None,
+                "since": since.isoformat() if since else None,
+            },
+        )
 
 
 class AcademicClient:

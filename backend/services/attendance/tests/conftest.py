@@ -34,6 +34,7 @@ class FakeSession:
     status: str = "ACTIVE"
     course_code: str = "CS301"
     course_name: str = "Distributed Systems"
+    started_at: datetime = field(default_factory=utcnow)
 
     @property
     def token(self) -> str:
@@ -52,7 +53,7 @@ class FakeSession:
             "open_to_all": False,
             "status": self.status,
             "created_at": now,
-            "started_at": now,
+            "started_at": self.started_at.isoformat(),
             "ended_at": None,
             "final_verification_expires_at": None,
             "closed_at": None,
@@ -117,10 +118,28 @@ class FakeSessions:
     async def lectures_held(self, offering_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
         return {o: self.held.get(o, 0) for o in offering_ids}
 
+    async def held_lectures(
+        self,
+        *,
+        offering_ids: list[uuid.UUID] | None = None,
+        professor_id: uuid.UUID | None = None,
+        since: datetime | None = None,
+    ) -> list[dict[str, Any]]:
+        return [
+            s.as_dict()
+            for s in sorted(self.sessions.values(), key=lambda s: s.started_at)
+            if s.status == "CLOSED"
+            and (offering_ids is None or s.offering_id in offering_ids)
+            and (professor_id is None or s.professor_id == professor_id)
+            and (since is None or s.started_at >= since)
+        ]
+
 
 @dataclass
 class FakeAcademic:
     enrolled: dict[uuid.UUID, set[uuid.UUID]] = field(default_factory=dict)  # offering -> students
+    professors: dict[uuid.UUID, list[uuid.UUID]] = field(default_factory=dict)
+    unknown: set[uuid.UUID] = field(default_factory=set)  # offerings that "don't exist"
 
     async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
         return {
@@ -129,8 +148,10 @@ class FakeAcademic:
                 "course_code": f"C-{str(o)[:4]}",
                 "course_name": "Course",
                 "semester_name": "2026-ODD",
+                "professor_ids": [str(p) for p in self.professors.get(o, [])],
             }
             for o in ids
+            if o not in self.unknown
         }
 
     async def student_offerings(self, student_id: uuid.UUID) -> list[uuid.UUID]:

@@ -79,5 +79,22 @@ class OfferingStats(APIModel):
     lectures_held: int  # CLOSED lectures — the denominator for attendance percentages
 
 
+class HeldLectureQuery(APIModel):
+    """Closed lectures for reports. No offering filter = every offering (admin overview)."""
+
+    offering_ids: list[uuid.UUID] | None = Field(default=None, max_length=1000)
+    professor_id: uuid.UUID | None = None
+    since: datetime | None = None
+
+
+class HeldLecture(APIModel):
+    id: uuid.UUID
+    offering_id: uuid.UUID
+    course_code: str
+    course_name: str
+    started_at: datetime
+    closed_at: datetime | None
+
+
 class LectureCount(APIModel):
     count: int

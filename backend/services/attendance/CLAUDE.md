@@ -18,3 +18,12 @@ session-service), `/attendance/me/summary` — every offering the student is enr
 attended; percentage = confirmed / lectures_held (CLOSED lectures, session `/internal/offerings/stats`).
 `/attendance/sessions/{id}` + `/export.csv` — the offering's professors or an admin (others 404); includes
 `absent` = enrolled students with no record (academic roster), also as ABSENT rows in the CSV.
+
+## Dashboard stats (`services/stats_service.py`, routes `routes/stats.py`)
+Present = CONFIRMED; incomplete = EXPIRED/TEMPORARY; held = CLOSED lectures (session `/internal/lectures/held`);
+rate = present enrolled ÷ (lectures × roster size). Weeks/days cut in `REPORT_TIMEZONE` (Asia/Kolkata);
+at risk = below `ATTENDANCE_THRESHOLD` (75) with ≥ 3 lectures held.
+- `GET /attendance/me/stats?weeks=` (student): held/present/incomplete per week.
+- `GET /attendance/stats/overview?days=` (professor: lectures they're on; admin: all): per-course rates, daily
+  lectures, weekly rate, at-risk students, check-in delay histogram.
+- `GET /attendance/stats/offerings/{id}` (offering's professors or admin, others 404): per lecture + per student.

@@ -25,7 +25,8 @@ Rules evaluated at the client's `scanned_at` (ms) with server `received_at`:
 Error codes: `scan_time_in_future`, `scan_too_old`, `qr_malformed`, `qr_invalid_signature`, `qr_expired_at_scan`, `scan_outside_session_window`, `session_finalized`, `session_not_found`, `not_enrolled`.
 
 `GET /sessions/live` is role-scoped: students see enrolled-or-open lectures, professors their own, admins all.
-Internal for academic/attendance: `GET /internal/offerings/{id}/lecture-count`, `POST /internal/offerings/stats`.
+Internal for academic/attendance: `GET /internal/offerings/{id}/lecture-count`, `POST /internal/offerings/stats`,
+`POST /internal/lectures/held {offering_ids?, professor_id?, since?}` (CLOSED lectures, oldest first — dashboard stats).
 
 ## Realtime
 `POST /sessions/{id}/ws-ticket` → single-use ticket; `WS /api/v1/ws/sessions/{id}?ticket=` streams

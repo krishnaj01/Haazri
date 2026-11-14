@@ -1,15 +1,24 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.deps import DbSession, UserAdmin, permitted
-from app.repositories.audit import audit_query
+from app.core.deps import DbSession, SettingsDep, UserAdmin, permitted
+from app.repositories.audit import audit_query, counts_by_event, scan_rejections
 from app.repositories.users import UserRepository
-from app.schemas.admin import AdminStats, AuditEventOut, StatusChange
+from app.schemas.admin import (
+    AdminStats,
+    AuditEventOut,
+    AuditSummary,
+    CountItem,
+    DailyRejections,
+    StatusChange,
+)
 from app.schemas.user import UserDetail
 from common.pagination import Page, PageParams, page_params, paginate
 from common.security.rbac import Permission, Role, UserStatus
+from common.time import utcnow
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 Approver = permitted(Permission.USER_APPROVE)
@@ -64,6 +73,26 @@ async def reactivate_user(user_id: uuid.UUID, actor: Manager, svc: UserAdmin) ->
 @router.get("/stats", response_model=AdminStats)
 async def admin_stats(_: Manager, svc: UserAdmin) -> AdminStats:
     return await svc.stats()
+
+
+@router.get("/audit/summary", response_model=AuditSummary, summary="Event and rejected-scan counts")
+async def audit_summary(
+    _: Auditor, db: DbSession, settings: SettingsDep, days: int = Query(default=30, ge=1, le=365)
+) -> AuditSummary:
+    tz = ZoneInfo(settings.report_timezone)
+    today = utcnow().astimezone(tz).date()
+    first = today - timedelta(days=days - 1)
+    since = datetime.combine(first, datetime.min.time(), tz)
+    by_code, by_day = await scan_rejections(db, since, settings.report_timezone)
+    return AuditSummary(
+        days=days,
+        by_event=[CountItem(key=k, count=n) for k, n in await counts_by_event(db, since)],
+        scan_rejections=[CountItem(key=k, count=n) for k, n in by_code],
+        daily_rejections=[
+            DailyRejections(date=d, count=by_day.get(d, 0))
+            for d in (first + timedelta(days=i) for i in range(days))
+        ],
+    )
 
 
 @router.get("/audit", response_model=Page[AuditEventOut])
