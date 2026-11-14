@@ -20,16 +20,11 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ size = 120, className = 't
   </span>
 );
 
-// The drawn Z, in 1/1000 em, measured against Baloo 2 ExtraBold: its top bar sits on the Devanagari
-// headline (0.615em above the baseline) at the headline's thickness, the diagonal matches the stems,
-// and a nukta dot hangs below (Z̤ stands in for ज़). Rounded joins echo the font's soft corners.
-const Z = { W: 450, H: 615, T: 118, D: 185, BELOW: 230, DOT: 60, ROUND: 26 };
-const Z_POINTS = [
-  [0, 0], [Z.W, 0], [Z.W, Z.T], [Z.D, Z.H - Z.T], [Z.W, Z.H - Z.T],
-  [Z.W, Z.H], [0, Z.H], [0, Z.H - Z.T], [Z.W - Z.D, Z.T], [0, Z.T],
-].map((p) => p.join(',')).join(' ');
-
-/** The name as drawn: Devanagari "हा" + a Latin Z with a nukta + "री", in one colour and weight. */
+/**
+ * The name as drawn: Devanagari "हा" + the Latin "Z" with a nukta dot (for ज़) + "री", one colour.
+ * In Baloo 2 the Z's cap height already meets the Devanagari headline; weight 700 matches the
+ * Devanagari stroke thickness at 800. A small gap keeps the Z aligned, not joined.
+ */
 export const BrandName: React.FC<{ fontSize: number; className?: string; lineHeight?: number }> = ({
   fontSize,
   className = 'text-primary',
@@ -42,25 +37,10 @@ export const BrandName: React.FC<{ fontSize: number; className?: string; lineHei
     style={{ fontSize, lineHeight }}
   >
     <span aria-hidden lang="hi">हा</span>
-    <svg
-      aria-hidden
-      viewBox={`${-Z.ROUND / 2} 0 ${Z.W + Z.ROUND} ${Z.H + Z.BELOW}`}
-      fill="currentColor"
-      stroke="currentColor"
-      strokeWidth={Z.ROUND}
-      strokeLinejoin="round"
-      style={{
-        display: 'inline',
-        overflow: 'visible',
-        width: `${(Z.W + Z.ROUND) / 1000}em`,
-        height: `${(Z.H + Z.BELOW) / 1000}em`,
-        verticalAlign: `-${Z.BELOW / 1000}em`,
-        margin: '0 0.07em', // a clear gap: aligned with the headline, not joined to it
-      }}
-    >
-      <polygon points={Z_POINTS} transform={`translate(0 ${Z.ROUND / 2}) scale(1 ${(Z.H - Z.ROUND) / Z.H})`} />
-      <circle cx={Z.W / 2} cy={Z.H + 40 + Z.DOT} r={Z.DOT} stroke="none" />
-    </svg>
+    <span aria-hidden className="relative inline-block" style={{ fontWeight: 700, lineHeight: 1, margin: '0 0.07em' }}>
+      Z
+      <span className="absolute left-1/2 rounded-full bg-current" style={{ top: '0.81em', width: '0.13em', height: '0.13em', transform: 'translateX(-50%)' }} />
+    </span>
     <span aria-hidden lang="hi">री</span>
   </span>
 );
@@ -73,19 +53,20 @@ interface WordmarkProps {
   className?: string;
 }
 
-/** Square mark + the drawn name; with a tagline the text column is exactly as tall as the mark. */
+/** Square mark + the drawn name; with a tagline, name + tagline are about the mark's height, centred on it. */
 export const Wordmark: React.FC<WordmarkProps> = ({ size = 32, tagline = true, className = '' }) => (
-  <span className={`inline-flex min-w-0 items-center gap-2 ${className}`}>
+  <span className={`inline-flex min-w-0 items-center gap-2.5 ${className}`}>
     <BrandLogo size={size} />
     {tagline ? (
-      <span className="flex min-w-0 flex-col justify-between" style={{ height: size }}>
-        <BrandName fontSize={size * 0.66} lineHeight={0.95} />
-        <span className="block truncate leading-none font-semibold tracking-[0.18em] text-base-content/50 uppercase" style={{ fontSize: Math.max(8, size * 0.24) }}>
+      <span className="flex min-w-0 flex-col" style={{ gap: size * 0.04 }}>
+        {/* Line box tall enough for the nukta dot, so the tagline never runs into it. */}
+        <BrandName fontSize={size * 0.74} lineHeight={1.12} />
+        <span className="block truncate leading-none font-semibold tracking-[0.16em] text-base-content/55 uppercase" style={{ fontSize: Math.max(10, size * 0.27) }}>
           IIT Bhilai
         </span>
       </span>
     ) : (
-      <BrandName fontSize={size * 0.8} lineHeight={1} />
+      <BrandName fontSize={size * 0.85} lineHeight={1} />
     )}
   </span>
 );

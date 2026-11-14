@@ -78,7 +78,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '', collapsed = fa
       )}
     >
       <div className={cn('flex h-16 shrink-0 items-center border-b border-base-300', collapsed ? 'justify-center' : 'justify-between px-4')}>
-        {collapsed ? <BrandLogo size={32} /> : <Wordmark size={32} />}
+        {collapsed ? <BrandLogo size={34} /> : <Wordmark size={40} />}
         {onClose && <Button variant="ghost" circle size="sm" aria-label="Close menu" icon={getIconComponent('X', 16)} onClick={onClose} />}
       </div>
 

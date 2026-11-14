@@ -42,7 +42,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
       <div className="relative z-10 mx-auto grid grid-cols-1 w-full max-w-6xl items-center gap-8 lg:grid-cols-2">
         <div className="hidden flex-col items-start justify-center space-y-8 p-8 lg:flex">
           <div>
-            <Wordmark size={60} tagline={false} />
+            <Wordmark size={72} />
             <Typography variant="body1" className="mt-3 text-base-content/60">
               Attendance for the Indian Institute of Technology Bhilai
             </Typography>
@@ -71,7 +71,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
             <Card bordered>
               <CardBody className="p-8">
                 <div className="mb-6 flex justify-center lg:hidden">
-                  <Wordmark size={44} />
+                  <Wordmark size={52} />
                 </div>
                 <Typography variant="h3" className="text-center font-bold">
                   {title}
