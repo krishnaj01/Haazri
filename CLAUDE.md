@@ -2,7 +2,8 @@
 
 Website-only, two-phase attendance: a professor shows a rotating QR; students scan it and pass
 WebAuthn (biometric/PIN) on their single registered device at lecture START → `TEMPORARY`, and
-again at the FINAL window → `CONFIRMED`. Design source: `distributed_attendance_system_plan_v2.pdf`;
+again at the FINAL window → `CONFIRMED`. The check-in QR is timed (10 min by default, stop/reopen
+by the professor); professors can also mark a student present by roll number (`MANUAL`, audited). Design source: `distributed_attendance_system_plan_v2.pdf`;
 approved implementation plan: `~/.claude/plans/go-through-the-attached-jaunty-engelbart.md`.
 
 ## Layout
@@ -26,6 +27,8 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - One ACTIVE WebAuthn credential per student (partial unique index). Credentials are never deleted — they are the device history; `users.devices_used` counts them. Professors **and** admins revoke; a device-change request is reviewed only by the professor/admin the student chose.
 - The QR is **shared** by the whole class and never globally consumed. A scan is judged at the client's `scanned_at`: inside the QR's own window, inside the lecture window (`started_at`/`ended_at`/`closed_at`), and within anti-forgery bounds of server `received_at` (`CLOCK_SKEW`, `MAX_SCAN_LAG`).
 - "Consumed" = the student's attendance row for that phase exists. Rejected scans never mutate attendance (only audit).
+- Attendance changes only through a scan (START/FINAL), expiry, or a professor's manual mark on their own lecture (`source=MANUAL` / `marked_by`, audited); admins cannot mark manually.
+- No hard-coded tunables: timings/thresholds/limits come from `backend/config/haazri.yaml` (client values via `GET /api/v1/config`).
 - Postgres is authoritative; Redis failures fail closed (503) for challenge operations.
 - Every mutation writes `audit.events` in the same transaction.
 - No message queue (RabbitMQ was explicitly removed by the user).
@@ -53,6 +56,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - [x] Phase 6 Frontend foundation — tokens, UI kit, layouts, store, RTK Query + single-flight refresh, guards
 - [x] Phase 7 Frontend features — auth/onboarding, student scan/device/history, professor live QR/lectures, admin approvals/users/courses/audit, shared device requests
 - [x] Phase 9 Academic — academic service, enrollment-only scans, imports, admin UI (2026-10-09)
+- [x] Post-plan features (2026-11-14) — analytics dashboards, Haazri rename, timed check-in (stop/reopen), manual attendance, shared config file, contrast/scrollbar pass
 - [ ] Phase 8 Hardening — e2e passing against docker compose (`-f docker-compose.test.yml`, `E2E_INSECURE_TLS=1` for self-signed certs); still to do: backups, monitoring
 
 ## Decisions log
