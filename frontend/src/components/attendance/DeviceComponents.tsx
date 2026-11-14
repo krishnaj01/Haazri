@@ -62,7 +62,7 @@ interface TimelineProps {
   actions?: (credential: Credential) => React.ReactNode;
 }
 
-/** Every attendance device a student has registered (DaisyUI timeline), newest first. */
+/** Every attendance device a student has registered, newest first (left-aligned timeline). */
 export const DeviceHistoryTimeline: React.FC<TimelineProps> = ({ history, devicesUsed, actions }) => {
   if (!history.length) {
     return (
@@ -76,41 +76,38 @@ export const DeviceHistoryTimeline: React.FC<TimelineProps> = ({ history, device
       <Typography variant="body2" className="mb-4 text-base-content/70">
         <span className="font-semibold text-base-content">{devicesUsed}</span> device{devicesUsed === 1 ? '' : 's'} used in total
       </Typography>
-      <ul className="timeline timeline-vertical timeline-compact timeline-snap-icon">
+      <ol>
         {history.map((c, i) => (
-          <li key={c.id}>
-            {i > 0 && <hr className={c.status === 'ACTIVE' ? 'bg-success' : ''} />}
-            <div className={`timeline-middle ${c.status === 'ACTIVE' ? 'text-success' : 'text-base-content/40'}`}>
+          <li key={c.id} className="relative flex gap-3 pb-6 last:pb-0">
+            {i < history.length - 1 && <span aria-hidden className="absolute top-6 bottom-0 left-[8.5px] w-px bg-base-300" />}
+            <span className={`mt-0.5 shrink-0 ${c.status === 'ACTIVE' ? 'text-success' : 'text-base-content/40'}`}>
               {getIconComponent(c.status === 'ACTIVE' ? 'CheckCircle' : 'Ban', 18)}
-            </div>
-            <div className="timeline-end mb-6 w-full">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Typography variant="body2" className="font-semibold">
-                      {c.device_label || 'Unnamed device'}
-                    </Typography>
-                    <CredentialStatusBadge status={c.status} />
-                    {c.backed_up && <span className="badge badge-ghost badge-sm">synced passkey</span>}
-                  </div>
-                  <Typography variant="caption" className="block text-base-content/60">
-                    Registered {formatDateTime(c.registered_at)}
-                    {c.last_used_at && ` · last used ${formatRelative(c.last_used_at)}`}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Typography variant="body2" component="span" className="font-semibold">
+                    {c.device_label || 'Unnamed device'}
                   </Typography>
-                  {c.status === 'REVOKED' && (
-                    <Typography variant="caption" className="block text-base-content/60">
-                      Revoked {formatDateTime(c.revoked_at)}
-                      {c.revocation_reason && ` — “${c.revocation_reason}”`}
-                    </Typography>
-                  )}
+                  <CredentialStatusBadge status={c.status} />
+                  {c.backed_up && <span className="badge badge-ghost badge-sm">synced passkey</span>}
                 </div>
-                {actions?.(c)}
+                <Typography variant="caption" className="block text-base-content/60">
+                  Registered {formatDateTime(c.registered_at)}
+                  {c.last_used_at && ` · last used ${formatRelative(c.last_used_at)}`}
+                </Typography>
+                {c.status === 'REVOKED' && (
+                  <Typography variant="caption" className="block text-base-content/60">
+                    Revoked {formatDateTime(c.revoked_at)}
+                    {c.revocation_reason && ` — “${c.revocation_reason}”`}
+                  </Typography>
+                )}
               </div>
+              {actions?.(c)}
             </div>
-            {i < history.length - 1 && <hr />}
           </li>
         ))}
-      </ul>
+      </ol>
     </div>
   );
 };
