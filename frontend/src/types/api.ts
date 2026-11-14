@@ -390,14 +390,29 @@ export interface CountBucket {
   count: number;
 }
 
+export interface Projection {
+  can_miss: number | null;
+  need_in_a_row: number | null;
+}
+
 export interface StudentStanding {
   student: { id: ID; name: string; email: string; avatar_url?: string | null };
   offering_id: ID;
   course_code: string;
   attended: number;
-  incomplete: number;
+  incomplete: number; // checked in, never confirmed ("left early")
   held: number;
   percentage: number;
+  current_streak: number;
+  longest_streak: number;
+  projection: Projection;
+}
+
+export interface SlotPoint {
+  weekday: number; // 0 = Monday
+  hour: number;
+  lectures: number;
+  rate: number;
 }
 
 export interface LecturePoint {
@@ -406,6 +421,7 @@ export interface LecturePoint {
   present: number;
   incomplete: number;
   absent: number;
+  rate: number; // enrolled students present / enrolled
 }
 
 export interface OfferingStats {
@@ -418,6 +434,7 @@ export interface OfferingStats {
   lectures: LecturePoint[];
   students: StudentStanding[];
   checkin_minutes: CountBucket[];
+  slots: SlotPoint[];
 }
 
 export interface CourseRate {
@@ -439,7 +456,43 @@ export interface StatsOverview {
   daily: { date: string; lectures: number; present: number }[];
   weekly: { week_start: string; rate: number }[];
   at_risk: StudentStanding[];
+  streaks: StudentStanding[];
   checkin_minutes: CountBucket[];
+  slots: SlotPoint[];
+}
+
+export type LectureOutcomeKind = 'present' | 'incomplete' | 'absent';
+
+export interface LectureOutcome {
+  session_id: ID;
+  started_at: string;
+  outcome: LectureOutcomeKind;
+  checkin_minutes: number | null;
+  lecture_rate: number;
+}
+
+export interface CourseStanding {
+  offering_id: ID;
+  course_code: string;
+  course_name: string;
+  held: number;
+  present: number;
+  incomplete: number;
+  absent: number;
+  percentage: number;
+  class_rate: number;
+  current_streak: number;
+  longest_streak: number;
+  projection: Projection;
+  lectures: LectureOutcome[];
+}
+
+export interface StudentReport {
+  student: { id: ID; name: string; email: string; avatar_url?: string | null };
+  percentage: number;
+  held: number;
+  present: number;
+  courses: CourseStanding[];
 }
 
 export interface AuditSummary {

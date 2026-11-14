@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { attendanceApi, sessionsApi } from '@/api';
 import { MyAttendanceTable, PageHeader, SessionStatusBadge } from '@/components/attendance';
@@ -19,6 +20,7 @@ import { formatTime, getIconComponent } from '@/utils';
 export default function StudentDashboard() {
   const user = useAuthStore((s) => s.user);
   const c = useChartColors();
+  const navigate = useNavigate();
   const { data: live } = useApiQuery('sessions:live', () => sessionsApi.live({ size: 6 }), { pollMs: POLL.liveSessionsMs, tags: ['sessions'] });
   const { data: summary, loading: loadingSummary } = useApiQuery('attendance:summary', attendanceApi.summary, { tags: ['attendance'] });
   const { data: stats, loading: loadingStats } = useApiQuery('attendance:mystats', () => attendanceApi.myStats(12), { tags: ['attendance'] });
@@ -40,13 +42,14 @@ export default function StudentDashboard() {
         .map((w) => ({
         label: dateLabel(w.week_start),
         value: w.held ? Math.round((1000 * w.present) / w.held) / 10 : null,
-        detail: `present in ${w.present} of ${w.held}${w.incomplete ? `, ${w.incomplete} incomplete` : ''}`,
+        detail: `present in ${w.present} of ${w.held}${w.incomplete ? `, left early from ${w.incomplete}` : ''}`,
         week: w,
       })),
     [stats],
   );
   const weeklyOption = useMemo(() => percentTrend(c, weekly, 'Weekly attendance'), [c, weekly]);
-  const heldCourses = useMemo(() => courses.filter((s) => s.lectures_held > 0), [courses]);
+  // Same order as the ranked bars, so a bar's index maps back to its course.
+  const heldCourses = useMemo(() => courses.filter((s) => s.lectures_held > 0).sort((a, b) => b.percentage - a.percentage), [courses]);
   const courseOption = useMemo(
     () =>
       rankedPercentBars(
@@ -109,7 +112,7 @@ export default function StudentDashboard() {
                   label="Lecture outcomes"
                   parts={[
                     { label: 'Present', value: totals.present, color: c.present },
-                    { label: 'Incomplete', value: totals.incomplete, color: c.incomplete },
+                    { label: 'Left early', value: totals.incomplete, color: c.incomplete },
                     { label: 'Absent', value: totals.absent, color: c.absent },
                   ]}
                 />
@@ -157,7 +160,7 @@ export default function StudentDashboard() {
           empty={!weekly.some((w) => w.value != null)}
           emptyText="No lectures held in the last 12 weeks."
           table={{
-            columns: ['Week', 'Held', 'Present', 'Incomplete', '%'],
+            columns: ['Week', 'Held', 'Present', 'Left early', '%'],
             rows: weekly.map((w) => [w.label, w.week.held, w.week.present, w.week.incomplete, w.value == null ? '—' : pct(w.value)]),
           }}
         >
@@ -165,16 +168,28 @@ export default function StudentDashboard() {
         </ChartCard>
         <ChartCard
           title="By course"
-          subtitle="Present ÷ lectures held"
+          subtitle="Present ÷ lectures held — open a course for every lecture"
           loading={loadingSummary}
           empty={heldCourses.length === 0}
           emptyText="No lectures held yet."
           table={{
-            columns: ['Course', 'Held', 'Present', 'Incomplete', '%'],
+            columns: ['Course', 'Held', 'Present', 'Left early', '%'],
             rows: heldCourses.map((s) => [s.course_code, s.lectures_held, s.confirmed, s.expired + s.temporary, pct(s.percentage)]),
           }}
         >
-          <EChart option={courseOption} label="Attendance percentage per course" height={Math.max(160, heldCourses.length * 48 + 40)} />
+          <EChart
+            option={courseOption}
+            label="Attendance percentage per course"
+            height={Math.max(160, heldCourses.length * 48 + 40)}
+            onClick={(i) => heldCourses[i] && navigate(`/student/courses/${heldCourses[i].offering_id}`)}
+          />
+          <div className="flex flex-wrap gap-1">
+            {courses.map((s) => (
+              <LinkButton key={s.offering_id} to={`/student/courses/${s.offering_id}`} size="xs" variant="ghost" icon={getIconComponent('ChevronRight', 12)}>
+                {s.course_code}
+              </LinkButton>
+            ))}
+          </div>
         </ChartCard>
       </div>
 

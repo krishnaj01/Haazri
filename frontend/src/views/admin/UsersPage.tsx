@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { adminApi } from '@/api';
 import { DeviceHistoryModal, PageHeader, pageProps, ReasonModal, RoleBadge, RowActions, UserCell, UserStatusBadge, type RowAction } from '@/components/attendance';
@@ -10,6 +11,7 @@ import { ROLES, USER_STATUSES, type Role, type UserDetail, type UserStatus } fro
 import { formatRelative, titleCase, toAppError } from '@/utils';
 
 export default function UsersPage() {
+  const navigate = useNavigate();
   const { addToast } = useToastStore();
   const [q, setQ] = useState('');
   const [role, setRole] = useState<Role | ''>('');
@@ -55,7 +57,12 @@ export default function UsersPage() {
       align: 'right',
       customRender: (_v, u) => {
         const actions: RowAction[] = [
-          ...(u.role === 'STUDENT' ? [{ label: 'Device history', icon: 'History' as const, onClick: () => setDevicesFor(u.id) }] : []),
+          ...(u.role === 'STUDENT'
+            ? [
+                { label: 'View attendance', icon: 'TrendingUp' as const, onClick: () => navigate(`/admin/students/${u.id}`) },
+                { label: 'Device history', icon: 'History' as const, onClick: () => setDevicesFor(u.id) },
+              ]
+            : []),
           ...(u.role !== 'ADMIN' && (u.status === 'ACTIVE' || u.status === 'PENDING_APPROVAL')
             ? [{ label: 'Suspend', icon: 'Ban' as const, danger: true, onClick: () => setSuspending(u) }]
             : []),

@@ -19,12 +19,12 @@ interface StatTileProps {
 
 /** A single DaisyUI `stat` card (the template's Stats, one per tile for responsive grids). */
 export const StatTile: React.FC<StatTileProps> = ({ title, value, icon, tone = 'primary', description, loading }) => (
-  <div className="stats w-full border border-base-300 bg-base-100 shadow-sm">
-    <div className="stat">
+  <div className="stats w-full overflow-hidden border border-base-300 bg-base-100 shadow-sm">
+    <div className="stat min-w-0">
       <div className={`stat-figure ${TONES[tone]}`}>{getIconComponent(icon, 28)}</div>
-      <div className="stat-title">{title}</div>
+      <div className="stat-title whitespace-normal">{title}</div>
       <div className="stat-value tabular text-3xl">{loading ? <span className="skeleton inline-block h-8 w-14" /> : value}</div>
-      {description && <div className="stat-desc">{description}</div>}
+      {description && <div className="stat-desc whitespace-normal">{description}</div>}
     </div>
   </div>
 );

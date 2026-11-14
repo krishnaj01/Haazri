@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { academicApi, sessionsApi } from '@/api';
+import { academicApi, attendanceApi, sessionsApi } from '@/api';
 import { EnrollStudentsModal, OfferingProfessorsModal, StartLectureModal } from '@/components/academic';
-import { PageHeader, pageProps, ReasonModal, RowActions, SessionsTable, UserCell } from '@/components/attendance';
+import { PageHeader, pageProps, ReasonModal, RowActions, SessionsTable, StatTile, UserCell } from '@/components/attendance';
+import { SlotHeatmap, StandingList, STREAK_ALERT } from '@/components/charts/Analytics';
+import { ChartCard } from '@/components/charts/ChartCard';
+import { EChart } from '@/components/charts/EChart';
+import { countColumns, dateLabel, outcomeColumns, percentTrend } from '@/components/charts/options';
+import { ATTENDANCE_THRESHOLD, pct, useChartColors } from '@/components/charts/theme';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
@@ -43,6 +48,30 @@ export default function OfferingDetailPage() {
     () => sessionsApi.list({ offering_id: offeringId, size: 10 }),
     { tags: ['sessions'] },
   );
+  const { data: stats, loading: statsLoading } = useApiQuery(`stats:offering:${offeringId}`, () => attendanceApi.offeringStats(offeringId), {
+    tags: ['sessions', 'attendance', 'enrollments'],
+  });
+  const c = useChartColors();
+  const lectureRates = useMemo(
+    () =>
+      (stats?.lectures ?? []).map((l) => ({
+        label: dateLabel(l.started_at.slice(0, 10)),
+        value: l.rate,
+        detail: `${l.present} present, ${l.incomplete} left early, ${l.absent} absent`,
+        raw: l,
+      })),
+    [stats],
+  );
+  const checkins = useMemo(
+    () => (stats?.checkin_minutes ?? []).map((b) => ({ label: b.label, value: b.count, detail: `${b.label} min after start` })),
+    [stats],
+  );
+  const trendOption = useMemo(() => percentTrend(c, lectureRates, 'Attendance per lecture'), [c, lectureRates]);
+  const outcomeOption = useMemo(
+    () => outcomeColumns(c, lectureRates.map((r) => ({ label: r.label, present: r.raw.present, incomplete: r.raw.incomplete, absent: r.raw.absent }))),
+    [c, lectureRates],
+  );
+  const checkinOption = useMemo(() => countColumns(c, checkins, 'Check-ins', 'check-ins'), [c, checkins]);
   const [update] = useApiMutation(academicApi.updateOffering, ['offerings']);
   const [unenroll, unenrolling] = useApiMutation(academicApi.unenroll, ['enrollments', 'offerings']);
   const [remove, deletingBusy] = useApiMutation(academicApi.deleteOffering, ['offerings']);
@@ -148,7 +177,101 @@ export default function OfferingDetailPage() {
         </Card>
       </div>
 
+      <section className="mb-8">
+        <Typography variant="h4" className="mb-4 font-semibold" component="h2">
+          Analytics
+        </Typography>
+        {statsLoading && !stats ? (
+          <div className="skeleton h-64 w-full" />
+        ) : stats && stats.held === 0 ? (
+          <Typography variant="body2" className="text-base-content/60">
+            Analytics appear once the first lecture of this course has been held.
+          </Typography>
+        ) : stats ? (
+          <div className="flex flex-col gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatTile
+                title="Attendance"
+                value={pct(stats.rate)}
+                icon="TrendingUp"
+                tone={stats.rate >= ATTENDANCE_THRESHOLD ? 'primary' : 'error'}
+                description={`${stats.held} lectures × ${stats.enrolled} students${stats.rate < ATTENDANCE_THRESHOLD ? ` · below ${ATTENDANCE_THRESHOLD}%` : ''}`}
+              />
+              <StatTile
+                title="Left early"
+                value={stats.lectures.reduce((n, l) => n + l.incomplete, 0)}
+                icon="LogOut"
+                tone="warning"
+                description="Checked in but never confirmed"
+              />
+              <StatTile
+                title={`Below ${ATTENDANCE_THRESHOLD}%`}
+                value={stats.students.filter((s) => s.held >= 3 && s.percentage < ATTENDANCE_THRESHOLD).length}
+                icon="AlertTriangle"
+                tone="error"
+                description={`of ${stats.students.length} students`}
+              />
+              <StatTile
+                title={`Missed ${STREAK_ALERT}+ in a row`}
+                value={stats.students.filter((s) => s.current_streak >= STREAK_ALERT).length}
+                icon="History"
+                tone="error"
+                description="Currently on a run of absences"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+              <ChartCard
+                className="lg:col-span-3"
+                title="Attendance per lecture"
+                subtitle="Enrolled students present at each lecture"
+                table={{ columns: ['Lecture', 'Present', 'Left early', 'Absent', '%'], rows: lectureRates.map((r) => [r.label, r.raw.present, r.raw.incomplete, r.raw.absent, pct(r.value)]) }}
+              >
+                <EChart option={trendOption} label="Attendance percentage per lecture" />
+              </ChartCard>
+              <ChartCard
+                className="lg:col-span-2"
+                title="By day and time"
+                subtitle="Attendance by the slot the lecture started in"
+                table={{
+                  columns: ['Day', 'Starts', 'Lectures', 'Attendance'],
+                  rows: stats.slots.map((s) => [['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][s.weekday], `${s.hour}:00`, s.lectures, pct(s.rate)]),
+                }}
+              >
+                <SlotHeatmap slots={stats.slots} />
+              </ChartCard>
+            </div>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+              <ChartCard
+                className="lg:col-span-3"
+                title="Lecture by lecture"
+                subtitle="Present, left early (no final scan) and absent"
+                legend={[
+                  { label: 'Present', color: c.present },
+                  { label: 'Left early', color: c.incomplete },
+                  { label: 'Absent', color: c.absent },
+                ]}
+                table={{ columns: ['Lecture', 'Present', 'Left early', 'Absent'], rows: lectureRates.map((r) => [r.label, r.raw.present, r.raw.incomplete, r.raw.absent]) }}
+              >
+                <EChart option={outcomeOption} label="Present, left early and absent per lecture" />
+              </ChartCard>
+              <ChartCard
+                className="lg:col-span-2"
+                title="When students check in"
+                subtitle="Minutes after the lecture started"
+                table={{ columns: ['Minutes', 'Check-ins'], rows: checkins.map((b) => [b.label, b.value]) }}
+              >
+                <EChart option={checkinOption} label="Check-ins by minutes after the lecture started" />
+              </ChartCard>
+            </div>
+            <ChartCard title="Students" subtitle="Lowest attendance first — open a student for every lecture" empty={!stats.students.length} emptyText="Nobody enrolled yet.">
+              <StandingList rows={stats.students} showCourse={false} hrefFor={(r) => `${base}/students/${r.student.id}`} />
+            </ChartCard>
+          </div>
+        ) : null}
+      </section>
+
       <InfinityTable
+        onRowClick={(e) => navigate(`${base}/students/${e.student_id}`)}
         title="Enrolled students"
         data={(roster?.items ?? []) as Enrollment[] & Record<string, unknown>[]}
         columns={columns}

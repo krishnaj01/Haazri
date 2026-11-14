@@ -17,6 +17,8 @@ const Pages = {
   StudentDashboard: lazy(() => import('@/views/student/StudentDashboard')),
   History: lazy(() => import('@/views/student/HistoryPage')),
   Device: lazy(() => import('@/views/student/DevicePage')),
+  MyCourse: lazy(() => import('@/views/student/MyCoursePage')),
+  StudentReport: lazy(() => import('@/views/shared/StudentReportPage')),
   ProfessorDashboard: lazy(() => import('@/views/professor/ProfessorDashboard')),
   ProfessorCourses: lazy(() => import('@/views/professor/CoursesPage')),
   LiveSession: lazy(() => import('@/views/professor/LiveSessionPage')),
@@ -78,6 +80,7 @@ export const AppRoutes: React.FC = () => (
               <Route path="/student" element={el(Pages.StudentDashboard)} />
               <Route path="/student/history" element={el(Pages.History)} />
               <Route path="/student/device" element={el(Pages.Device)} />
+              <Route path="/student/courses/:offeringId" element={el(Pages.MyCourse)} />
             </Route>
             <Route element={<RoleRoute roles={['PROFESSOR']} />}>
               <Route path="/professor" element={el(Pages.ProfessorDashboard)} />
@@ -86,6 +89,7 @@ export const AppRoutes: React.FC = () => (
               <Route path="/professor/sessions" element={el(Pages.Sessions)} />
               <Route path="/professor/sessions/:sessionId" element={el(Pages.SessionDetail)} />
               <Route path="/professor/device-requests" element={el(Pages.DeviceRequests)} />
+              <Route path="/professor/students/:studentId" element={el(Pages.StudentReport)} />
             </Route>
             <Route element={<RoleRoute roles={['ADMIN']} />}>
               <Route path="/admin" element={el(Pages.AdminDashboard)} />
@@ -102,6 +106,7 @@ export const AppRoutes: React.FC = () => (
               <Route path="/admin/sessions/:sessionId" element={el(Pages.SessionDetail)} />
               <Route path="/admin/device-requests" element={el(Pages.DeviceRequests)} />
               <Route path="/admin/audit" element={el(Pages.Audit)} />
+              <Route path="/admin/students/:studentId" element={el(Pages.StudentReport)} />
             </Route>
             <Route path="/403" element={el(Pages.Forbidden)} />
           </Route>

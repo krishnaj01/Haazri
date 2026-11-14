@@ -1,8 +1,13 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import { attendanceApi, sessionsApi, type SessionTransition } from '@/api';
 import { LiveCountBoard, PageHeader, ReasonModal, RosterTable, SessionStatusBadge, UserCell } from '@/components/attendance';
+import { ChartCard } from '@/components/charts/ChartCard';
+import { EChart } from '@/components/charts/EChart';
+import { SegmentedBar } from '@/components/charts/Figures';
+import { cumulativeLines } from '@/components/charts/options';
+import { pct, useChartColors } from '@/components/charts/theme';
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button, LinkButton } from '@/components/ui/Button';
@@ -30,6 +35,40 @@ export default function SessionDetailPage() {
   });
   const [confirm, setConfirm] = useState<SessionTransition | null>(null);
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  const c = useChartColors();
+  const { data: course } = useApiQuery(
+    `stats:offering:${session?.offering_id ?? ''}`,
+    () => attendanceApi.offeringStats(session?.offering_id ?? ''),
+    { tags: ['sessions', 'attendance'], enabled: Boolean(session?.offering_id) && session?.status === 'CLOSED' },
+  );
+  const timeline = useMemo(() => {
+    if (!session?.started_at || !roster) return null;
+    const start = Date.parse(session.started_at);
+    const minutes = (iso: string) => Math.max(0, (Date.parse(iso) - start) / 60000);
+    return {
+      checkins: roster.records.map((r) => minutes(r.start_scanned_at)),
+      confirmed: roster.records.filter((r) => r.final_scanned_at).map((r) => minutes(r.final_scanned_at as string)),
+      finalOpened: session.ended_at ? minutes(session.ended_at) : null,
+      total: roster.records.length + roster.absent.length,
+    };
+  }, [session, roster]);
+  const timelineOption = useMemo(
+    () =>
+      timeline
+        ? cumulativeLines(
+            c,
+            [
+              { name: 'Checked in', color: c.series, minutes: timeline.checkins },
+              { name: 'Confirmed', color: c.series2, minutes: timeline.confirmed },
+            ],
+            timeline.total,
+            'Minutes since the lecture started',
+            timeline.finalOpened != null ? [{ minute: Math.round(timeline.finalOpened * 10) / 10, label: 'Final check opened' }] : [],
+          )
+        : null,
+    [c, timeline],
+  );
 
   if (!session) return <div className="skeleton m-6 h-96" />;
   const next: SessionTransition | null =
@@ -96,7 +135,50 @@ export default function SessionDetailPage() {
           <LiveCountBoard counts={roster.counts} />
         </div>
       )}
-      <RosterTable title="Roster" rows={roster?.records} loading={loading} />
+      {roster && timeline && timelineOption && (roster.records.length > 0 || roster.absent.length > 0) && (
+        <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <ChartCard title="Outcome" subtitle={live ? 'So far — final scans still open' : 'Everyone expected at this lecture'}>
+            <SegmentedBar
+              label="Lecture outcome"
+              parts={[
+                { label: 'Present', value: roster.counts.confirmed, color: c.present },
+                { label: live ? 'Awaiting final scan' : 'Left early', value: roster.counts.temporary + roster.counts.expired, color: c.incomplete },
+                { label: 'Absent', value: roster.absent.length, color: c.absent },
+              ]}
+            />
+            {course && course.enrolled > 0 && course.lectures.some((l) => l.session_id === session.id) && (
+              <div className="grid grid-cols-2 gap-3 pt-2 text-sm">
+                <div>
+                  <div className="text-xs text-base-content/60">This lecture (enrolled)</div>
+                  <div className="text-xl font-bold">{pct(course.lectures.find((l) => l.session_id === session.id)?.rate ?? 0)}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-base-content/60">Course average</div>
+                  <div className="text-xl font-bold">{pct(course.rate)}</div>
+                </div>
+              </div>
+            )}
+          </ChartCard>
+          <ChartCard
+            className="lg:col-span-2"
+            title="Arrivals"
+            subtitle="How many had checked in and confirmed, minute by minute"
+            legend={[
+              { label: 'Checked in', color: c.series },
+              { label: 'Confirmed', color: c.series2 },
+            ]}
+            empty={!timeline.checkins.length}
+            emptyText="No one has checked in yet."
+            table={{
+              columns: ['Student', 'Checked in (min)', 'Confirmed (min)'],
+              rows: roster.records.map((r, i) => [r.student?.name ?? r.student_id, timeline.checkins[i].toFixed(1), r.final_scanned_at ? ((Date.parse(r.final_scanned_at) - Date.parse(session.started_at as string)) / 60000).toFixed(1) : '—']),
+            }}
+          >
+            <EChart option={timelineOption} label="Cumulative check-ins and confirmations since the lecture started" />
+          </ChartCard>
+        </div>
+      )}
+      <RosterTable title="Roster" rows={roster?.records} loading={loading} onRowClick={(r) => navigate(`${base}/students/${r.student_id}`)} />
       {roster && roster.absent.length > 0 && (
         <Card bordered className="mt-6 shadow-sm">
           <CardBody>
@@ -105,7 +187,16 @@ export default function SessionDetailPage() {
             </Typography>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {roster.absent.map((p) => (
-                <UserCell key={p.id} name={p.name} email={p.email} avatarUrl={p.avatar_url} />
+                <div
+                  key={p.id}
+                  role="link"
+                  tabIndex={0}
+                  className="cursor-pointer rounded-lg p-1 hover:bg-base-200"
+                  onClick={() => navigate(`${base}/students/${p.id}`)}
+                  onKeyDown={(e) => e.key === 'Enter' && navigate(`${base}/students/${p.id}`)}
+                >
+                  <UserCell name={p.name} email={p.email} avatarUrl={p.avatar_url} />
+                </div>
               ))}
             </div>
           </CardBody>

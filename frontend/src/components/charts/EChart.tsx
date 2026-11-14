@@ -8,10 +8,12 @@ interface EChartProps {
   label: string;
   height?: number;
   className?: string;
+  /** Click on a data mark (index into the series data). */
+  onClick?: (dataIndex: number) => void;
 }
 
 /** One ECharts canvas: created once, re-optioned on change, resized with its container. */
-export const EChart: React.FC<EChartProps> = ({ option, label, height = 260, className = '' }) => {
+export const EChart: React.FC<EChartProps> = ({ option, label, height = 260, className = '', onClick }) => {
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<ReturnType<typeof echarts.init> | null>(null);
 
@@ -31,6 +33,16 @@ export const EChart: React.FC<EChartProps> = ({ option, label, height = 260, cla
   useEffect(() => {
     chart.current?.setOption(option, { notMerge: true });
   }, [option]);
+
+  useEffect(() => {
+    const instance = chart.current;
+    if (!instance || !onClick) return;
+    const handler = (p: { dataIndex?: number }) => p.dataIndex != null && onClick(p.dataIndex);
+    instance.on('click', handler);
+    return () => {
+      if (!instance.isDisposed()) instance.off('click', handler);
+    };
+  }, [onClick]);
 
   return <div ref={el} role="img" aria-label={label} className={`w-full ${className}`} style={{ height }} />;
 };

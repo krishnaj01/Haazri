@@ -10,6 +10,7 @@ const LIGHT = {
   incomplete: '#eda100',
   absent: '#d03b3b',
   series: '#2a78d6',
+  series2: '#1baf7a', // second series beside blue (validated pair; light < 3:1 -> legend + table)
   ink: '#0b0b0b',
   inkSecondary: '#52514e',
   muted: '#898781',
@@ -23,6 +24,7 @@ const DARK: typeof LIGHT = {
   incomplete: '#c98500',
   absent: '#d03b3b',
   series: '#3987e5',
+  series2: '#199e70',
   ink: '#f0efec',
   inkSecondary: '#c3c2b7',
   muted: '#898781',

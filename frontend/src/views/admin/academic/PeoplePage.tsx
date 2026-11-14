@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { academicApi } from '@/api';
 import { PROGRAMS, ProfileFormModal } from '@/components/academic';
@@ -10,6 +11,7 @@ import type { AcademicProfile, Program } from '@/types';
 type RoleFilter = '' | 'STUDENT' | 'PROFESSOR';
 
 export default function PeoplePage() {
+  const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [role, setRole] = useState<RoleFilter>('STUDENT');
   const [dept, setDept] = useState('');
@@ -40,7 +42,7 @@ export default function PeoplePage() {
   const columns: ColumnConfig<AcademicProfile>[] = [
     { key: 'name', header: 'Person', customRender: (_v, p) => <UserCell name={p.name} email={p.email} avatarUrl={p.avatar_url} /> },
     { key: 'role', header: 'Role', className: 'hidden md:table-cell', customRender: (_v, p) => <RoleBadge role={p.role} /> },
-    { key: 'roll_no', header: 'Roll no', customRender: (_v, p) => <span className="font-mono text-xs">{p.roll_no ?? '—'}</span> },
+    { key: 'roll_no', header: 'Roll no', className: 'hidden sm:table-cell', customRender: (_v, p) => <span className="font-mono text-xs">{p.roll_no ?? '—'}</span> },
     { key: 'department', header: 'Department', className: 'hidden sm:table-cell', customRender: (_v, p) => p.department?.code ?? '—' },
     {
       key: 'program',
@@ -54,7 +56,12 @@ export default function PeoplePage() {
       header: '',
       align: 'right',
       customRender: (_v, p) => (
-<RowActions actions={[{ label: 'Edit', icon: 'Pencil', onClick: () => setEditing(p) }]} />
+<RowActions
+          actions={[
+            ...(p.role === 'STUDENT' ? [{ label: 'View attendance', icon: 'TrendingUp' as const, onClick: () => navigate(`/admin/students/${p.user_id}`) }] : []),
+            { label: 'Edit', icon: 'Pencil', onClick: () => setEditing(p) },
+          ]}
+        />
       ),
     },
   ];

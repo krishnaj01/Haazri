@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { academicApi, adminApi, attendanceApi, sessionsApi } from '@/api';
 import { PageHeader, SessionsTable, StatTile } from '@/components/attendance';
-import { AtRiskList } from '@/components/charts/AtRiskList';
+import { SlotHeatmap, StandingList, STREAK_ALERT } from '@/components/charts/Analytics';
 import { ChartCard } from '@/components/charts/ChartCard';
 import { EChart } from '@/components/charts/EChart';
 import { countColumns, dateLabel, percentTrend, rankedCountBars, rankedPercentBars } from '@/components/charts/options';
@@ -175,7 +175,7 @@ export default function AdminDashboard() {
           empty={!overview?.at_risk.length}
           emptyText={`Every student is at or above ${ATTENDANCE_THRESHOLD}%.`}
         >
-          <AtRiskList rows={overview?.at_risk ?? []} />
+          <StandingList rows={overview?.at_risk ?? []} hrefFor={(r) => `/admin/students/${r.student.id}`} />
         </ChartCard>
         <ChartCard
           className="lg:col-span-2"
@@ -187,6 +187,33 @@ export default function AdminDashboard() {
           table={{ columns: ['Minutes', 'Check-ins'], rows: checkins.map((b) => [b.label, b.value]) }}
         >
           <EChart option={checkinOption} label="Number of check-ins by minutes after the lecture started" />
+        </ChartCard>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <ChartCard
+          className="lg:col-span-2"
+          title="Missing lectures in a row"
+          subtitle={`Students who missed the last ${STREAK_ALERT}+ lectures of a course — reach out early`}
+          loading={loadingOverview}
+          empty={!overview?.streaks.length}
+          emptyText="No one is on a run of missed lectures."
+        >
+          <StandingList rows={overview?.streaks ?? []} hrefFor={(r) => `/admin/students/${r.student.id}`} />
+        </ChartCard>
+        <ChartCard
+          className="lg:col-span-3"
+          title="Attendance by day and time"
+          subtitle="Enrolled students present, by the slot the lecture started in (last 90 days)"
+          loading={loadingOverview}
+          empty={!overview?.slots.length}
+          emptyText="No lectures in the last 90 days."
+          table={{
+            columns: ['Day', 'Starts', 'Lectures', 'Attendance'],
+            rows: (overview?.slots ?? []).map((s) => [['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][s.weekday], `${s.hour}:00`, s.lectures, pct(s.rate)]),
+          }}
+        >
+          <SlotHeatmap slots={overview?.slots ?? []} />
         </ChartCard>
       </div>
 

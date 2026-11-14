@@ -63,10 +63,17 @@ const ROSTER_COLUMNS: ColumnConfig<SessionRosterRow>[] = [
   { key: 'status', header: 'Status', align: 'right', customRender: (_v, r) => <AttendanceStatusBadge status={r.status} /> },
 ];
 
-export const RosterTable: React.FC<TableProps<SessionRosterRow>> = ({ rows, loading, title, headerActions }) => (
+export const RosterTable: React.FC<TableProps<SessionRosterRow> & { onRowClick?: (row: SessionRosterRow) => void }> = ({
+  rows,
+  loading,
+  title,
+  headerActions,
+  onRowClick,
+}) => (
   <InfinityTable
     data={(rows ?? []) as SessionRosterRow[] & Record<string, unknown>[]}
     columns={ROSTER_COLUMNS}
+    onRowClick={onRowClick}
     loading={loading}
     title={title}
     headerActions={headerActions}
