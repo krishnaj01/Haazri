@@ -8,7 +8,7 @@ export interface SessionQuery {
   size?: number;
 }
 
-export type SessionTransition = 'start' | 'end' | 'close' | 'reopen-check-in';
+export type SessionTransition = 'start' | 'end' | 'close' | 'reopen-check-in' | 'stop-check-in';
 
 export const sessionsApi = {
   // `status` is a repeated query param (?status=A&status=B).

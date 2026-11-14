@@ -30,6 +30,12 @@ const ACTION: Record<SessionTransition, { title: string; body: string; label: st
   start: { title: 'Start this lecture?', body: 'Students can check in as soon as the QR is shown.', label: 'Start', icon: 'Play' },
   end: { title: 'Open final verification?', body: 'Students who checked in must scan the final QR within the window.', label: 'Open final check', icon: 'Power' },
   close: { title: 'Close this lecture?', body: 'No more scans will be accepted. Unconfirmed students will be marked incomplete.', label: 'Close lecture', icon: 'Power' },
+  'stop-check-in': {
+    title: 'Stop check-in now?',
+    body: 'The check-in QR is hidden and new check-ins are refused. You can reopen it while the lecture runs.',
+    label: 'Stop check-in',
+    icon: 'Lock',
+  },
   'reopen-check-in': {
     title: 'Reopen check-in?',
     body: `The check-in QR is shown again for ${Math.round(appConfig.check_in_window_seconds / 60)} minutes.`,
@@ -52,7 +58,8 @@ export default function SessionDetailPage() {
   const [confirm, setConfirm] = useState<SessionTransition | null>(null);
   const [busy, setBusy] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
-  const now = useNow(5000, session?.status === 'ACTIVE');
+  // Ticks while live; Date.now() keeps it current right after a stop/reopen re-render.
+  const now = Math.max(useNow(5000, session?.status === 'ACTIVE'), Date.now());
   const navigate = useNavigate();
   const c = useChartColors();
   const { data: course } = useApiQuery(
@@ -126,6 +133,11 @@ export default function SessionDetailPage() {
             {isProfessor && (
               <Button variant="neutral" outline icon={getIconComponent('UserPlus', 16)} onClick={() => setManualOpen(true)}>
                 Add attendance
+              </Button>
+            )}
+            {isProfessor && session.status === 'ACTIVE' && !checkInClosed && (
+              <Button variant="neutral" outline icon={getIconComponent('Lock', 16)} onClick={() => setConfirm('stop-check-in')}>
+                Stop check-in
               </Button>
             )}
             {checkInClosed && (

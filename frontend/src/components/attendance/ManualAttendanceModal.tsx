@@ -5,12 +5,13 @@ import { UserCell } from '@/components/attendance/UserCell';
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { BaseModal } from '@/features/modals/components/BaseModal';
 import { invalidate } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { ManualMarkResult, ManualOutcome } from '@/types';
-import { toAppError } from '@/utils';
+import { getIconComponent, toAppError } from '@/utils';
 
 const OUTCOME: Record<ManualOutcome, { label: string; variant: 'success' | 'info' | 'ghost' | 'error' | 'warning' }> = {
   marked: { label: 'Marked present', variant: 'success' },
@@ -107,5 +108,89 @@ const ManualAttendanceBody: React.FC<ManualAttendanceModalProps> = ({ onClose, s
         </div>
       </div>
     </BaseModal>
+  );
+};
+
+/**
+ * Live page: a roll-number box with a small add button, so the QR stays on screen and
+ * others keep scanning. Accepts several roll numbers (commas/spaces); the latest results
+ * are listed underneath, and unresolved roll numbers stay in the box for a fix.
+ */
+export const ManualAttendanceInline: React.FC<{ sessionId: string; className?: string }> = ({ sessionId, className = '' }) => {
+  const { addToast } = useToastStore();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<ManualMarkResult[]>([]);
+  const rolls = parseRollNos(text);
+
+  const submit = async () => {
+    if (!rolls.length || busy) return;
+    setBusy(true);
+    try {
+      const resp = await attendanceApi.markManual(sessionId, rolls);
+      setResults(resp.results);
+      invalidate('roster', 'attendance');
+      setText(
+        resp.results
+          .filter((r) => r.outcome === 'not_found' || r.outcome === 'not_enrolled')
+          .map((r) => r.roll_no)
+          .join(', '),
+      );
+    } catch (err) {
+      addToast({ message: toAppError(err).message, variant: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={`rounded-box border border-base-300 bg-base-100 p-4 shadow-sm ${className}`}>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <Typography variant="caption" className="mb-1 block font-medium text-base-content/70" component="span">
+            Mark present by roll no.
+          </Typography>
+          <Input
+            size="sm"
+            aria-label="Roll numbers to mark present"
+            placeholder="e.g. 12340001, 12340002"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void submit();
+              }
+            }}
+            autoComplete="off"
+          />
+        </div>
+        <Button
+          size="sm"
+          square
+          loading={busy}
+          disabled={!rolls.length}
+          aria-label="Add attendance"
+          title="Add attendance"
+          icon={getIconComponent('UserPlus', 16)}
+          onClick={() => void submit()}
+        />
+      </div>
+      {results.length > 0 && (
+        <ul className="mt-3 max-h-40 space-y-1 overflow-auto text-sm" aria-label="Added">
+          {results.map((r) => (
+            <li key={r.roll_no} className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate">
+                <span className="font-mono">{r.roll_no}</span>
+                {r.student && <span className="text-base-content/60"> · {r.student.name}</span>}
+              </span>
+              <Badge size="sm" variant={OUTCOME[r.outcome].variant} className="shrink-0 whitespace-nowrap">
+                {OUTCOME[r.outcome].label}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 };

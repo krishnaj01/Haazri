@@ -222,6 +222,24 @@ class SessionService:
         await publish(self.redis, s.id, status_event(s))
         return s
 
+    async def stop_check_in(self, actor: CurrentUser, session_id: uuid.UUID) -> LectureSession:
+        """Hide the check-in QR now, before its timer runs out. Idempotent once closed."""
+        s = await self.owned(actor, session_id, for_update=True)
+        if s.status != SessionStatus.ACTIVE:
+            raise Conflict(
+                "Check-in can only be stopped while the lecture is running",
+                code="check_in_not_open",
+            )
+        now = utcnow()
+        if not s.check_in_open(now):
+            await self.db.commit()
+            return s
+        s.check_in_closes_at = now
+        self._audit(actor.id, actor.role, AuditEventType.CHECK_IN_STOPPED, s)
+        await self.db.commit()
+        await publish(self.redis, s.id, status_event(s))
+        return s
+
     async def reopen_check_in(self, actor: CurrentUser, session_id: uuid.UUID) -> LectureSession:
         """Show the check-in QR again for another window (only while the lecture is ACTIVE)."""
         s = await self.owned(actor, session_id, for_update=True)

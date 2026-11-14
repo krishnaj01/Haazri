@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { sessionsApi } from '@/api';
-import { LiveCountBoard, ManualAttendanceModal, ReasonModal, SessionStatusBadge } from '@/components/attendance';
+import { LiveCountBoard, ManualAttendanceInline, ReasonModal, SessionStatusBadge } from '@/components/attendance';
 import { DynamicQR } from '@/components/attendance/DynamicQR';
 import { BrandLogo, Wordmark } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -40,7 +40,6 @@ export default function LiveSessionPage() {
   const isLive = session?.status === 'ACTIVE' || session?.status === 'FINAL_VERIFICATION';
   const [confirm, setConfirm] = useState<'end' | 'close' | null>(null);
   const [busy, setBusy] = useState(false);
-  const [manualOpen, setManualOpen] = useState(false);
   const isProfessor = useAuthStore((s) => s.user?.role) === 'PROFESSOR';
 
   useEffect(() => {
@@ -74,7 +73,7 @@ export default function LiveSessionPage() {
   });
   const checkInOpen = session?.status === 'ACTIVE' && !checkIn.expired;
 
-  const act = async (action: 'start' | 'end' | 'close' | 'reopen-check-in') => {
+  const act = async (action: 'start' | 'end' | 'close' | 'reopen-check-in' | 'stop-check-in') => {
     setBusy(true);
     try {
       useLiveSessionStore.getState().open(await sessionsApi.transition(sessionId, action));
@@ -149,12 +148,8 @@ export default function LiveSessionPage() {
             </Typography>
             <div className="flex flex-wrap justify-center gap-2">
               <LinkButton to={detailPath}>View attendance</LinkButton>
-              {isProfessor && (
-                <Button variant="neutral" outline icon={getIconComponent('UserPlus', 16)} onClick={() => setManualOpen(true)}>
-                  Add attendance
-                </Button>
-              )}
             </div>
+            {isProfessor && <ManualAttendanceInline sessionId={sessionId} className="mt-2 w-full max-w-sm text-left" />}
           </div>
         ) : session?.status === 'CREATED' ? (
           <div className="flex flex-col items-center gap-3 text-center">
@@ -169,12 +164,7 @@ export default function LiveSessionPage() {
         ) : (
           <>
             {session?.status === 'ACTIVE' && !checkInOpen ? (
-              <CheckInClosed
-                closedAt={session.check_in_closes_at}
-                busy={busy}
-                onReopen={() => void act('reopen-check-in')}
-                onAdd={isProfessor ? () => setManualOpen(true) : undefined}
-              />
+              <CheckInClosed closedAt={session.check_in_closes_at} busy={busy} onReopen={() => void act('reopen-check-in')} />
             ) : (
               <DynamicQR qr={isLive ? live.qr : null} clockOffsetMs={live.clockOffsetMs} />
             )}
@@ -183,7 +173,7 @@ export default function LiveSessionPage() {
               {checkInOpen && (
                 <div className="flex items-center gap-3 rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
                   <RadialProgress value={checkIn.progress * 100} size="sm" variant="primary" thickness="4px" showValue={false} />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <Typography variant="body2">
                       Check-in closes in <span className="tabular font-semibold">{formatDuration(checkIn.seconds)}</span>
                     </Typography>
@@ -191,6 +181,11 @@ export default function LiveSessionPage() {
                       Then the QR is hidden; you can reopen it.
                     </Typography>
                   </div>
+                  <Tooltip tip="Hide the QR and stop check-ins now">
+                    <Button size="sm" variant="neutral" outline icon={getIconComponent('Lock', 14)} loading={busy} onClick={() => void act('stop-check-in')}>
+                      Stop
+                    </Button>
+                  </Tooltip>
                 </div>
               )}
               {session?.status === 'FINAL_VERIFICATION' && (
@@ -207,17 +202,12 @@ export default function LiveSessionPage() {
                   Close now
                 </Button>
               )}
-              {isProfessor && (
-                <Button variant="neutral" outline icon={getIconComponent('UserPlus', 18)} onClick={() => setManualOpen(true)}>
-                  Add attendance by roll no.
-                </Button>
-              )}
+              {isProfessor && <ManualAttendanceInline sessionId={sessionId} />}
             </div>
           </>
         )}
       </main>
 
-      <ManualAttendanceModal isOpen={manualOpen} onClose={() => setManualOpen(false)} sessionId={sessionId} courseCode={session?.course_code} />
       <ReasonModal
         isOpen={Boolean(confirm)}
         onClose={() => setConfirm(null)}
@@ -237,12 +227,7 @@ export default function LiveSessionPage() {
 }
 
 /** Stands in for the QR once check-in has closed: no code on screen, nothing to photograph. */
-const CheckInClosed: React.FC<{ closedAt: string | null; busy: boolean; onReopen: () => void; onAdd?: () => void }> = ({
-  closedAt,
-  busy,
-  onReopen,
-  onAdd,
-}) => (
+const CheckInClosed: React.FC<{ closedAt: string | null; busy: boolean; onReopen: () => void }> = ({ closedAt, busy, onReopen }) => (
   <div className="flex flex-col items-center gap-6">
     <div className="flex size-[min(70vw,60vh,28rem)] flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed border-base-300 bg-base-100 p-6 text-center shadow-sm sm:p-8">
       <span className="relative">
@@ -256,19 +241,12 @@ const CheckInClosed: React.FC<{ closedAt: string | null; busy: boolean; onReopen
           Check-in closed
         </Typography>
         <Typography variant="body2" className="mt-1 text-base-content/60">
-          {closedAt ? `The check-in QR stopped at ${formatTime(closedAt)}.` : 'The check-in QR is off.'} Late arrivals can be added by roll number.
+          {closedAt ? `The check-in QR stopped at ${formatTime(closedAt)}.` : 'The check-in QR is off.'} Late arrivals can be added by roll number on the right.
         </Typography>
       </div>
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button icon={getIconComponent('RotateCcw', 18)} loading={busy} onClick={onReopen}>
-          Reopen check-in · {Math.round(appConfig.check_in_window_seconds / 60)} min
-        </Button>
-        {onAdd && (
-          <Button variant="neutral" outline icon={getIconComponent('UserPlus', 18)} onClick={onAdd}>
-            Add attendance
-          </Button>
-        )}
-      </div>
+      <Button icon={getIconComponent('RotateCcw', 18)} loading={busy} onClick={onReopen}>
+        Reopen check-in · {Math.round(appConfig.check_in_window_seconds / 60)} min
+      </Button>
     </div>
     <Badge variant="neutral" className="gap-1">
       {getIconComponent('EyeOff', 14)}

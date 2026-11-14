@@ -163,3 +163,24 @@ async def test_qr_hidden_when_check_in_closed_and_back_on_reopen(
             app.state.redis.publish, channel, json.dumps({"type": "status", "session": reopened})
         )
         assert _receive_until(ws, "qr")["phase"] == "START"
+
+
+async def test_stop_check_in_hides_qr_on_the_socket(ws_env, client, server) -> None:
+    """A status with check-in closed (stop-check-in) makes the socket hide the QR at once."""
+    from datetime import timedelta
+
+    from common.time import utcnow
+
+    app, session, headers = ws_env
+    ticket = await _ticket(client, server, session["id"], headers)
+    channel = f"session:{session['id']}"
+    with (
+        TestClient(app) as tc,
+        tc.websocket_connect(f"/api/v1/ws/sessions/{session['id']}?ticket={ticket}") as ws,
+    ):
+        assert _receive_until(ws, "qr")["phase"] == "START"
+        stopped = dict(session, check_in_closes_at=(utcnow() - timedelta(seconds=1)).isoformat())
+        tc.portal.call(
+            app.state.redis.publish, channel, json.dumps({"type": "status", "session": stopped})
+        )
+        assert _receive_until(ws, "qr_hidden")["reason"] == "check_in_closed"

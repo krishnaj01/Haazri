@@ -289,7 +289,7 @@ async def test_rbac_requires_auth(client) -> None:
 async def test_students_cannot_manage(client, world, role) -> None:
     s, _ = await live_session(client, world)
     _, headers = world.user(role)
-    for action in ("start", "end", "close", "reopen-check-in"):
+    for action in ("start", "end", "close", "reopen-check-in", "stop-check-in"):
         assert (
             await client.post(f"{SESSIONS}/{s['id']}/{action}", headers=headers, json={})
         ).status_code == 403
@@ -394,3 +394,60 @@ class TestCheckInWindow:
         _, admin = world.admin()
         resp = await client.post(f"{SESSIONS}/{s['id']}/reopen-check-in", headers=admin)
         assert resp.status_code == 200
+
+
+class TestStopCheckIn:
+    async def test_stop_hides_qr_and_audits(self, client, world, db) -> None:
+        from datetime import datetime
+
+        s, headers = await live_session(client, world)
+        resp = await client.post(f"{SESSIONS}/{s['id']}/stop-check-in", headers=headers)
+        assert resp.status_code == 200, resp.text
+        closes = datetime.fromisoformat(resp.json()["check_in_closes_at"])
+        assert closes < datetime.fromisoformat(s["check_in_closes_at"])
+        qr = await client.get(f"{SESSIONS}/{s['id']}/qr", headers=headers)
+        assert qr.status_code == 409 and qr.json()["error"]["code"] == "check_in_closed"
+        events = (
+            (
+                await db.execute(
+                    select(AuditEvent).where(AuditEvent.event_type == "CHECK_IN_STOPPED")
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(events) == 1
+
+    async def test_stop_is_idempotent(self, client, world, db) -> None:
+        s, headers = await live_session(client, world)
+        first = await client.post(f"{SESSIONS}/{s['id']}/stop-check-in", headers=headers)
+        again = await client.post(f"{SESSIONS}/{s['id']}/stop-check-in", headers=headers)
+        assert again.status_code == 200
+        assert again.json()["check_in_closes_at"] == first.json()["check_in_closes_at"]
+        events = (
+            (
+                await db.execute(
+                    select(AuditEvent).where(AuditEvent.event_type == "CHECK_IN_STOPPED")
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(events) == 1
+
+    async def test_stop_then_reopen(self, client, world) -> None:
+        s, headers = await live_session(client, world)
+        await client.post(f"{SESSIONS}/{s['id']}/stop-check-in", headers=headers)
+        await client.post(f"{SESSIONS}/{s['id']}/reopen-check-in", headers=headers)
+        assert (await client.get(f"{SESSIONS}/{s['id']}/qr", headers=headers)).status_code == 200
+
+    async def test_only_while_active(self, client, world) -> None:
+        s, headers = await live_session(client, world, end=True)
+        resp = await client.post(f"{SESSIONS}/{s['id']}/stop-check-in", headers=headers)
+        assert resp.status_code == 409 and resp.json()["error"]["code"] == "check_in_not_open"
+
+    async def test_other_professor_gets_404(self, client, world) -> None:
+        s, _ = await live_session(client, world)
+        _, intruder = world.professor()
+        resp = await client.post(f"{SESSIONS}/{s['id']}/stop-check-in", headers=intruder)
+        assert resp.status_code == 404

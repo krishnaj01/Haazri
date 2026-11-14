@@ -11,6 +11,8 @@ Check-in is timed: start sets `check_in_closes_at = started_at + CHECK_IN_WINDOW
 is neither generated nor pushed (`GET /qr` → 409 `check_in_closed`, socket sends `{"type":"qr_hidden"}`) and
 START scans with `scanned_at ≥ check_in_closes_at` are rejected (`check_in_closed`). `POST /sessions/{id}/reopen-check-in`
 (ACTIVE only, else `check_in_not_reopenable`) sets it to now + window, audits `CHECK_IN_REOPENED`, publishes status.
+`POST /sessions/{id}/stop-check-in` (ACTIVE only, else `check_in_not_open`) closes it now (idempotent once closed),
+audits `CHECK_IN_STOPPED`, publishes status → the socket sends `qr_hidden` and stops generating codes.
 `TRANSITIONS` in `services/session_service.py`; each transition locks the row, audits, commits, then
 publishes `{"type":"status"}` on Redis channel `session:{id}`. One non-CLOSED lecture per offering.
 `open_to_all` (per lecture, default false): when false only students enrolled in the offering may scan.

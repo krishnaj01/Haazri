@@ -14,7 +14,7 @@ Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-or
 - `Tooltip` and `Select` menus render in a portal with fixed positioning, so tables/modals/the sidebar can't clip them.
 - `src/views/{auth,student,professor,shared,admin,system}` — pages, lazy-loaded in `routes/CommonRoutes.tsx` (lazy components declared at module level).
 - `src/config/runtime.ts` — backend tunables from `GET /api/v1/config` (threshold, streak alert, window lengths), loaded in `main.tsx` before the first render; `ATTENDANCE_THRESHOLD` / `STREAK_ALERT` are live-binding exports of it. Never hard-code those values.
-- Live page (`views/professor/LiveSessionPage`): Haazri wordmark in the header; check-in countdown; once check-in closes a placeholder replaces the QR (reopen button). Professors get "Add attendance" (roll numbers → `ManualAttendanceModal`) there and on the lecture page; admins don't.
+- Live page (`views/professor/LiveSessionPage`): Haazri wordmark in the header; check-in countdown with a "Stop" button; once check-in closes a placeholder replaces the QR (reopen button). Manual attendance there is inline (`ManualAttendanceInline`: roll-number box + small add button in the side panel, never covering the QR); the lecture page uses `ManualAttendanceModal` and has Stop/Reopen check-in. Professors only; admins don't get these.
 - `src/config/navigation.ts` — per-role sidebar menus + `homePathFor` (the template fetched menus from an API).
 
 ## Rules

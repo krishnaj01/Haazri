@@ -63,6 +63,15 @@ async def end_session(
 
 
 @router.post(
+    "/{session_id}/stop-check-in",
+    response_model=SessionOut,
+    summary="Hide the check-in QR now (before the check-in window runs out)",
+)
+async def stop_check_in(session_id: uuid.UUID, actor: Manager, svc: Sessions) -> SessionOut:
+    return session_out(await svc.stop_check_in(actor, session_id))
+
+
+@router.post(
     "/{session_id}/reopen-check-in",
     response_model=SessionOut,
     summary="Show the check-in QR again for another check-in window",
