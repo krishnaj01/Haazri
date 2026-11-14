@@ -41,6 +41,8 @@ export default function AdminDashboard() {
           rows={live?.items}
           loading={loadingLive}
           basePath="/admin/sessions"
+          emptyTitle="Nothing live right now"
+          emptyDescription="Lectures appear here while they are running."
           headerActions={<LinkButton to="/admin/sessions" variant="ghost" size="sm">All lectures</LinkButton>}
         />
       </section>

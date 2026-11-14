@@ -36,10 +36,22 @@ export const DeviceRequestsBoard: React.FC = () => {
   const [reject, rejecting] = useApiMutation(devicesApi.reject, ['deviceRequests', 'stats']);
 
   const columns: ColumnConfig<DeviceRequestWithStudent>[] = [
-    { key: 'student', header: 'Student', customRender: (_v, r) => <UserCell name={r.student.name} email={r.student.email} avatarUrl={r.student.avatar_url} /> },
+    {
+      key: 'student',
+      header: 'Student',
+      customRender: (_v, r) => (
+        <div>
+          <UserCell name={r.student.name} email={r.student.email} avatarUrl={r.student.avatar_url} />
+          <Typography variant="caption" className="mt-1 line-clamp-2 max-w-[11rem] text-base-content/70 sm:hidden">
+            {r.reason}
+          </Typography>
+        </div>
+      ),
+    },
     {
       key: 'reason',
       header: 'Reason',
+      className: 'hidden sm:table-cell',
       customRender: (_v, r) => (
         <div className="max-w-xs">
           <Typography variant="body2" className="line-clamp-2">
@@ -55,6 +67,7 @@ export const DeviceRequestsBoard: React.FC = () => {
       key: 'devices_used',
       header: 'Devices used',
       align: 'center',
+      className: 'hidden md:table-cell',
       customRender: (_v, r) => (
         <Button size="sm" variant="ghost" icon={getIconComponent('Smartphone', 16)} onClick={() => setHistoryFor(r.student_id)}>
           {r.devices_used}
@@ -68,11 +81,11 @@ export const DeviceRequestsBoard: React.FC = () => {
       customRender: (_v, r) =>
         r.status === 'PENDING' ? (
           <div className="flex justify-end gap-2">
-            <Button size="sm" variant="error" soft icon={getIconComponent('X', 14)} onClick={() => setDecision({ request: r, action: 'reject' })}>
-              Reject
+            <Button size="sm" variant="error" soft aria-label="Reject" icon={getIconComponent('X', 14)} onClick={() => setDecision({ request: r, action: 'reject' })}>
+              <span className="hidden sm:inline">Reject</span>
             </Button>
-            <Button size="sm" icon={getIconComponent('Check', 14)} onClick={() => setDecision({ request: r, action: 'approve' })}>
-              Approve
+            <Button size="sm" aria-label="Approve" icon={getIconComponent('Check', 14)} onClick={() => setDecision({ request: r, action: 'approve' })}>
+              <span className="hidden sm:inline">Approve</span>
             </Button>
           </div>
         ) : (

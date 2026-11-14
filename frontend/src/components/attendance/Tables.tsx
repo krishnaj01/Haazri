@@ -31,6 +31,8 @@ interface TableProps<T> {
   title?: string;
   pagination?: ReturnType<typeof pageProps>;
   headerActions?: React.ReactNode;
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
 const MY_COLUMNS: ColumnConfig<MyAttendance>[] = [
@@ -56,8 +58,8 @@ export const MyAttendanceTable: React.FC<TableProps<MyAttendance>> = ({ rows, lo
 
 const ROSTER_COLUMNS: ColumnConfig<SessionRosterRow>[] = [
   { key: 'student', header: 'Student', customRender: (_v, r) => <UserCell name={r.student?.name ?? 'Unknown'} email={r.student?.email ?? r.student_id} avatarUrl={r.student?.avatar_url} /> },
-  { key: 'start_scanned_at', header: 'Checked in', customRender: (_v, r) => formatTime(r.start_scanned_at) },
-  { key: 'final_scanned_at', header: 'Final check', customRender: (_v, r) => formatTime(r.final_scanned_at) },
+  { key: 'start_scanned_at', header: 'Checked in', className: 'hidden md:table-cell', customRender: (_v, r) => formatTime(r.start_scanned_at) },
+  { key: 'final_scanned_at', header: 'Final check', className: 'hidden md:table-cell', customRender: (_v, r) => formatTime(r.final_scanned_at) },
   { key: 'status', header: 'Status', align: 'right', customRender: (_v, r) => <AttendanceStatusBadge status={r.status} /> },
 ];
 
@@ -92,6 +94,8 @@ export const SessionsTable: React.FC<TableProps<LectureSession> & { basePath: st
   pagination,
   headerActions,
   basePath,
+  emptyTitle = 'No lectures yet',
+  emptyDescription = 'Start a lecture to see it here.',
 }) => {
   const navigate = useNavigate();
   return (
@@ -103,8 +107,8 @@ export const SessionsTable: React.FC<TableProps<LectureSession> & { basePath: st
       pagination={pagination}
       headerActions={headerActions}
       onRowClick={(s) => navigate(`${basePath}/${s.id}`)}
-      emptyTitle="No lectures yet"
-      emptyDescription="Start a lecture to see it here."
+      emptyTitle={emptyTitle}
+      emptyDescription={emptyDescription}
     />
   );
 };
@@ -117,6 +121,14 @@ const auditVariant = (type: string) =>
       : /REQUESTED|WINDOW|FINAL/.test(type)
         ? 'badge-warning'
         : 'badge-neutral badge-outline';
+
+// Epoch-millisecond timestamps (e.g. scanned_at) read as times; other values as-is.
+const detailValue = (key: string, v: unknown) =>
+  key.endsWith('_at') && typeof v === 'number' && v > 1e12
+    ? formatDateTime(v)
+    : typeof v === 'object'
+      ? JSON.stringify(v)
+      : String(v);
 
 const AUDIT_COLUMNS: ColumnConfig<AuditEvent>[] = [
   { key: 'ts', header: 'When', customRender: (_v, e) => <span className="font-mono text-xs">{formatDateTime(e.ts)}</span> },
@@ -131,7 +143,7 @@ const AUDIT_COLUMNS: ColumnConfig<AuditEvent>[] = [
       <span className="block max-w-xs truncate font-mono text-xs text-base-content/60" title={JSON.stringify(e.metadata)}>
         {Object.entries(e.metadata)
           .filter(([, v]) => v !== null && v !== '')
-          .map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+          .map(([k, v]) => `${k}=${detailValue(k, v)}`)
           .join(' ') || '—'}
       </span>
     ),
