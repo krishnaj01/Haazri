@@ -26,6 +26,8 @@ interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>
   multiSelect?: boolean
   value?: string | string[]
   onChange?: (value: string | string[]) => void
+  /** Accessible name when the visible label is rendered elsewhere (e.g. table filters). */
+  ariaLabel?: string
 }
 
 export const Select: React.FC<SelectProps> = ({
@@ -38,6 +40,7 @@ export const Select: React.FC<SelectProps> = ({
   placeholder = 'Select…',
   multiSelect = false,
   value,
+  ariaLabel,
   onChange,
   className = ''
 }) => {
@@ -81,7 +84,10 @@ export const Select: React.FC<SelectProps> = ({
       const up = below < Math.min(menuHeight, 320) + 8 && r.top > below
       setMenuStyle({
         left: r.left,
-        width: r.width,
+        // At least the trigger's width; wider when an option needs it, but never off-screen.
+        minWidth: r.width,
+        width: 'max-content',
+        maxWidth: Math.max(r.width, window.innerWidth - r.left - 8),
         ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
         visibility: 'visible',
       })
@@ -184,7 +190,7 @@ export const Select: React.FC<SelectProps> = ({
           ref={triggerRef}
           role="combobox"
           aria-expanded={isOpen}
-          aria-label={label ?? placeholder}
+          aria-label={ariaLabel ?? label ?? placeholder}
           tabIndex={0}
           className={`${selectClasses} flex items-center justify-between cursor-pointer`}
           onClick={() => setIsOpen(!isOpen)}

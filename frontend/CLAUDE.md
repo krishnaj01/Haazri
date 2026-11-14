@@ -27,6 +27,11 @@ Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-or
   (success/info/error) are dark enough for white text.
 - Scrollbars are styled once in `index.css` (thin, rounded, theme-coloured; standard properties +
   `::-webkit-scrollbar` for Safari) so they look the same on every OS — don't add per-component scrollbar CSS.
+- `DatePicker` (template) speaks Dates: single `value: Date`, range `{ startDate, endDate }` (Dates, local
+  midnight). Convert to API instants at the page (see `AuditPage`: local day start / end-of-day for
+  `since`/`until`); display format defaults to DD/MM/YYYY. Table filters take an optional `width` class;
+  `Select` menus grow to their longest option. The audit page's event list mirrors every
+  `AuditEventType` in `backend/shared/common/audit.py` — add new events there too.
 - Template components build classes dynamically (`btn-${variant}`); new variants must be added to the `@source inline(...)` safelist in `index.css`.
 - Icons: react-icons Lucide set via `getIconComponent(name)` (registry in `utils/utilityFunction.ts`) or direct `react-icons/lu` imports — no `lucide-react`, no hand-written SVG.
 - `@/` path aliases only (ESLint blocks relative imports). Views/layouts/attendance components may not render raw HTML controls (ESLint).

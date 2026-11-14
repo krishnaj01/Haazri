@@ -49,7 +49,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   minDate,
   maxDate,
   disabled = false,
-  format = 'MM/DD/YYYY',
+  format = 'DD/MM/YYYY',
   showToday = true,
   className = '',
 }) => {
@@ -238,7 +238,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   // Handle today button
   const handleToday = () => {
-    const todayDate = new Date();
+    const now = new Date();
+    // Midnight, like days picked from the grid, so range comparisons include today.
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     setCurrentMonth(todayDate.getMonth());
     setCurrentYear(todayDate.getFullYear());
     

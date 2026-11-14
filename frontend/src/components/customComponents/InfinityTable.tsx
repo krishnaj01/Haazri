@@ -26,6 +26,8 @@ export interface FilterConfig {
   size?: 'xs' | 'sm' | 'md' | 'lg'
   variant?: string
   showClear?: boolean
+  /** Width class for the filter on sm+ screens (default sm:w-48 for selects). */
+  width?: string
 }
 
 export interface ColumnConfig<T> {
@@ -146,7 +148,7 @@ const FilterRow: React.FC<{ filters: FilterConfig[] }> = ({ filters }) => {
           case 'select':
           case 'multiSelect':
             return (
-              <div key={filter.key} className="w-full sm:w-48">
+              <div key={filter.key} className={`w-full ${filter.width ?? 'sm:w-48'}`}>
                 {label(filter.label)}
                 <Select
                   options={
@@ -157,6 +159,7 @@ const FilterRow: React.FC<{ filters: FilterConfig[] }> = ({ filters }) => {
                   value={filter.value}
                   onChange={filter.onChange}
                   placeholder={filter.placeholder}
+                  ariaLabel={filter.label}
                   multiSelect={filter.type === 'multiSelect'}
                   size={filter.size || 'sm'}
                 />

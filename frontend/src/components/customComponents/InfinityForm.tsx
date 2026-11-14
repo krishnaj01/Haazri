@@ -868,6 +868,7 @@ const FieldRenderer: React.FC<{
             placeholder={field.placeholder}
             value={fieldValue}
             onChange={handleChange}
+            format={(field as DatePickerFieldConfig).format}
             size={field.size || 'md'}
             variant={field.variant as any}
             disabled={field.disabled}
