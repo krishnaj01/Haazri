@@ -26,4 +26,11 @@ at risk = below `ATTENDANCE_THRESHOLD` (75) with ≥ 3 lectures held.
 - `GET /attendance/me/stats?weeks=` (student): held/present/incomplete per week.
 - `GET /attendance/stats/overview?days=` (professor: lectures they're on; admin: all): per-course rates, daily
   lectures, weekly rate, at-risk students, check-in delay histogram.
-- `GET /attendance/stats/offerings/{id}` (offering's professors or admin, others 404): per lecture + per student.
+- `GET /attendance/stats/offerings/{id}` (offering's professors or admin, others 404): per lecture (`rate` counts
+  enrolled students only — open-lecture outsiders don't), per student, check-in delays, weekday × hour `slots`.
+- `GET /attendance/stats/students/{id}` (professor: courses they teach, admin: all; else 404) and
+  `GET /attendance/me/offerings/{id}` (own, enrolled only): per course every held lecture with the outcome,
+  class average, streaks and projection. Enrolled courses only.
+- Standings carry `current_streak`/`longest_streak` (missed = absent or left early; alert at 3) and `projection`
+  (`can_miss` while ≥ threshold, else `need_in_a_row`). Build per-course standings sequentially — one
+  AsyncSession can't run queries concurrently (a `gather` here caused 500s).
