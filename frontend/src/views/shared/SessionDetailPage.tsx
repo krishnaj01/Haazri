@@ -103,7 +103,7 @@ export default function SessionDetailPage() {
             <Typography variant="body2" className="font-semibold">
               Enrolled but not checked in ({roster.absent.length})
             </Typography>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {roster.absent.map((p) => (
                 <UserCell key={p.id} name={p.name} email={p.email} avatarUrl={p.avatar_url} />
               ))}

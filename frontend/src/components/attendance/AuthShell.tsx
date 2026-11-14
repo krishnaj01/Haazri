@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react';
 
 import { BrandLogo } from '@/components/BrandLogo';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { Typography } from '@/components/Typography';
 import { Card, CardBody } from '@/components/ui/Card';
 import { env } from '@/config/env';
-import { useTheme } from '@/hooks/useTheme';
 import { getIconComponent, type IconName } from '@/utils';
 
 const FEATURES: { icon: IconName; title: string; desc: string }[] = [
@@ -13,8 +13,6 @@ const FEATURES: { icon: IconName; title: string; desc: string }[] = [
   { icon: 'ShieldCheck', title: 'Tamper-proof records', desc: 'Every action lands in an append-only audit log.' },
 ];
 
-const QUICK_THEMES = ['attendance', 'attendance-dark', 'corporate', 'night'];
-
 interface AuthShellProps {
   title: string;
   subtitle?: React.ReactNode;
@@ -22,9 +20,8 @@ interface AuthShellProps {
   footer?: React.ReactNode;
 }
 
-/** The template's split auth layout: branding + theme picker on the left, card on the right. */
+/** The template's split auth layout: branding on the left, card on the right. */
 export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children, footer }) => {
-  const { currentTheme, themes, changeTheme } = useTheme();
   useEffect(() => {
     document.title = `${title} · ${env.appName}`;
   }, [title]);
@@ -38,7 +35,11 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
         <div className="absolute inset-0 bg-[linear-gradient(to_right,color-mix(in_oklch,var(--color-base-content)_6%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklch,var(--color-base-content)_6%,transparent)_1px,transparent_1px)] bg-[size:40px_40px]" />
       </div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-8 lg:grid-cols-2">
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle />
+      </div>
+
+      <div className="relative z-10 mx-auto grid grid-cols-1 w-full max-w-6xl items-center gap-8 lg:grid-cols-2">
         <div className="hidden flex-col items-start justify-center space-y-8 p-8 lg:flex">
           <div className="flex items-center gap-4">
             <BrandLogo size={56} />
@@ -67,36 +68,6 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
                 </div>
               </div>
             ))}
-          </div>
-          <div className="grid w-full max-w-md grid-cols-2 gap-3 border-t border-base-300 pt-6">
-            <Typography variant="body2" className="col-span-2 font-medium text-base-content/80">
-              Choose theme
-            </Typography>
-            {themes
-              .filter((t) => QUICK_THEMES.includes(t.name))
-              .map((t) => (
-                <div
-                  key={t.name}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => changeTheme(t.name)}
-                  onKeyDown={(e) => e.key === 'Enter' && changeTheme(t.name)}
-                  className={`cursor-pointer rounded-lg border p-3 transition-all duration-200 hover:scale-105 ${
-                    currentTheme.name === t.name ? 'border-primary bg-primary/20 shadow-md' : 'border-base-300 hover:border-primary/50'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <Typography variant="body2" className="font-medium">
-                      {t.displayName}
-                    </Typography>
-                    <div className="flex gap-1" data-theme={t.name}>
-                      <span className="h-2 w-2 rounded-full bg-primary" />
-                      <span className="h-2 w-2 rounded-full bg-secondary" />
-                      <span className="h-2 w-2 rounded-full bg-accent" />
-                    </div>
-                  </div>
-                </div>
-              ))}
           </div>
         </div>
 

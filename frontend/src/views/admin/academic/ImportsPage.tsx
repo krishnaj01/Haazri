@@ -65,8 +65,8 @@ export default function ImportsPage() {
         title="Imports"
         description="Upload CSV files that match a template. The server checks every row: rows with errors are listed (and can be downloaded as CSV or PDF), every other new row is saved, and rows already in the system are skipped — so fixing a file and uploading it again is safe."
       />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card bordered className="shadow-sm">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card bordered className="min-w-0 shadow-sm">
           <CardBody>
             <CardTitle>{getIconComponent('Layers', 18)} What to upload</CardTitle>
             <Typography variant="caption" className="text-base-content/60">
@@ -94,7 +94,7 @@ export default function ImportsPage() {
           </CardBody>
         </Card>
 
-        <Card bordered className="shadow-sm lg:col-span-2">
+        <Card bordered className="min-w-0 shadow-sm lg:col-span-2">
           <CardBody>
             {loading || !info ? (
               <div className="skeleton h-64 w-full" />
@@ -129,6 +129,7 @@ export default function ImportsPage() {
                 </div>
 
                 <FileInput
+                  key={kind}
                   className="mt-4"
                   accept=".csv,text/csv"
                   helperText="UTF-8 CSV with the header row exactly as in the template (column order does not matter)."

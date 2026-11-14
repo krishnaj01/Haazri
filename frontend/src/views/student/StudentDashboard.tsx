@@ -28,7 +28,7 @@ export default function StudentDashboard() {
         </Alert>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="relative overflow-hidden bg-primary text-primary-content">
           <CardBody>
             <span aria-hidden className="absolute -right-10 -bottom-10 size-48 rounded-full bg-primary-content/10" />
@@ -80,11 +80,11 @@ export default function StudentDashboard() {
           Attendance by course
         </Typography>
         {loadingSummary ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((i) => <div key={i} className="skeleton h-28" />)}
           </div>
         ) : summary?.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {summary.map((s) => <AttendanceSummaryCard key={s.offering_id} summary={s} />)}
           </div>
         ) : (

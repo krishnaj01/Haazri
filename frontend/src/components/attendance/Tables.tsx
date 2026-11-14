@@ -36,8 +36,8 @@ interface TableProps<T> {
 const MY_COLUMNS: ColumnConfig<MyAttendance>[] = [
   { key: 'course', header: 'Lecture', customRender: (_v, r) => twoLine(r.session?.course_code ?? '—', r.session?.course_name) },
   { key: 'started_at', header: 'Date', customRender: (_v, r) => formatDate(r.started_at) },
-  { key: 'start_scanned_at', header: 'Checked in', customRender: (_v, r) => formatTime(r.start_scanned_at) },
-  { key: 'final_scanned_at', header: 'Final check', customRender: (_v, r) => formatTime(r.final_scanned_at) },
+  { key: 'start_scanned_at', header: 'Checked in', className: 'hidden md:table-cell', customRender: (_v, r) => formatTime(r.start_scanned_at) },
+  { key: 'final_scanned_at', header: 'Final check', className: 'hidden md:table-cell', customRender: (_v, r) => formatTime(r.final_scanned_at) },
   { key: 'status', header: 'Status', align: 'right', customRender: (_v, r) => <AttendanceStatusBadge status={r.status} /> },
 ];
 
@@ -79,6 +79,7 @@ const SESSION_COLUMNS: ColumnConfig<LectureSession>[] = [
   {
     key: 'time',
     header: 'Time',
+    className: 'hidden md:table-cell',
     customRender: (_v, s) => (s.started_at ? `${formatTime(s.started_at)} – ${formatTime(s.closed_at ?? s.ended_at, 'now')}` : '—'),
   },
   { key: 'status', header: 'Status', align: 'right', customRender: (_v, s) => <SessionStatusBadge status={s.status} /> },
@@ -115,16 +116,17 @@ const auditVariant = (type: string) =>
       ? 'badge-success'
       : /REQUESTED|WINDOW|FINAL/.test(type)
         ? 'badge-warning'
-        : 'badge-ghost';
+        : 'badge-neutral badge-outline';
 
 const AUDIT_COLUMNS: ColumnConfig<AuditEvent>[] = [
   { key: 'ts', header: 'When', customRender: (_v, e) => <span className="font-mono text-xs">{formatDateTime(e.ts)}</span> },
   { key: 'event_type', header: 'Event', customRender: (_v, e) => <span className={`badge badge-sm whitespace-nowrap ${auditVariant(e.event_type)}`}>{titleCase(e.event_type)}</span> },
   { key: 'actor', header: 'Actor', customRender: (_v, e) => twoLine(<span className="font-mono text-xs">{e.actor_id?.slice(0, 8) ?? 'system'}</span>, e.actor_role ? titleCase(e.actor_role) : '—') },
-  { key: 'service', header: 'Service' },
+  { key: 'service', header: 'Service', className: 'hidden md:table-cell' },
   {
     key: 'metadata',
     header: 'Details',
+    className: 'hidden md:table-cell',
     customRender: (_v, e) => (
       <span className="block max-w-xs truncate font-mono text-xs text-base-content/60" title={JSON.stringify(e.metadata)}>
         {Object.entries(e.metadata)

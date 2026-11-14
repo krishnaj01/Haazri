@@ -2,12 +2,10 @@ import { useState } from 'react';
 
 import { academicApi } from '@/api';
 import { PROGRAMS, ProfileFormModal } from '@/components/academic';
-import { PageHeader, pageProps, RoleBadge, UserCell } from '@/components/attendance';
+import { PageHeader, pageProps, RoleBadge, RowActions, UserCell } from '@/components/attendance';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
-import { Button } from '@/components/ui/Button';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import type { AcademicProfile, Program } from '@/types';
-import { getIconComponent } from '@/utils';
 
 type RoleFilter = '' | 'STUDENT' | 'PROFESSOR';
 
@@ -41,21 +39,22 @@ export default function PeoplePage() {
 
   const columns: ColumnConfig<AcademicProfile>[] = [
     { key: 'name', header: 'Person', customRender: (_v, p) => <UserCell name={p.name} email={p.email} avatarUrl={p.avatar_url} /> },
-    { key: 'role', header: 'Role', customRender: (_v, p) => <RoleBadge role={p.role} /> },
+    { key: 'role', header: 'Role', className: 'hidden md:table-cell', customRender: (_v, p) => <RoleBadge role={p.role} /> },
     { key: 'roll_no', header: 'Roll no', customRender: (_v, p) => <span className="font-mono text-xs">{p.roll_no ?? '—'}</span> },
-    { key: 'department', header: 'Department', customRender: (_v, p) => p.department?.code ?? '—' },
+    { key: 'department', header: 'Department', className: 'hidden sm:table-cell', customRender: (_v, p) => p.department?.code ?? '—' },
     {
       key: 'program',
       header: 'Program / designation',
+      className: 'hidden md:table-cell',
       customRender: (_v, p) => (p.role === 'STUDENT' ? (p.program ?? '—') : (p.designation ?? '—')),
     },
-    { key: 'batch_year', header: 'Batch', align: 'center', customRender: (_v, p) => p.batch_year ?? '—' },
+    { key: 'batch_year', header: 'Batch', align: 'center', className: 'hidden md:table-cell',  customRender: (_v, p) => p.batch_year ?? '—' },
     {
       key: 'actions',
       header: '',
       align: 'right',
       customRender: (_v, p) => (
-        <Button size="xs" variant="ghost" square aria-label={`Edit ${p.name}`} icon={getIconComponent('Pencil', 14)} onClick={() => setEditing(p)} />
+<RowActions actions={[{ label: 'Edit', icon: 'Pencil', onClick: () => setEditing(p) }]} />
       ),
     },
   ];
@@ -69,6 +68,7 @@ export default function PeoplePage() {
       <InfinityTable
         data={(data?.items ?? []) as AcademicProfile[] & Record<string, unknown>[]}
         columns={columns}
+        rowIdKey="user_id"
         loading={loading}
         pagination={pageProps(data, setPage)}
         filters={[

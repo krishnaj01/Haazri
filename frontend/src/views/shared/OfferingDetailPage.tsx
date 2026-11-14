@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { academicApi, sessionsApi } from '@/api';
 import { EnrollStudentsModal, OfferingProfessorsModal, StartLectureModal } from '@/components/academic';
-import { PageHeader, pageProps, ReasonModal, SessionsTable, UserCell } from '@/components/attendance';
+import { PageHeader, pageProps, ReasonModal, RowActions, SessionsTable, UserCell } from '@/components/attendance';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
@@ -12,7 +12,9 @@ import { Card, CardBody, CardTitle } from '@/components/ui/Card';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useAuthStore, useToastStore } from '@/store';
 import type { Enrollment } from '@/types';
-import { formatDate, getIconComponent, titleCase, toAppError } from '@/utils';
+
+const SOURCE_LABEL: Record<string, string> = { CSV: 'CSV import', API: 'API', MANUAL: 'Added by admin' };
+import { formatDate, getIconComponent, toAppError } from '@/utils';
 
 /** One course offering. Admins manage professors and enrollments; professors see the roster. */
 export default function OfferingDetailPage() {
@@ -69,9 +71,10 @@ export default function OfferingDetailPage() {
     {
       key: 'program',
       header: 'Program',
+      className: 'hidden md:table-cell',
       customRender: (_v, e) => (e.profile?.program ? `${e.profile.department?.code ?? '—'} · ${e.profile.program} · ${e.profile.batch_year ?? ''}` : '—'),
     },
-    { key: 'source', header: 'Added', customRender: (_v, e) => `${titleCase(e.source)} · ${formatDate(e.enrolled_at)}` },
+    { key: 'source', header: 'Added', className: 'hidden md:table-cell', customRender: (_v, e) => `${SOURCE_LABEL[e.source] ?? e.source} · ${formatDate(e.enrolled_at)}` },
     ...(isAdmin
       ? [
           {
@@ -79,7 +82,7 @@ export default function OfferingDetailPage() {
             header: '',
             align: 'right' as const,
             customRender: (_v: unknown, e: Enrollment) => (
-              <Button size="xs" variant="ghost" aria-label={`Remove ${e.name}`} icon={getIconComponent('X', 14)} onClick={() => setRemoving(e)} />
+              <RowActions actions={[{ label: 'Remove from course', icon: 'Trash', danger: true, onClick: () => setRemoving(e) }]} />
             ),
           },
         ]
@@ -94,10 +97,10 @@ export default function OfferingDetailPage() {
         actions={
           isAdmin ? (
             <>
-              <Button variant="ghost" onClick={() => void toggleActive()}>
+              <Button variant="ghost" icon={getIconComponent('Power', 16)} onClick={() => void toggleActive()}>
                 {offering.is_active ? 'Deactivate' : 'Activate'}
               </Button>
-              <Button variant="ghost" icon={getIconComponent('Trash2', 16)} onClick={() => setDeleting(true)}>
+              <Button variant="ghost" className="text-error" icon={getIconComponent('Trash', 16)} onClick={() => setDeleting(true)}>
                 Delete
               </Button>
               <Button icon={getIconComponent('UserPlus', 16)} onClick={() => setEnrolling(true)}>
@@ -112,7 +115,7 @@ export default function OfferingDetailPage() {
         }
       />
 
-      <div className="mb-6 grid gap-4 md:grid-cols-3">
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card bordered className="shadow-sm md:col-span-2">
           <CardBody>
             <div className="flex items-center justify-between">

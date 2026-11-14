@@ -19,7 +19,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, description, acti
   return (
     <header className="mb-6 flex flex-col gap-3">
       {back && (
-        <LinkButton to={back.to} variant="ghost" size="sm" icon={getIconComponent('ChevronLeft', 16)} className="-ml-3 self-start">
+        <LinkButton to={back.to} variant="ghost" size="sm" icon={getIconComponent('ChevronLeft', 16)} className="-ml-3 self-start lg:hidden">
           {back.label}
         </LinkButton>
       )}

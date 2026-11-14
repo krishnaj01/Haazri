@@ -1,15 +1,13 @@
 import { useState } from 'react';
 
 import { adminApi } from '@/api';
-import { DeviceHistoryModal, PageHeader, pageProps, ReasonModal, RoleBadge, UserCell, UserStatusBadge } from '@/components/attendance';
+import { DeviceHistoryModal, PageHeader, pageProps, ReasonModal, RoleBadge, RowActions, UserCell, UserStatusBadge, type RowAction } from '@/components/attendance';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Typography } from '@/components/Typography';
-import { Button } from '@/components/ui/Button';
-import { Dropdown } from '@/components/ui/Dropdown';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import { ROLES, USER_STATUSES, type Role, type UserDetail, type UserStatus } from '@/types';
-import { formatRelative, getIconComponent, titleCase, toAppError } from '@/utils';
+import { formatRelative, titleCase, toAppError } from '@/utils';
 
 export default function UsersPage() {
   const { addToast } = useToastStore();
@@ -38,12 +36,13 @@ export default function UsersPage() {
 
   const columns: ColumnConfig<UserDetail>[] = [
     { key: 'name', header: 'User', customRender: (_v, u) => <UserCell name={u.name} email={u.email} avatarUrl={u.avatar_url} /> },
-    { key: 'role', header: 'Role', customRender: (_v, u) => (u.role ? <RoleBadge role={u.role} /> : <span className="text-xs text-base-content/50">Not chosen</span>) },
-    { key: 'status', header: 'Status', customRender: (_v, u) => <UserStatusBadge status={u.status} /> },
-    { key: 'devices_used', header: 'Devices', align: 'center', customRender: (_v, u) => (u.role === 'STUDENT' ? u.devices_used : '—') },
+    { key: 'role', header: 'Role', className: 'hidden sm:table-cell', customRender: (_v, u) => (u.role ? <RoleBadge role={u.role} /> : <span className="text-xs text-base-content/50">Not chosen</span>) },
+    { key: 'status', header: 'Status', className: 'hidden sm:table-cell', customRender: (_v, u) => <UserStatusBadge status={u.status} /> },
+    { key: 'devices_used', header: 'Devices', align: 'center', className: 'hidden md:table-cell',  customRender: (_v, u) => (u.role === 'STUDENT' ? u.devices_used : '—') },
     {
       key: 'last_login_at',
       header: 'Last sign-in',
+      className: 'hidden md:table-cell',
       customRender: (_v, u) => (
         <Typography variant="caption" className="text-base-content/60">
           {u.last_login_at ? formatRelative(u.last_login_at) : 'Never'}
@@ -55,14 +54,16 @@ export default function UsersPage() {
       header: '',
       align: 'right',
       customRender: (_v, u) => {
-        const items = [
-          ...(u.role === 'STUDENT' ? [{ label: 'Device history', onClick: () => setDevicesFor(u.id) }] : []),
-          ...(u.role !== 'ADMIN' && (u.status === 'ACTIVE' || u.status === 'PENDING_APPROVAL') ? [{ label: 'Suspend', onClick: () => setSuspending(u) }] : []),
-          ...(u.role !== 'ADMIN' && (u.status === 'SUSPENDED' || u.status === 'REJECTED') ? [{ label: 'Reactivate', onClick: () => void act(u, 'reactivate') }] : []),
+        const actions: RowAction[] = [
+          ...(u.role === 'STUDENT' ? [{ label: 'Device history', icon: 'History' as const, onClick: () => setDevicesFor(u.id) }] : []),
+          ...(u.role !== 'ADMIN' && (u.status === 'ACTIVE' || u.status === 'PENDING_APPROVAL')
+            ? [{ label: 'Suspend', icon: 'Ban' as const, danger: true, onClick: () => setSuspending(u) }]
+            : []),
+          ...(u.role !== 'ADMIN' && (u.status === 'SUSPENDED' || u.status === 'REJECTED')
+            ? [{ label: 'Reactivate', icon: 'RotateCcw' as const, disabled: saving, onClick: () => void act(u, 'reactivate') }]
+            : []),
         ];
-        return items.length ? (
-          <Dropdown trigger={<Button size="xs" variant="ghost" square aria-label={`Actions for ${u.name}`} icon={getIconComponent('Settings', 14)} />} items={items} position="left" />
-        ) : null;
+        return actions.length ? <RowActions actions={actions} /> : null;
       },
     },
   ];

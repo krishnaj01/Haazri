@@ -18,7 +18,7 @@ export default function CoursesPage() {
     <div className="p-4 sm:p-6">
       <PageHeader title="My courses" description="The courses you teach, by semester. Open one to see its enrolled students." />
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => <div key={i} className="skeleton h-40" />)}
         </div>
       ) : !data?.items.length ? (
@@ -26,7 +26,7 @@ export default function CoursesPage() {
           No courses yet — the administrator maps professors to courses each semester.
         </Typography>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.items.map((o) => (
             <Card key={o.id} bordered className="shadow-sm transition-shadow hover:shadow-lg">
               <CardBody>

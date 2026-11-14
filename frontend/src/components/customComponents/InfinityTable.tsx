@@ -118,114 +118,86 @@ const TableShimmer: React.FC<{ columns: number; rows?: number }> = ({ columns, r
   )
 }
 
-// Filter Row Component
+// Filter Row Component: one wrapping row — search grows, every other filter has a fixed width.
 const FilterRow: React.FC<{ filters: FilterConfig[] }> = ({ filters }) => {
   if (!filters.length) return null
 
-  // Separate search filters from other filters
-  const searchFilters = filters.filter(filter => filter.type === 'search')
-  const otherFilters = filters.filter(filter => filter.type !== 'search')
+  const label = (text: string) => (
+    <Typography variant="caption" className="mb-1 block font-medium text-base-content/70" component="span">{text}</Typography>
+  )
 
   return (
-    <div className="bg-base-50 border-b border-base-300 py-2 space-y-4">
-      {/* Search filters - full width row */}
-      {searchFilters.length > 0 && (
-        <div className="grid grid-cols-1 gap-4">
-          {searchFilters.map((filter) => (
-            <div key={filter.key}>
-              <label className="label">
-                <Typography variant="caption" className="label-text">{filter.label}</Typography>
-              </label>
-              <SearchBar
-                value={filter.value || ''}
-                onChange={(e) => filter.onChange?.(e.target.value)}
-                placeholder={filter.placeholder}
-                width="w-full"
-              />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Other filters - responsive grid */}
-      {otherFilters.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {otherFilters.map((filter) => {
-            switch (filter.type) {
-              case 'select':
-              case 'multiSelect':
-                return (
-                  <div key={filter.key}>
-                    <Select
-                      label={filter.label}
-                      options={filter.options || []}
-                      value={filter.value}
-                      onChange={filter.onChange}
-                      placeholder={filter.placeholder}
-                      multiSelect={filter.type === 'multiSelect'}
-                      size={filter.size || 'sm'}
-                    />
-                  </div>
-                )
-
-              case 'datePicker':
-                return (
-                  <div key={filter.key}>
-                    <DatePicker
-                      label={filter.label}
-                      value={filter.value}
-                      onChange={filter.onChange}
-                      placeholder={filter.placeholder}
-                      size={filter.size || 'sm'}
-                    />
-                  </div>
-                )
-
-              case 'dateRange':
-                return (
-                  <div key={filter.key}>
-                    <DatePicker
-                      label={filter.label}
-                      dateRange={true}
-                      rangeValue={filter.value}
-                      onRangeChange={filter.onChange}
-                      size={filter.size || 'sm'}
-                    />
-                  </div>
-                )
-
-              case 'timePicker':
-                return (
-                  <div key={filter.key}>
-                    <TimePicker
-                      label={filter.label}
-                      value={filter.value}
-                      onChange={filter.onChange}
-                      placeholder={filter.placeholder}
-                      size={filter.size || 'sm'}
-                    />
-                  </div>
-                )
-
-              case 'timeRange':
-                return (
-                  <div key={filter.key}>
-                    <TimePicker
-                      label={filter.label}
-                      timeRange={true}
-                      rangeValue={filter.value}
-                      onRangeChange={filter.onChange}
-                      size={filter.size || 'sm'}
-                    />
-                  </div>
-                )
-
-              default:
-                return null
-            }
-          })}
-        </div>
-      )}
+    <div className="flex flex-wrap items-end gap-3">
+      {filters.map((filter) => {
+        switch (filter.type) {
+          case 'search':
+            return (
+              <div key={filter.key} className="min-w-[14rem] flex-1">
+                {label(filter.label)}
+                <SearchBar
+                  value={filter.value || ''}
+                  onChange={(e) => filter.onChange?.(e.target.value)}
+                  onClear={() => filter.onChange?.('')}
+                  placeholder={filter.placeholder}
+                  width="w-full"
+                />
+              </div>
+            )
+          case 'select':
+          case 'multiSelect':
+            return (
+              <div key={filter.key} className="w-full sm:w-48">
+                {label(filter.label)}
+                <Select
+                  options={
+                    filter.type === 'select' && filter.placeholder && !(filter.options || []).some((o) => o.value === '')
+                      ? [{ value: '', label: filter.placeholder }, ...(filter.options || [])]
+                      : filter.options || []
+                  }
+                  value={filter.value}
+                  onChange={filter.onChange}
+                  placeholder={filter.placeholder}
+                  multiSelect={filter.type === 'multiSelect'}
+                  size={filter.size || 'sm'}
+                />
+              </div>
+            )
+          case 'datePicker':
+          case 'dateRange':
+            return (
+              <div key={filter.key} className="w-full sm:w-64">
+                {label(filter.label)}
+                <DatePicker
+                  value={filter.type === 'datePicker' ? filter.value : undefined}
+                  onChange={filter.type === 'datePicker' ? filter.onChange : undefined}
+                  dateRange={filter.type === 'dateRange'}
+                  rangeValue={filter.type === 'dateRange' ? filter.value : undefined}
+                  onRangeChange={filter.type === 'dateRange' ? filter.onChange : undefined}
+                  placeholder={filter.placeholder}
+                  size={filter.size || 'sm'}
+                />
+              </div>
+            )
+          case 'timePicker':
+          case 'timeRange':
+            return (
+              <div key={filter.key} className="w-full sm:w-48">
+                {label(filter.label)}
+                <TimePicker
+                  value={filter.type === 'timePicker' ? filter.value : undefined}
+                  onChange={filter.type === 'timePicker' ? filter.onChange : undefined}
+                  timeRange={filter.type === 'timeRange'}
+                  rangeValue={filter.type === 'timeRange' ? filter.value : undefined}
+                  onRangeChange={filter.type === 'timeRange' ? filter.onChange : undefined}
+                  placeholder={filter.placeholder}
+                  size={filter.size || 'sm'}
+                />
+              </div>
+            )
+          default:
+            return null
+        }
+      })}
     </div>
   )
 }
@@ -254,7 +226,7 @@ export const InfinityTable = <T extends Record<string, any>>({
   headerActions,
   onRowClick,
   emptyTitle = 'No data found',
-  emptyDescription = 'There are no records to display',
+  emptyDescription,
   bulkActions = [],
 }: InfinityTableProps<T>) => {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set())
@@ -327,7 +299,8 @@ export const InfinityTable = <T extends Record<string, any>>({
   return (
     <div className={`space-y-4 ${className}`}>
       {/* Header Section */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      {(title || subtitle || icon || headerActions) && (
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           {icon && <div className="text-primary">{icon}</div>}
           <div>
@@ -344,11 +317,12 @@ export const InfinityTable = <T extends Record<string, any>>({
           </div>
         </div>
         {headerActions && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {headerActions}
           </div>
         )}
       </div>
+      )}
 
       {/* Bulk Actions */}
       {hasSelectedRows && bulkActions.length > 0 && (
@@ -408,7 +382,7 @@ export const InfinityTable = <T extends Record<string, any>>({
                   {columns.map((column) => (
                     <th
                       key={String(column.key)}
-                      className={`p-3 ${column.className || ''}`}
+                      className={`px-2 py-3 sm:px-3 ${column.className || ''}`}
                       style={{ width: column.width }}
                     >
                       <div className={`flex items-center gap-2 ${column.align === 'center' ? 'justify-center' :
@@ -455,15 +429,17 @@ export const InfinityTable = <T extends Record<string, any>>({
                         <Typography variant="h6" className="text-base-content/50">
                           {emptyTitle}
                         </Typography>
-                        <Typography variant="body2" className="text-base-content/30">
-                          {emptyDescription}
-                        </Typography>
+                        {emptyDescription && (
+                          <Typography variant="body2" className="text-base-content/50">
+                            {emptyDescription}
+                          </Typography>
+                        )}
                       </div>
                     </td>
                   </tr>
                 ) : (
                   sortedData.map((row, rowIndex) => {
-                    const rowId = String(row[rowIdKey])
+                    const rowId = row[rowIdKey] != null ? String(row[rowIdKey]) : `row-${rowIndex}`
                     const isSelected = selectedRows.includes(rowId)
                     const isExpanded = expandedRows.has(rowId)
 
@@ -505,7 +481,7 @@ export const InfinityTable = <T extends Record<string, any>>({
                           {columns.map((column) => (
                             <td
                               key={String(column.key)}
-                              className={`p-3 ${column.className || ''}`}
+                              className={`px-2 py-3 sm:px-3 ${column.className || ''}`}
                             >
                               <div className={`${column.align === 'center' ? 'text-center' :
                                   column.align === 'right' ? 'text-right' : 'text-left'

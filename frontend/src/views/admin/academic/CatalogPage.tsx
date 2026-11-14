@@ -2,12 +2,11 @@ import { useState } from 'react';
 
 import { academicApi } from '@/api';
 import { CourseFormModal } from '@/components/academic';
-import { PageHeader, pageProps, ReasonModal } from '@/components/attendance';
+import { PageHeader, pageProps, ReasonModal, RowActions } from '@/components/attendance';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Dropdown } from '@/components/ui/Dropdown';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { Course } from '@/types';
@@ -49,9 +48,9 @@ export default function CatalogPage() {
         </div>
       ),
     },
-    { key: 'department', header: 'Department', customRender: (_v, c) => c.department?.code ?? '—' },
-    { key: 'credits', header: 'Credits', align: 'center', customRender: (_v, c) => c.credits ?? '—' },
-    { key: 'offerings_count', header: 'Offered', align: 'center', customRender: (_v, c) => `${c.offerings_count}×` },
+    { key: 'department', header: 'Department', className: 'hidden md:table-cell', customRender: (_v, c) => c.department?.code ?? '—' },
+    { key: 'credits', header: 'Credits', align: 'center', className: 'hidden md:table-cell',  customRender: (_v, c) => c.credits ?? '—' },
+    { key: 'offerings_count', header: 'Offered', align: 'center', className: 'hidden md:table-cell',  customRender: (_v, c) => `${c.offerings_count}×` },
     {
       key: 'is_active',
       header: 'Status',
@@ -62,13 +61,11 @@ export default function CatalogPage() {
       header: '',
       align: 'right',
       customRender: (_v, c) => (
-        <Dropdown
-          position="left"
-          trigger={<Button size="xs" variant="ghost" square aria-label={`Actions for ${c.code}`} icon={getIconComponent('Settings', 14)} />}
-          items={[
-            { label: 'Edit', onClick: () => setEditing(c) },
-            { label: c.is_active ? 'Deactivate' : 'Activate', onClick: () => void toggleActive(c) },
-            { label: 'Delete', onClick: () => setDeleting(c) },
+        <RowActions
+          actions={[
+            { label: 'Edit', icon: 'Pencil', onClick: () => setEditing(c) },
+            { label: c.is_active ? 'Deactivate' : 'Activate', icon: 'Power', onClick: () => void toggleActive(c) },
+            { label: 'Delete', icon: 'Trash', danger: true, onClick: () => setDeleting(c) },
           ]}
         />
       ),

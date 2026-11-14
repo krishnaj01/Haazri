@@ -37,7 +37,7 @@ export default function ApprovalsPage() {
           </Typography>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {data.items.map((u) => (
             <Card key={u.id} bordered className="shadow-sm">
               <CardBody>

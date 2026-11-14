@@ -63,12 +63,12 @@ export const ImportReportModal: React.FC<{
       </div>
 
       {report.errors.length === 0 ? (
-        <Alert variant="success" className="mt-4" icon={getIconComponent('CircleCheck', 20)}>
+        <Alert variant="success" className="mt-4" icon={getIconComponent('CheckCircle', 20)}>
           {report.dry_run ? 'Every row is valid. Run the import to save them.' : 'Every valid row was saved.'}
         </Alert>
       ) : (
         <>
-          <Alert variant="warning" className="mt-4" icon={getIconComponent('TriangleAlert', 20)}>
+          <Alert variant="warning" className="mt-4" icon={getIconComponent('AlertTriangle', 20)}>
             {report.dry_run
               ? 'Rows with errors will be skipped. Fix them in your file and upload it again — rows already imported are skipped automatically.'
               : 'Rows with errors were not imported. Fix them in your file and upload it again — rows already imported are skipped automatically.'}

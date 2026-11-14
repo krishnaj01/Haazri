@@ -1,16 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Playwrite+AU+QLD:wght@100;200;300;400&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Courgette&display=swap');
 
 @import "tailwindcss";
 
 /*
  * Design tokens. Every colour, radius and border token comes from a DaisyUI theme (CSS
- * variables); typography tokens are the --font-* variables below (driven by the settings
- * panel). Components use semantic classes only (bg-base-100, text-primary, btn-primary…).
+ * variables); typography tokens are the --font-* variables below. Components use semantic classes only (bg-base-100, text-primary, btn-primary…).
  */
 /*
  * The template's components build DaisyUI classes dynamically (btn-${variant}, badge-${size}…),
@@ -22,7 +17,7 @@
 @source inline("loading-{spinner,dots,ring,ball,bars,infinity}");
 
 @plugin "daisyui" {
-  themes: all;
+  themes: false;
   logs: false;
 }
 
@@ -95,6 +90,18 @@
   --border: 1px;
   --depth: 1;
   --noise: 0;
+}
+
+/* Helper/error text under form controls (template markup): DaisyUI 5's .label is nowrap. */
+.label:has(> .label-text-alt) {
+  white-space: normal;
+}
+/* Field labels above form controls (template markup): one size everywhere. */
+.form-control > .label {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: color-mix(in oklch, var(--color-base-content) 80%, transparent);
 }
 
 .font-courgette {

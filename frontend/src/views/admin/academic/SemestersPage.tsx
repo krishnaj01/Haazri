@@ -2,12 +2,11 @@ import { useState } from 'react';
 
 import { academicApi } from '@/api';
 import { SemesterFormModal } from '@/components/academic';
-import { PageHeader, pageProps, ReasonModal } from '@/components/attendance';
+import { PageHeader, pageProps, ReasonModal, RowActions } from '@/components/attendance';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Dropdown } from '@/components/ui/Dropdown';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { Semester } from '@/types';
@@ -53,13 +52,11 @@ export default function SemestersPage() {
       header: '',
       align: 'right',
       customRender: (_v, s) => (
-        <Dropdown
-          position="left"
-          trigger={<Button size="xs" variant="ghost" square aria-label={`Actions for ${s.code}`} icon={getIconComponent('Settings', 14)} />}
-          items={[
-            { label: 'Edit', onClick: () => setEditing(s) },
-            ...(s.is_current ? [] : [{ label: 'Make current', onClick: () => void setCurrent(s) }]),
-            { label: 'Delete', onClick: () => setDeleting(s) },
+        <RowActions
+          actions={[
+            { label: 'Edit', icon: 'Pencil', onClick: () => setEditing(s) },
+            ...(s.is_current ? [] : [{ label: 'Make current', icon: 'CalendarCheck' as const, onClick: () => void setCurrent(s) }]),
+            { label: 'Delete', icon: 'Trash', danger: true, onClick: () => setDeleting(s) },
           ]}
         />
       ),

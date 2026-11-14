@@ -4,22 +4,23 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { sessionsApi } from '@/api';
 import { LiveCountBoard, ReasonModal, SessionStatusBadge } from '@/components/attendance';
 import { DynamicQR } from '@/components/attendance/DynamicQR';
-import { ThemeSelector } from '@/components/ThemeSelector';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { Typography } from '@/components/Typography';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { RadialProgress } from '@/components/ui/RadialProgress';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { invalidate, useApiQuery } from '@/hooks/useApiQuery';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useSessionSocket } from '@/hooks/useSessionSocket';
-import { useLiveSessionStore, useToastStore } from '@/store';
+import { useAuthStore, useLiveSessionStore, useToastStore } from '@/store';
 import { formatDuration, getIconComponent, toAppError } from '@/utils';
 
 const SOCKET_BADGE = {
   idle: { variant: 'neutral', label: 'Connecting' },
   connecting: { variant: 'neutral', label: 'Connecting' },
-  open: { variant: 'success', label: 'Live' },
+  open: { variant: 'success', label: 'Connected' },
   reconnecting: { variant: 'warning', label: 'Reconnecting' },
   closed: { variant: 'neutral', label: 'Offline' },
 } as const;
@@ -30,6 +31,8 @@ export default function LiveSessionPage() {
   const navigate = useNavigate();
   const { addToast } = useToastStore();
   const live = useLiveSessionStore();
+  const detailPath = `${useAuthStore((s) => s.user?.role) === 'ADMIN' ? '/admin' : '/professor'}/sessions/${sessionId}`;
+  const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
   const { data: fetched } = useApiQuery(`session:${sessionId}`, () => sessionsApi.get(sessionId), { tags: ['sessions'] });
   const session = live.session?.id === sessionId ? live.session : fetched;
   const isLive = session?.status === 'ACTIVE' || session?.status === 'FINAL_VERIFICATION';
@@ -40,6 +43,11 @@ export default function LiveSessionPage() {
     if (fetched) useLiveSessionStore.getState().open(fetched);
   }, [fetched]);
   useEffect(() => () => useLiveSessionStore.getState().leave(), []);
+  useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
   useEffect(() => {
     if (session) document.title = `${session.course_code} · live`;
   }, [session]);
@@ -70,28 +78,36 @@ export default function LiveSessionPage() {
   return (
     <div className="flex min-h-screen flex-col bg-base-200">
       <header className="navbar gap-3 border-b border-base-300 bg-base-100 px-4 sm:px-6">
-        <Button variant="ghost" square size="sm" aria-label="Back to lecture" icon={getIconComponent('ChevronLeft', 18)} onClick={() => navigate(`/professor/sessions/${sessionId}`)} />
+        <Button variant="ghost" square size="sm" aria-label="Back to lecture" icon={getIconComponent('ChevronLeft', 18)} onClick={() => navigate(detailPath)} />
         <div className="min-w-0 flex-1">
           <Typography variant="h5" className="truncate font-semibold">
             {session ? `${session.course_code} · ${session.course_name}` : 'Loading…'}
           </Typography>
         </div>
-        {session && <SessionStatusBadge status={session.status} />}
-        <Badge variant={socketBadge.variant} className="gap-1">
-          <span className={`status status-xs bg-current ${live.socket === 'open' ? 'animate-pulse' : ''}`} />
-          {socketBadge.label}
-        </Badge>
-        <Button
-          variant="ghost"
-          square
-          size="sm"
-          aria-label="Full screen"
-          icon={getIconComponent('Maximize', 18)}
-          onClick={() => void document.documentElement.requestFullscreen?.().catch(() => undefined)}
-        />
-        <div className="hidden sm:block">
-          <ThemeSelector />
-        </div>
+        {session && (
+          <span className="hidden sm:inline-flex">
+            <SessionStatusBadge status={session.status} />
+          </span>
+        )}
+        <Tooltip tip={`Live updates: ${socketBadge.label.toLowerCase()}`}>
+          <Badge variant={socketBadge.variant} className="gap-1" aria-label={`Live updates: ${socketBadge.label}`}>
+            <span className={`status status-xs bg-current ${live.socket === 'open' ? 'animate-pulse' : ''}`} />
+            <span className="hidden sm:inline">{socketBadge.label}</span>
+          </Badge>
+        </Tooltip>
+        <Tooltip tip={fullscreen ? 'Exit full screen' : 'Full screen'}>
+          <Button
+            variant="ghost"
+            square
+            size="sm"
+            aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
+            icon={getIconComponent(fullscreen ? 'Minimize' : 'Maximize', 18)}
+            onClick={() =>
+              void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)
+            }
+          />
+        </Tooltip>
+        <ThemeToggle />
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center gap-8 p-4 sm:p-8 lg:flex-row lg:gap-12">
@@ -104,7 +120,7 @@ export default function LiveSessionPage() {
             <Typography variant="body2" className="text-base-content/60">
               Scans are no longer accepted.
             </Typography>
-            <LinkButton to={`/professor/sessions/${sessionId}`}>View attendance</LinkButton>
+            <LinkButton to={detailPath}>View attendance</LinkButton>
           </div>
         ) : session?.status === 'CREATED' ? (
           <div className="flex flex-col items-center gap-3 text-center">

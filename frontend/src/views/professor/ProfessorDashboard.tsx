@@ -34,14 +34,14 @@ export default function ProfessorDashboard() {
           </Button>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatTile title="My courses" value={courses?.total ?? 0} icon="GraduationCap" loading={loadingCourses} />
         <StatTile title="Open lectures" value={open?.total ?? 0} icon="Radio" tone="success" />
         <StatTile title="Lectures held" value={closed?.total ?? 0} icon="Presentation" tone="info" />
       </div>
 
       {open?.items.length ? (
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           {open.items.map((s) => (
             <Card key={s.id} bordered className="border-primary/40 shadow-md">
               <CardBody>

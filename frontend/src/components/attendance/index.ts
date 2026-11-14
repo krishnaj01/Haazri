@@ -5,6 +5,7 @@ export * from '@/components/attendance/DeviceComponents';
 export * from '@/components/attendance/DeviceRequestsBoard';
 export * from '@/components/attendance/PageHeader';
 export * from '@/components/attendance/ReasonModal';
+export * from '@/components/attendance/RowActions';
 export * from '@/components/attendance/StatTile';
 export * from '@/components/attendance/StatusBadges';
 export * from '@/components/attendance/Tables';

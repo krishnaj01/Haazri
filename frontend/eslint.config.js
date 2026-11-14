@@ -38,7 +38,6 @@ export default tseslint.config(
     files: [
       'src/components/ui/**/*.tsx',
       'src/components/customComponents/**/*.tsx',
-      'src/components/SettingsPanel.tsx',
       'src/components/SplashScreen.tsx',
       'src/features/modals/**/*.{ts,tsx}',
     ],

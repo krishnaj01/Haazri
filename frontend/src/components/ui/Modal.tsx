@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 interface ModalProps {
   isOpen: boolean;
@@ -27,6 +27,13 @@ export const Modal: React.FC<ModalProps> = ({
   backdrop = true,
   responsive = false,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   const classes = [
     'modal',
     isOpen && 'modal-open',
@@ -35,10 +42,12 @@ export const Modal: React.FC<ModalProps> = ({
   ].filter(Boolean).join(' ');
 
   return (
-    <div className={classes}>
+    <div className={classes} role="dialog" aria-modal={isOpen || undefined}>
       <div className="modal-box relative max-h-[90vh]">
         <button
-          className="btn btn-sm btn-circle absolute right-2 top-2"
+          type="button"
+          aria-label="Close"
+          className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
           onClick={onClose}
         >
           ✕

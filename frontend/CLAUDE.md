@@ -8,17 +8,20 @@ Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-or
 - `src/api/*` — one module per backend domain (`authApi`, `devicesApi`, `adminApi`, `academicApi`, `sessionsApi`, `attendanceApi`).
 - `src/core/apiClient.ts` — Axios client. Access token **in memory only**; refresh via the httpOnly cookie, single-flight + Web Locks (refresh tokens rotate; reuse revokes the session). Rejects with `ApiError {code, message, status}`.
 - `src/hooks/useApiQuery.ts` — `useApiQuery(key, fetcher, {tags, pollMs, enabled})` + `useApiMutation(fn, tags)`; mutations invalidate tags (`invalidate(...)`).
-- `src/store/` — Zustand: `AuthStore` (status/user, never persisted), `liveSessionStore` (projector WS state), `scanStore` (scan → passkey → verify), plus template `Toast`/`Loading`/`Typography` providers.
-- `src/components/ui/*` + `customComponents/Infinity*` — the template's DaisyUI kit (Button gained `icon`, `LinkButton`, `AnchorButton`; InfinityTable gained `onRowClick`/empty copy). `components/attendance/*` — our domain components built from it.
+- `src/store/` — Zustand: `AuthStore` (status/user, never persisted), `liveSessionStore` (projector WS state), `scanStore` (scan → passkey → verify), plus template `Toast`/`Loading` providers; `hooks/useTheme` is the light/dark toggle.
+- `src/components/ui/*` + `customComponents/Infinity*` — the template's DaisyUI kit (Button gained `icon`, `LinkButton`, `AnchorButton`; InfinityTable gained `onRowClick`/empty copy). `components/attendance/*` — our domain components built from it (row buttons: `RowActions`, never a gear dropdown).
+- Shell (`layouts/PrivateLayout`): role sidebar (sections from `navigation.ts`, collapsible, drawer on mobile) + top bar (breadcrumbs, `ThemeToggle`, account menu with sign-out). No settings panel, no footer.
+- `Tooltip` and `Select` menus render in a portal with fixed positioning, so tables/modals/the sidebar can't clip them.
 - `src/views/{auth,student,professor,shared,admin,system}` — pages, lazy-loaded in `routes/CommonRoutes.tsx` (lazy components declared at module level).
 - `src/config/navigation.ts` — per-role sidebar menus + `homePathFor` (the template fetched menus from an API).
 
 ## Rules
-- Design tokens = DaisyUI theme variables in `src/index.css` (`attendance` / `attendance-dark` brand themes + all built-ins). Use semantic classes (`bg-base-100`, `text-primary`, `btn-primary`…), never raw colours.
+- Design tokens = DaisyUI theme variables in `src/index.css`. Only the `attendance` / `attendance-dark` brand themes exist (built-ins disabled); fonts and type scale are fixed. Use semantic classes (`bg-base-100`, `text-primary`, `btn-primary`…), never raw colours.
 - Template components build classes dynamically (`btn-${variant}`); new variants must be added to the `@source inline(...)` safelist in `index.css`.
 - Icons: react-icons Lucide set via `getIconComponent(name)` (registry in `utils/utilityFunction.ts`) or direct `react-icons/lu` imports — no `lucide-react`, no hand-written SVG.
 - `@/` path aliases only (ESLint blocks relative imports). Views/layouts/attendance components may not render raw HTML controls (ESLint).
-- Template-inherited folders (`components/ui`, `customComponents`, `features/modals`, SettingsPanel, SplashScreen) keep their loose typing as lint **warnings**; new code is strict.
+- Template-inherited folders (`components/ui`, `customComponents`, `features/modals`, SplashScreen) keep their loose typing as lint **warnings**; new code is strict.
+- Responsive grids need an explicit base `grid-cols-1` (an implicit track stretches to its content on phones); secondary table columns get `className: 'hidden md:table-cell'`.
 - `QRScanner`/`DynamicQR` are imported directly (not via the barrel) so camera/QR libs stay in their page chunks.
 
 ## Academic admin

@@ -40,7 +40,7 @@ export default function OnboardingPage() {
   return (
     <AuthShell title={`Hi ${user?.name.split(' ')[0] ?? 'there'} 👋`} subtitle="Tell us how you'll use the attendance system.">
       <div className="space-y-4">
-        <div role="radiogroup" aria-label="Account type" className="grid gap-3">
+        <div role="radiogroup" aria-label="Account type" className="grid grid-cols-1 gap-3">
           {OPTIONS.map((o) => {
             const selected = choice === o.value;
             return (

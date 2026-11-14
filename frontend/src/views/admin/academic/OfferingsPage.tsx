@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { academicApi } from '@/api';
 import { OfferingFormModal } from '@/components/academic';
-import { PageHeader, pageProps } from '@/components/attendance';
+import { PageHeader, pageProps, RowActions } from '@/components/attendance';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
@@ -47,10 +47,11 @@ export default function OfferingsPage() {
         </div>
       ),
     },
-    { key: 'semester', header: 'Semester', customRender: (_v, o) => o.semester.name },
+    { key: 'semester', header: 'Semester', className: 'hidden md:table-cell', customRender: (_v, o) => o.semester.name },
     {
       key: 'professors',
       header: 'Professors',
+      className: 'hidden sm:table-cell',
       customRender: (_v, o) => (
         <div className="flex flex-wrap gap-1">
           {o.professors.map((p) => (
@@ -65,7 +66,16 @@ export default function OfferingsPage() {
     {
       key: 'is_active',
       header: 'Status',
+      className: 'hidden md:table-cell',
       customRender: (_v, o) => <Badge size="sm" variant={o.is_active ? 'success' : 'neutral'} outline>{o.is_active ? 'Active' : 'Inactive'}</Badge>,
+    },
+    {
+      key: 'actions',
+      header: '',
+      align: 'right',
+      customRender: (_v, o) => (
+        <RowActions actions={[{ label: 'Manage offering', icon: 'Pencil', onClick: () => navigate(`/admin/offerings/${o.id}`) }]} />
+      ),
     },
   ];
 

@@ -2,10 +2,9 @@ export * from '@/components/BrandLogo';
 export * from '@/components/FullPageLoader';
 export * from '@/components/PrivateNavbar';
 export * from '@/components/ScreenLoader';
-export * from '@/components/SettingsPanel';
 export * from '@/components/Sidebar';
+export * from '@/components/ThemeToggle';
 export * from '@/components/SplashScreen';
-export * from '@/components/ThemeSelector';
 export * from '@/components/Typography';
 
 // Form controls
@@ -31,7 +30,6 @@ export * from '@/components/ui/Collapse';
 export * from '@/components/ui/Divider';
 export * from '@/components/ui/Drawer';
 export * from '@/components/ui/Hero';
-export * from '@/components/ui/IconButton';
 export * from '@/components/ui/Modal';
 export * from '@/components/ui/SearchBar';
 export * from '@/components/ui/Stats';
@@ -61,5 +59,4 @@ export * from '@/components/ui/Tooltip';
 // Custom (Infinity) components
 export * from '@/components/customComponents/InfinityForm';
 export * from '@/components/customComponents/InfinityIcons';
-export * from '@/components/customComponents/InfinitySheet';
 export * from '@/components/customComponents/InfinityTable';

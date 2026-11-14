@@ -1,8 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { SearchBar } from '@/components/ui/SearchBar'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Chip } from '@/components/ui/Chip'
 import { Typography } from '@/components/Typography'
+import { getIconComponent } from '@/utils/utilityFunction'
 
 type SelectSize = 'xs' | 'sm' | 'md' | 'lg'
 type SelectVariant = 'bordered' | 'ghost' | 'primary' | 'secondary' | 'accent' | 'info' | 'success' | 'warning' | 'error'
@@ -33,7 +35,7 @@ export const Select: React.FC<SelectProps> = ({
   size = 'md',
   variant = 'bordered',
   options,
-  placeholder = 'Select an option...',
+  placeholder = 'Select…',
   multiSelect = false,
   value,
   onChange,
@@ -43,6 +45,9 @@ export const Select: React.FC<SelectProps> = ({
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedValues, setSelectedValues] = useState<string[]>([])
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({ visibility: 'hidden' })
 
   // Filter options based on search term
   const filteredOptions = options.filter(option =>
@@ -53,7 +58,8 @@ export const Select: React.FC<SelectProps> = ({
   // Handle clicking outside to close dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      if (dropdownRef.current && !dropdownRef.current.contains(target) && !menuRef.current?.contains(target)) {
         setIsOpen(false)
         setSearchTerm('')
       }
@@ -64,6 +70,34 @@ export const Select: React.FC<SelectProps> = ({
       document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [])
+
+  // The menu is portalled with fixed positioning so modals and scroll containers can't clip it.
+  useLayoutEffect(() => {
+    if (!isOpen || !triggerRef.current) return
+    const place = () => {
+      const r = triggerRef.current!.getBoundingClientRect()
+      const below = window.innerHeight - r.bottom
+      const menuHeight = menuRef.current?.offsetHeight ?? 320
+      const up = below < Math.min(menuHeight, 320) + 8 && r.top > below
+      setMenuStyle({
+        left: r.left,
+        width: r.width,
+        ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+        visibility: 'visible',
+      })
+    }
+    place()
+    const onScroll = (e: Event) => {
+      if (menuRef.current?.contains(e.target as Node)) return
+      place()
+    }
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [isOpen, searchTerm])
 
   // Update selectedValues when value prop changes
   useEffect(() => {
@@ -127,9 +161,14 @@ export const Select: React.FC<SelectProps> = ({
     className
   ].filter(Boolean).join(' ')
 
-  const displayText = selectedValues.length > 0
+  // An option whose value is '' (e.g. "All departments") is a real choice, not "nothing selected".
+  const emptyOption = options.find(opt => opt.value === '')
+  const hasSelection = selectedValues.length > 0
+  const displayText = hasSelection
     ? (multiSelect ? `${selectedValues.length} selected` : getSelectedLabels()[0])
-    : placeholder
+    : (!multiSelect && emptyOption ? emptyOption.label : placeholder)
+  const showSearch = options.length > 8
+  const isSelected = (val: string) => selectedValues.includes(val) || (!multiSelect && !hasSelection && val === '')
 
   return (
     <div className="form-control w-full">
@@ -142,10 +181,19 @@ export const Select: React.FC<SelectProps> = ({
       <div ref={dropdownRef} className="relative">
         {/* Select Input */}
         <div
+          ref={triggerRef}
+          role="combobox"
+          aria-expanded={isOpen}
+          aria-label={label ?? placeholder}
+          tabIndex={0}
           className={`${selectClasses} flex items-center justify-between cursor-pointer`}
           onClick={() => setIsOpen(!isOpen)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsOpen(!isOpen) }
+            if (e.key === 'Escape') setIsOpen(false)
+          }}
         >
-          <span className={selectedValues.length > 0 ? '' : 'text-base-content/50'}>
+          <span className={`truncate ${hasSelection || (!multiSelect && emptyOption) ? '' : 'text-base-content/50'}`}>
             {displayText}
           </span>
         </div>
@@ -170,37 +218,45 @@ export const Select: React.FC<SelectProps> = ({
         )}
 
         {/* Dropdown Content */}
-        {isOpen && (
-          <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-80 overflow-hidden">
-            {/* Search Bar */}
-            <div className="p-3 border-b border-base-300">
-              <SearchBar
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search options..."
-                width="w-full"
-              />
-            </div>
+        {isOpen && createPortal(
+          <div ref={menuRef} style={menuStyle} className="fixed z-[1000] bg-base-100 text-base-content border border-base-300 rounded-lg shadow-lg max-h-80 overflow-hidden">
+            {showSearch && (
+              <div className="p-2 border-b border-base-300">
+                <SearchBar
+                  autoFocus
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onClear={() => setSearchTerm('')}
+                  placeholder="Search…"
+                  width="w-full"
+                />
+              </div>
+            )}
 
             {/* Options List */}
-            <div className="max-h-48 overflow-y-auto">
+            <div role="listbox" className="max-h-60 overflow-y-auto py-1">
               {filteredOptions.length > 0 ? (
                 filteredOptions.map((option) => (
                   <div
                     key={option.value}
-                    className={`p-3 hover:bg-base-200 cursor-pointer flex items-center gap-3 ${option.disabled ? 'opacity-50 cursor-not-allowed' : ''
+                    role="option"
+                    aria-selected={isSelected(option.value)}
+                    className={`px-3 py-2 hover:bg-base-200 cursor-pointer flex items-center gap-3 ${isSelected(option.value) && !multiSelect ? 'bg-primary/10 font-medium' : ''} ${option.disabled ? 'opacity-50 cursor-not-allowed' : ''
                       }`}
                     onClick={() => !option.disabled && handleOptionSelect(option.value)}
                   >
-                    <Checkbox
-                      checked={selectedValues.includes(option.value)}
-                      onChange={() => !option.disabled && handleOptionSelect(option.value)}
-                      disabled={option.disabled}
-                      size="sm"
-                    />
-                    <Typography variant="body2">
+                    {multiSelect && (
+                      <Checkbox
+                        checked={selectedValues.includes(option.value)}
+                        onChange={() => !option.disabled && handleOptionSelect(option.value)}
+                        disabled={option.disabled}
+                        size="sm"
+                      />
+                    )}
+                    <Typography variant="body2" className="flex-1 truncate">
                       {option.label}
                     </Typography>
+                    {!multiSelect && isSelected(option.value) && getIconComponent('Check', 16, 'text-primary shrink-0')}
                   </div>
                 ))
               ) : (
@@ -213,7 +269,7 @@ export const Select: React.FC<SelectProps> = ({
             </div>
 
             {/* Clear Button */}
-            {selectedValues.length > 0 && (
+            {multiSelect && selectedValues.length > 0 && (
               <div className="p-3 border-t border-base-300">
                 <button
                   type="button"
@@ -224,7 +280,8 @@ export const Select: React.FC<SelectProps> = ({
                 </button>
               </div>
             )}
-          </div>
+          </div>,
+          document.body
         )}
       </div>
 

@@ -80,7 +80,7 @@ export default function DevicePage() {
       {loading || !data ? (
         <div className="skeleton h-64 w-full" />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
           <div className="flex flex-col gap-6 lg:col-span-3">
             {data.can_register ? (
               <>

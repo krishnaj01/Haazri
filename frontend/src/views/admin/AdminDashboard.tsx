@@ -27,7 +27,7 @@ export default function AdminDashboard() {
           </span>
         </Alert>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatTile title="Students" value={role.STUDENT ?? 0} icon="Users" loading={loading} />
         <StatTile title="Professors" value={role.PROFESSOR ?? 0} icon="GraduationCap" tone="info" loading={loading} />
         <StatTile title="Courses this semester" value={offerings?.total ?? 0} icon="BookOpen" tone="accent" />

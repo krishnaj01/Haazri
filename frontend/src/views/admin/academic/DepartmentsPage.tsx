@@ -2,10 +2,9 @@ import { useState } from 'react';
 
 import { academicApi } from '@/api';
 import { DepartmentFormModal } from '@/components/academic';
-import { PageHeader, pageProps, ReasonModal } from '@/components/attendance';
+import { PageHeader, pageProps, ReasonModal, RowActions } from '@/components/attendance';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Button } from '@/components/ui/Button';
-import { Dropdown } from '@/components/ui/Dropdown';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { Department } from '@/types';
@@ -31,12 +30,10 @@ export default function DepartmentsPage() {
       header: '',
       align: 'right',
       customRender: (_v, d) => (
-        <Dropdown
-          position="left"
-          trigger={<Button size="xs" variant="ghost" square aria-label={`Actions for ${d.code}`} icon={getIconComponent('Settings', 14)} />}
-          items={[
-            { label: 'Rename', onClick: () => setEditing(d) },
-            { label: 'Delete', onClick: () => setDeleting(d) },
+        <RowActions
+          actions={[
+            { label: 'Edit', icon: 'Pencil', onClick: () => setEditing(d) },
+            { label: 'Delete', icon: 'Trash', danger: true, onClick: () => setDeleting(d) },
           ]}
         />
       ),
