@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { BrandLogo } from '@/components/BrandLogo'
+import { BrandLogo, BrandName } from '@/components/BrandLogo'
 import { Progress } from '@/components/ui/Progress'
 import { Typography } from '@/components/Typography'
-import { env } from '@/config/env'
 
 interface SplashScreenProps {
   onComplete: () => void
@@ -109,17 +108,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <div className="relative">
             <BrandLogo size={88} />
           </div>
-          <Typography
-            variant="h1"
-            className="font-brand text-6xl font-extrabold tracking-tight text-primary"
-            component="div"
-          >
-            {env.shortName.split('').map((ch, i) => (
-              <span key={i} className="inline-block animate-text-wave" style={{ animationDelay: `${i * 0.08}s` }}>
-                {ch}
-              </span>
-            ))}
-          </Typography>
+          <BrandName fontSize={64} className="animate-text-wave text-primary" />
         </div>
 
         {/* Subtitle */}

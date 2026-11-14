@@ -23,7 +23,7 @@ Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-or
 - Template-inherited folders (`components/ui`, `customComponents`, `features/modals`, SplashScreen) keep their loose typing as lint **warnings**; new code is strict.
 - Responsive grids need an explicit base `grid-cols-1` (an implicit track stretches to its content on phones); secondary table columns get `className: 'hidden md:table-cell'`.
 - `QRScanner`/`DynamicQR` are imported directly (not via the barrel) so camera/QR libs stay in their page chunks.
-- Brand: `components/BrandLogo` — `BrandLogo` (scan-line mark) and `Wordmark` (mark + "Haazri" in `.font-brand`/Baloo 2, solid `text-primary`, optional "IIT BHILAI" tagline). No gradients on the brand.
+- Brand: `components/BrandLogo` — `BrandLogo` (scanner corners + tick, flat, one colour), `BrandName` ("हा Ẓ री": Baloo 2 Devanagari with a drawn Z whose top bar is level with the headline, stem-weight strokes, a small gap each side, nukta dot) and `Wordmark` (both + optional "IIT BHILAI"). One colour (`text-primary`), no gradients, no box around the name. `public/favicon.svg` = the mark. Page titles keep the plain text "Haazri".
 - Charts: ECharts (tree-shaken in `components/charts/echarts.ts`), imported directly by the dashboards only so it stays
   out of the main/scan bundles. Build options with `components/charts/options.ts`; colours from `useChartColors()`
   (palette validated with the dataviz validator for both themes). Every chart sits in a `ChartCard` with a table view;
