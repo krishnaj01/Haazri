@@ -30,12 +30,16 @@ const Z_POINTS = [
 ].map((p) => p.join(',')).join(' ');
 
 /** The name as drawn: Devanagari "हा" + a Latin Z with a nukta + "री", in one colour and weight. */
-export const BrandName: React.FC<{ fontSize: number; className?: string }> = ({ fontSize, className = 'text-primary' }) => (
+export const BrandName: React.FC<{ fontSize: number; className?: string; lineHeight?: number }> = ({
+  fontSize,
+  className = 'text-primary',
+  lineHeight = 1.25,
+}) => (
   <span
     role="img"
     aria-label={env.shortName}
     className={`font-brand inline-block font-extrabold whitespace-nowrap ${className}`}
-    style={{ fontSize, lineHeight: 1.25 }}
+    style={{ fontSize, lineHeight }}
   >
     <span aria-hidden lang="hi">हा</span>
     <svg
@@ -69,20 +73,19 @@ interface WordmarkProps {
   className?: string;
 }
 
-/** Square mark + the drawn name, optional small-caps "IIT Bhilai". */
+/** Square mark + the drawn name; with a tagline the text column is exactly as tall as the mark. */
 export const Wordmark: React.FC<WordmarkProps> = ({ size = 32, tagline = true, className = '' }) => (
   <span className={`inline-flex min-w-0 items-center gap-2 ${className}`}>
     <BrandLogo size={size} />
-    <span className="flex min-w-0 flex-col leading-none">
-      <BrandName fontSize={size * 0.85} />
-      {tagline && (
-        <span
-          className="mt-1.5 block truncate font-semibold tracking-[0.18em] text-base-content/50 uppercase"
-          style={{ fontSize: Math.max(9, size * 0.28) }}
-        >
+    {tagline ? (
+      <span className="flex min-w-0 flex-col justify-between" style={{ height: size }}>
+        <BrandName fontSize={size * 0.66} lineHeight={0.95} />
+        <span className="block truncate leading-none font-semibold tracking-[0.18em] text-base-content/50 uppercase" style={{ fontSize: Math.max(8, size * 0.24) }}>
           IIT Bhilai
         </span>
-      )}
-    </span>
+      </span>
+    ) : (
+      <BrandName fontSize={size * 0.8} lineHeight={1} />
+    )}
   </span>
 );
