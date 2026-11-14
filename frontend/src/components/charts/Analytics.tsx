@@ -5,11 +5,12 @@ import { UserCell } from '@/components/attendance/UserCell';
 import { Legend } from '@/components/charts/ChartCard';
 import { ATTENDANCE_THRESHOLD, pct, useChartColors } from '@/components/charts/theme';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { STREAK_ALERT } from '@/config/runtime';
 import { useTheme } from '@/hooks/useTheme';
 import type { LectureOutcome, Projection, SlotPoint, StudentStanding } from '@/types';
 import { formatDate, formatTime, getIconComponent } from '@/utils';
 
-export const STREAK_ALERT = 3;
+export { STREAK_ALERT };
 
 /** "You can miss 2 more lectures" / "Attend the next 4 in a row to reach 75%". */
 export function projectionText(p: Projection, who: 'you' | 'they' = 'you'): string | null {

@@ -28,15 +28,17 @@ export const Textarea: React.FC<TextareaProps> = ({
     'w-full',
     className
   ].filter(Boolean).join(' ');
+  const autoId = React.useId();
+  const id = props.id ?? autoId;
 
   return (
     <div className="form-control w-full">
       {label && (
-        <label className="label">
+        <label className="label" htmlFor={id}>
           <span className="label-text">{label}</span>
         </label>
       )}
-      <textarea className={textareaClasses} {...props} />
+      <textarea className={textareaClasses} {...props} id={id} />
       {(error || helperText) && (
         <label className="label">
           <span className={`label-text-alt ${error ? 'text-error' : ''}`}>

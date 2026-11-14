@@ -8,8 +8,18 @@ professor roster + CSV, expiry of unconfirmed records.
 2. `POST /attendance/scan/verify {session_id, phase, assertion}` → GETDEL challenge, auth verifies assertion, session re-validates at the stored `scanned_at`, then START: `INSERT … ON CONFLICT DO NOTHING`; FINAL: `SELECT … FOR UPDATE`, TEMPORARY→CONFIRMED. Publishes counts.
 Any failure: rollback, audit `SCAN_REJECTED`, re-raise (attendance untouched).
 
+## Manual attendance (`services/manual_service.py`)
+`POST /attendance/sessions/{id}/manual {roll_nos}` — permission `attendance:mark_manual` (professors only; the
+lecture's own professors, others 404). Rolls are trimmed/upper-cased/de-duplicated, resolved via academic
+`/internal/students/by-roll`; enrolled only unless the lecture is open to all. Any lecture state. No row →
+INSERT CONFIRMED `source=MANUAL, marked_by`; TEMPORARY/EXPIRED → CONFIRMED in place (`marked_by` set, scan
+evidence kept). Per roll: `marked | confirmed | already_confirmed | not_found | not_enrolled`. Audits
+`ATTENDANCE_MARKED_MANUALLY`, adds an event, publishes counts. Manual rows have no `start_scanned_at`, so
+check-in delay stats skip them.
+
 ## Tables
-`attendance` (UNIQUE(student_id, lecture_session_id); start/final scanned_at + received_at; token hashes),
+`attendance` (UNIQUE(student_id, lecture_session_id); start/final scanned_at + received_at; token hashes;
+`source` SCAN|MANUAL + `marked_by`; check `scan_evidence` requires the scan columns for SCAN rows),
 `attendance_events`.
 
 ## Reports

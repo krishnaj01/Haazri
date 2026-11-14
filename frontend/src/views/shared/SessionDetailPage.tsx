@@ -2,7 +2,15 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { attendanceApi, sessionsApi, type SessionTransition } from '@/api';
-import { LiveCountBoard, PageHeader, ReasonModal, RosterTable, SessionStatusBadge, UserCell } from '@/components/attendance';
+import {
+  LiveCountBoard,
+  ManualAttendanceModal,
+  PageHeader,
+  ReasonModal,
+  RosterTable,
+  SessionStatusBadge,
+  UserCell,
+} from '@/components/attendance';
 import { ChartCard } from '@/components/charts/ChartCard';
 import { EChart } from '@/components/charts/EChart';
 import { SegmentedBar } from '@/components/charts/Figures';
@@ -12,14 +20,22 @@ import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
+import { appConfig } from '@/config/runtime';
 import { invalidate, useApiQuery } from '@/hooks/useApiQuery';
+import { useNow } from '@/hooks/useNow';
 import { useAuthStore, useToastStore } from '@/store';
-import { formatDateTime, getIconComponent, toAppError, type IconName } from '@/utils';
+import { formatDateTime, formatTime, getIconComponent, toAppError, type IconName } from '@/utils';
 
 const ACTION: Record<SessionTransition, { title: string; body: string; label: string; icon: IconName }> = {
   start: { title: 'Start this lecture?', body: 'Students can check in as soon as the QR is shown.', label: 'Start', icon: 'Play' },
   end: { title: 'Open final verification?', body: 'Students who checked in must scan the final QR within the window.', label: 'Open final check', icon: 'Power' },
   close: { title: 'Close this lecture?', body: 'No more scans will be accepted. Unconfirmed students will be marked incomplete.', label: 'Close lecture', icon: 'Power' },
+  'reopen-check-in': {
+    title: 'Reopen check-in?',
+    body: `The check-in QR is shown again for ${Math.round(appConfig.check_in_window_seconds / 60)} minutes.`,
+    label: 'Reopen check-in',
+    icon: 'RotateCcw',
+  },
 };
 
 export default function SessionDetailPage() {
@@ -35,6 +51,8 @@ export default function SessionDetailPage() {
   });
   const [confirm, setConfirm] = useState<SessionTransition | null>(null);
   const [busy, setBusy] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+  const now = useNow(5000, session?.status === 'ACTIVE');
   const navigate = useNavigate();
   const c = useChartColors();
   const { data: course } = useApiQuery(
@@ -46,8 +64,11 @@ export default function SessionDetailPage() {
     if (!session?.started_at || !roster) return null;
     const start = Date.parse(session.started_at);
     const minutes = (iso: string) => Math.max(0, (Date.parse(iso) - start) / 60000);
+    const scanned = roster.records.filter((r) => r.start_scanned_at);
     return {
-      checkins: roster.records.map((r) => minutes(r.start_scanned_at)),
+      // Manual records have no scan time, so they aren't arrivals.
+      checkins: scanned.map((r) => minutes(r.start_scanned_at as string)),
+      scanned,
       confirmed: roster.records.filter((r) => r.final_scanned_at).map((r) => minutes(r.final_scanned_at as string)),
       finalOpened: session.ended_at ? minutes(session.ended_at) : null,
       total: roster.records.length + roster.absent.length,
@@ -73,6 +94,13 @@ export default function SessionDetailPage() {
   if (!session) return <div className="skeleton m-6 h-96" />;
   const next: SessionTransition | null =
     session.status === 'CREATED' ? 'start' : session.status === 'ACTIVE' ? 'end' : session.status === 'FINAL_VERIFICATION' ? 'close' : null;
+  const checkInClosed = session.status === 'ACTIVE' && session.check_in_closes_at != null && Date.parse(session.check_in_closes_at) <= now;
+  const isProfessor = role === 'PROFESSOR';
+  // Check-in ends at its timer or when the final check opens, whichever came first.
+  const checkInEndMs = [session.check_in_closes_at, session.ended_at]
+    .filter((d): d is string => Boolean(d))
+    .map(Date.parse)
+    .reduce<number | null>((a, b) => (a == null ? b : Math.min(a, b)), null);
 
   return (
     <div className="p-4 sm:p-6">
@@ -90,10 +118,20 @@ export default function SessionDetailPage() {
         }
         actions={
           <>
-            {live && role === 'PROFESSOR' && (
+            {live && isProfessor && (
               <LinkButton to={`/professor/sessions/${session.id}/live`} icon={getIconComponent('Radio', 16)}>
                 Live screen
               </LinkButton>
+            )}
+            {isProfessor && (
+              <Button variant="neutral" outline icon={getIconComponent('UserPlus', 16)} onClick={() => setManualOpen(true)}>
+                Add attendance
+              </Button>
+            )}
+            {checkInClosed && (
+              <Button variant="neutral" outline icon={getIconComponent('RotateCcw', 16)} onClick={() => setConfirm('reopen-check-in')}>
+                Reopen check-in
+              </Button>
             )}
             {next && (
               <Button variant={next === 'close' ? 'error' : 'neutral'} outline={next !== 'close'} icon={getIconComponent(ACTION[next].icon, 16)} onClick={() => setConfirm(next)}>
@@ -113,9 +151,13 @@ export default function SessionDetailPage() {
         }
       />
       <Card bordered className="mb-6 shadow-sm">
-        <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ['Started', formatDateTime(session.started_at)],
+            [
+              session.status === 'ACTIVE' && checkInEndMs != null && checkInEndMs > now ? 'Check-in closes' : 'Check-in closed',
+              checkInEndMs != null ? formatTime(new Date(checkInEndMs).toISOString()) : '—',
+            ],
             ['Final check opened', formatDateTime(session.ended_at)],
             ['Closed', formatDateTime(session.closed_at)],
           ].map(([label, value]) => (
@@ -168,10 +210,10 @@ export default function SessionDetailPage() {
               { label: 'Confirmed', color: c.series2 },
             ]}
             empty={!timeline.checkins.length}
-            emptyText="No one has checked in yet."
+            emptyText={roster.records.length ? 'No scans — everyone here was added by roll number.' : 'No one has checked in yet.'}
             table={{
               columns: ['Student', 'Checked in (min)', 'Confirmed (min)'],
-              rows: roster.records.map((r, i) => [r.student?.name ?? r.student_id, timeline.checkins[i].toFixed(1), r.final_scanned_at ? ((Date.parse(r.final_scanned_at) - Date.parse(session.started_at as string)) / 60000).toFixed(1) : '—']),
+              rows: timeline.scanned.map((r, i) => [r.student?.name ?? r.student_id, timeline.checkins[i].toFixed(1), r.final_scanned_at ? ((Date.parse(r.final_scanned_at) - Date.parse(session.started_at as string)) / 60000).toFixed(1) : '—']),
             }}
           >
             <EChart option={timelineOption} label="Cumulative check-ins and confirmations since the lecture started" />
@@ -202,6 +244,7 @@ export default function SessionDetailPage() {
           </CardBody>
         </Card>
       )}
+      <ManualAttendanceModal isOpen={manualOpen} onClose={() => setManualOpen(false)} sessionId={session.id} courseCode={session.course_code} />
       <ReasonModal
         isOpen={Boolean(confirm)}
         onClose={() => setConfirm(null)}

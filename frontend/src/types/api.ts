@@ -273,6 +273,8 @@ export interface LectureSession {
   status: SessionStatus;
   created_at: string;
   started_at: string | null;
+  /** The check-in QR is shown (and accepted) until then; reopening moves it forward. */
+  check_in_closes_at: string | null;
   ended_at: string | null;
   final_verification_expires_at: string | null;
   closed_at: string | null;
@@ -298,6 +300,7 @@ export type SessionSocketMessage =
   | ({ type: 'qr' } & QRCode)
   | ({ type: 'counts' } & AttendanceCounts)
   | { type: 'status'; session: LectureSession }
+  | { type: 'qr_hidden'; reason: 'check_in_closed' }
   | { type: 'pong'; server_time: number };
 
 // ---- attendance ----
@@ -307,7 +310,12 @@ export interface AttendanceRecord {
   lecture_session_id: ID;
   offering_id: ID;
   status: AttendanceStatus;
-  start_scanned_at: string;
+  /** SCAN = QR + passkey; MANUAL = added by a professor by roll number. */
+  source: AttendanceSource;
+  /** Professor who added it by hand (MANUAL) or confirmed a check-in by hand. */
+  marked_by: ID | null;
+  /** Null for manual records (nobody scanned). */
+  start_scanned_at: string | null;
   started_at: string;
   final_scanned_at: string | null;
   confirmed_at: string | null;
@@ -353,6 +361,34 @@ export interface SessionRoster {
   counts: AttendanceCounts;
   records: SessionRosterRow[];
   absent: { id: ID; name: string; email: string; avatar_url?: string | null }[];
+}
+
+export type AttendanceSource = 'SCAN' | 'MANUAL';
+
+export type ManualOutcome = 'marked' | 'confirmed' | 'already_confirmed' | 'not_found' | 'not_enrolled';
+
+export interface ManualMarkResult {
+  roll_no: string;
+  outcome: ManualOutcome;
+  student: { id: ID; name: string; email: string; avatar_url?: string | null } | null;
+}
+
+export interface ManualMarkResponse {
+  results: ManualMarkResult[];
+  counts: AttendanceCounts;
+}
+
+/** GET /config: tunables from backend/config/haazri.yaml that the client shows. */
+export interface PublicConfig {
+  attendance_threshold: number;
+  at_risk_min_lectures: number;
+  streak_alert: number;
+  qr_rotation_seconds: number;
+  check_in_window_seconds: number;
+  final_window_seconds: number;
+  min_final_window_seconds: number;
+  max_final_window_seconds: number;
+  report_timezone: string;
 }
 
 export interface ScanOptionsResponse {

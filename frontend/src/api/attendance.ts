@@ -4,6 +4,7 @@ import type {
   CourseSummary,
   MyAttendance,
   CourseStanding,
+  ManualMarkResponse,
   MyStats,
   OfferingStats,
   Page,
@@ -29,5 +30,8 @@ export const attendanceApi = {
   myCourse: (offeringId: string) => apiClient.get<CourseStanding>(`/attendance/me/offerings/${offeringId}`),
   studentReport: (studentId: string) => apiClient.get<StudentReport>(`/attendance/stats/students/${studentId}`),
   roster: (sessionId: string) => apiClient.get<SessionRoster>(`/attendance/sessions/${sessionId}`),
+  /** Professor only: mark students present (CONFIRMED) by roll number, any lecture state. */
+  markManual: (sessionId: string, roll_nos: string[]) =>
+    apiClient.post<ManualMarkResponse>(`/attendance/sessions/${sessionId}/manual`, { roll_nos }),
   exportCsv: (sessionId: string) => apiClient.download(`/attendance/sessions/${sessionId}/export.csv`, 'attendance.csv'),
 };

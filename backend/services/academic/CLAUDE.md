@@ -34,5 +34,6 @@ sign-in replaces it.
 ## Internal API (for session/attendance)
 `GET /internal/offerings/{id}`, `POST /internal/offerings/lookup`, `GET
 /internal/offerings/{id}/roster`, `POST /internal/enrollments/check`, `GET
-/internal/students/{id}/offerings`. Calls session `GET /internal/offerings/{id}/lecture-count`
+/internal/students/{id}/offerings`, `POST /internal/students/by-roll` (case-insensitive roll → student id,
+students only). Calls session `GET /internal/offerings/{id}/lecture-count`
 before deleting an offering.

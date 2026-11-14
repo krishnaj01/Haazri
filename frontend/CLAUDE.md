@@ -13,6 +13,8 @@ Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-or
 - Shell (`layouts/PrivateLayout`): role sidebar (sections from `navigation.ts`, collapsible, drawer on mobile) + top bar (breadcrumbs, `ThemeToggle`, a plain name/role/photo badge); sign-out sits in the sidebar footer above "Collapse menu". No settings panel, no footer.
 - `Tooltip` and `Select` menus render in a portal with fixed positioning, so tables/modals/the sidebar can't clip them.
 - `src/views/{auth,student,professor,shared,admin,system}` — pages, lazy-loaded in `routes/CommonRoutes.tsx` (lazy components declared at module level).
+- `src/config/runtime.ts` — backend tunables from `GET /api/v1/config` (threshold, streak alert, window lengths), loaded in `main.tsx` before the first render; `ATTENDANCE_THRESHOLD` / `STREAK_ALERT` are live-binding exports of it. Never hard-code those values.
+- Live page (`views/professor/LiveSessionPage`): Haazri wordmark in the header; check-in countdown; once check-in closes a placeholder replaces the QR (reopen button). Professors get "Add attendance" (roll numbers → `ManualAttendanceModal`) there and on the lecture page; admins don't.
 - `src/config/navigation.ts` — per-role sidebar menus + `homePathFor` (the template fetched menus from an API).
 
 ## Rules

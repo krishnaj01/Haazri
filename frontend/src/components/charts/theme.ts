@@ -1,3 +1,4 @@
+import { ATTENDANCE_THRESHOLD } from '@/config/runtime';
 import { useTheme } from '@/hooks/useTheme';
 
 /**
@@ -43,7 +44,8 @@ export function useChartColors(): ChartColors {
   return dark ? DARK : LIGHT;
 }
 
-export const ATTENDANCE_THRESHOLD = 75;
+// From backend/config/haazri.yaml via GET /api/v1/config (see config/runtime.ts).
+export { ATTENDANCE_THRESHOLD };
 
 const FONT = 'Inter, system-ui, sans-serif';
 

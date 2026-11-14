@@ -22,6 +22,14 @@ Each service is a top-level `app` package run from its own directory (`[tool.uv]
 `require_internal`), `models/`, `schemas/`, `repositories/` (extend `common.repository.BaseRepository`),
 `services/` (business logic + `clients.py` Protocols for other services), `alembic/`, `tests/`.
 
+## Configuration
+Tunables live in `config/haazri.yaml` (`shared` + a section per service, keys = setting names).
+`common.config.BaseServiceSettings` reads it when `HAAZRI_CONFIG` is set (compose mounts `./config` at
+`/config`); precedence: kwargs > env > .env > file > defaults. Unknown keys in a service's own section fail
+start-up; `shared` keys apply only where the setting exists. Tests don't set `HAAZRI_CONFIG` (defaults);
+each package's `tests/test_config_file.py` checks the repository file loads. New tunable: add the setting,
+then the key (with a comment) to the YAML; if the SPA needs it, add it to `gateway/app/public_config.py`.
+
 ## Conventions
 - RBAC: declare `Alias = permitted(Permission.X)` at module level and type the param `actor: Alias`. Status gating (`require_active`) is built in. Ownership checks live in services and return **404**, never 403, for other people's resources.
 - Errors: raise `common.errors.*` (`code` is a stable snake_case string the frontend switches on). Envelope: `{"error": {code, message, details, request_id}}`.

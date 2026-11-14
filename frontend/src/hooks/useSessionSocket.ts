@@ -17,6 +17,7 @@ export function useSessionSocket(sessionId: string | undefined, enabled: boolean
   useEffect(() => {
     if (!sessionId || !enabled) return;
     const { receive, setSocket, setQR } = useLiveSessionStore.getState();
+    const hideQR = () => receive({ type: 'qr_hidden', reason: 'check_in_closed' });
     let socket: WebSocket | null = null;
     let retryTimer: number | undefined;
     let pollTimer: number | undefined;
@@ -25,7 +26,11 @@ export function useSessionSocket(sessionId: string | undefined, enabled: boolean
 
     const startPolling = () => {
       if (pollTimer) return;
-      const poll = () => sessionsApi.qr(sessionId).then(setQR).catch(() => undefined);
+      const poll = () =>
+        sessionsApi
+          .qr(sessionId)
+          .then(setQR)
+          .catch((e: unknown) => (e as { code?: string })?.code === 'check_in_closed' && hideQR());
       void poll();
       pollTimer = window.setInterval(poll, POLL.qrFallbackMs);
     };

@@ -40,6 +40,9 @@ export const useLiveSessionStore = create<LiveSessionState>()((set, get) => ({
       case 'status':
         set(message.session.status === 'CLOSED' ? { session: message.session, qr: null } : { session: message.session });
         break;
+      case 'qr_hidden': // check-in closed: the server stops sending codes
+        set({ qr: null });
+        break;
       default:
         break;
     }

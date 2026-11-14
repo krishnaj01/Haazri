@@ -3,6 +3,7 @@ export * from '@/components/attendance/AttendanceSummaryCard';
 export * from '@/components/attendance/AuthShell';
 export * from '@/components/attendance/DeviceComponents';
 export * from '@/components/attendance/DeviceRequestsBoard';
+export * from '@/components/attendance/ManualAttendanceModal';
 export * from '@/components/attendance/PageHeader';
 export * from '@/components/attendance/ReasonModal';
 export * from '@/components/attendance/RowActions';
