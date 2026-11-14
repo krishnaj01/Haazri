@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { activeNavItem, NAVIGATION, type NavItem } from '@/config/navigation';
 import { useNavBadges } from '@/hooks/useNavBadges';
-import { useAuthStore } from '@/store';
+import { useAuthStore, useToastStore } from '@/store';
 import { cn, getIconComponent } from '@/utils';
 
 interface SidebarProps {
@@ -27,6 +27,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '', collapsed = fa
   const badges = useNavBadges(user?.role ?? null);
   const items = user?.role ? NAVIGATION[user.role] : [];
   const activeId = activeNavItem(items, pathname)?.id;
+  const logout = useAuthStore((s) => s.logout);
+  const { addToast } = useToastStore();
+
+  const signOut = async () => {
+    await logout().catch(() => undefined);
+    addToast({ message: 'Signed out', variant: 'info' });
+    navigate('/login', { replace: true });
+  };
 
   const go = (item: NavItem) => {
     navigate(item.href);
@@ -101,8 +109,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '', collapsed = fa
         })}
       </nav>
 
-      {onToggleCollapse && (
-        <div className={cn('shrink-0 border-t border-base-300 p-2', collapsed && 'flex justify-center')}>
+      <div className={cn('flex shrink-0 flex-col gap-1 border-t border-base-300 p-2', collapsed && 'items-center')}>
+        <Tooltip tip="Sign out" position="right" disabled={!collapsed}>
+          <Button
+            variant="ghost"
+            size="sm"
+            square={collapsed}
+            block={!collapsed}
+            aria-label="Sign out"
+            className={cn('text-error hover:bg-error/10', !collapsed && 'justify-start gap-3 px-3 font-normal')}
+            icon={getIconComponent('LogOut', 16)}
+            onClick={() => void signOut()}
+          >
+            {!collapsed && 'Sign out'}
+          </Button>
+        </Tooltip>
+        {onToggleCollapse && (
           <Tooltip tip={collapsed ? 'Expand menu' : 'Collapse menu'} position="right" disabled={!collapsed}>
             <Button
               variant="ghost"
@@ -117,8 +139,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '', collapsed = fa
               {!collapsed && 'Collapse menu'}
             </Button>
           </Tooltip>
-        </div>
-      )}
+        )}
+      </div>
     </aside>
   );
 };

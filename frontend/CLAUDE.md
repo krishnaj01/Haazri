@@ -10,7 +10,7 @@ Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-or
 - `src/hooks/useApiQuery.ts` — `useApiQuery(key, fetcher, {tags, pollMs, enabled})` + `useApiMutation(fn, tags)`; mutations invalidate tags (`invalidate(...)`).
 - `src/store/` — Zustand: `AuthStore` (status/user, never persisted), `liveSessionStore` (projector WS state), `scanStore` (scan → passkey → verify), plus template `Toast`/`Loading` providers; `hooks/useTheme` is the light/dark toggle.
 - `src/components/ui/*` + `customComponents/Infinity*` — the template's DaisyUI kit (Button gained `icon`, `LinkButton`, `AnchorButton`; InfinityTable gained `onRowClick`/empty copy). `components/attendance/*` — our domain components built from it (row buttons: `RowActions`, never a gear dropdown).
-- Shell (`layouts/PrivateLayout`): role sidebar (sections from `navigation.ts`, collapsible, drawer on mobile) + top bar (breadcrumbs, `ThemeToggle`, account menu with sign-out). No settings panel, no footer.
+- Shell (`layouts/PrivateLayout`): role sidebar (sections from `navigation.ts`, collapsible, drawer on mobile) + top bar (breadcrumbs, `ThemeToggle`, a plain name/role/photo badge); sign-out sits in the sidebar footer above "Collapse menu". No settings panel, no footer.
 - `Tooltip` and `Select` menus render in a portal with fixed positioning, so tables/modals/the sidebar can't clip them.
 - `src/views/{auth,student,professor,shared,admin,system}` — pages, lazy-loaded in `routes/CommonRoutes.tsx` (lazy components declared at module level).
 - `src/config/navigation.ts` — per-role sidebar menus + `homePathFor` (the template fetched menus from an API).
