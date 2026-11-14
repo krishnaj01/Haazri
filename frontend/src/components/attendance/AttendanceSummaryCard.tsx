@@ -12,7 +12,7 @@ export const AttendanceSummaryCard: React.FC<{ summary: CourseSummary }> = ({ su
   <Card bordered className="shadow-sm">
     <CardBody className="flex-row items-center gap-4 p-5">
       {summary.lectures_held === 0 ? (
-        <div className="flex size-16 shrink-0 items-center justify-center rounded-full border-4 border-base-300 text-sm font-semibold text-base-content/50">
+        <div className="flex size-16 shrink-0 items-center justify-center rounded-full border-4 border-base-300 text-sm font-semibold text-base-content/65">
           —
         </div>
       ) : (
@@ -21,13 +21,13 @@ export const AttendanceSummaryCard: React.FC<{ summary: CourseSummary }> = ({ su
         </RadialProgress>
       )}
       <div className="min-w-0">
-        <Typography variant="caption" className="font-semibold tracking-wide text-base-content/60 uppercase">
+        <Typography variant="caption" className="font-semibold tracking-wide text-base-content/70 uppercase">
           {summary.course_code}
         </Typography>
         <Typography variant="body1" className="truncate font-semibold">
           {summary.course_name}
         </Typography>
-        <Typography variant="caption" className="text-base-content/60">
+        <Typography variant="caption" className="text-base-content/70">
           {summary.lectures_held === 0
             ? 'No lectures held yet'
             : `Present in ${summary.confirmed} of ${summary.lectures_held} lecture${summary.lectures_held === 1 ? '' : 's'}`}

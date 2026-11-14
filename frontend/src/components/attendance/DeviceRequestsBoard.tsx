@@ -57,7 +57,7 @@ export const DeviceRequestsBoard: React.FC = () => {
           <Typography variant="body2" className="line-clamp-2">
             {r.reason}
           </Typography>
-          <Typography variant="caption" className="flex items-center gap-1 text-base-content/50">
+          <Typography variant="caption" className="flex items-center gap-1 text-base-content/65">
             {getIconComponent('Clock', 12)} {formatRelative(r.created_at)}
           </Typography>
         </div>

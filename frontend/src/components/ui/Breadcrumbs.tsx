@@ -24,7 +24,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ items, className = '' 
               {item.label}
             </span>
           ) : (
-            <Link to={item.href} className="truncate text-base-content/60 hover:text-primary">
+            <Link to={item.href} className="truncate text-base-content/70 hover:text-primary">
               {item.label}
             </Link>
           )}

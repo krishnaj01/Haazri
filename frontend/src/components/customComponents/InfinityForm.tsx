@@ -494,7 +494,7 @@ export const InfinityForm: React.FC<InfinityFormProps> = ({
                 <Typography variant="h4" className="font-semibold text-base-content">
                   {title}
                   {showRequiredIndicator && (
-                    <Typography variant="caption" className="text-base-content/60 ml-2">
+                    <Typography variant="caption" className="text-base-content/70 ml-2">
                       * Required fields
                     </Typography>
                   )}
@@ -596,7 +596,7 @@ const FieldRenderer: React.FC<{
       <div className={`col-span-full ${field.className || ''}`}>
         <div className="divider">
           {field.label && (
-            <Typography variant="body2" className="text-base-content/60">
+            <Typography variant="body2" className="text-base-content/70">
               {field.label}
             </Typography>
           )}
@@ -847,7 +847,7 @@ const FieldRenderer: React.FC<{
                   </Typography>
                 )}
                 {field.helperText && (
-                  <Typography variant="caption" className="text-base-content/60">
+                  <Typography variant="caption" className="text-base-content/70">
                     {field.helperText}
                   </Typography>
                 )}
@@ -1113,7 +1113,7 @@ const IconPicker: React.FC<{
               </span>
             </>
           ) : (
-            <span className="flex-1 text-left text-base-content/50">
+            <span className="flex-1 text-left text-base-content/65">
               Select an icon...
             </span>
           )}
@@ -1153,7 +1153,7 @@ const IconPicker: React.FC<{
               <Typography variant="h5" className="font-semibold">
                 Select an Icon
               </Typography>
-              <Typography variant="body2" className="text-base-content/60">
+              <Typography variant="body2" className="text-base-content/70">
                 Choose an icon from the available collection
               </Typography>
             </div>
@@ -1162,7 +1162,7 @@ const IconPicker: React.FC<{
           {/* Selected Icon Preview */}
           {selectedIcon && (
             <div className="bg-base-200 rounded-lg p-4">
-              <Typography variant="caption" className="text-base-content/60">
+              <Typography variant="caption" className="text-base-content/70">
                 Selected Icon:
               </Typography>
               <div className="flex items-center gap-3 mt-2">

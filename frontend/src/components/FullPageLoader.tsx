@@ -52,7 +52,7 @@ export const FullPageLoader: React.FC<FullPageLoaderProps> = ({
             </Typography>
             <Typography 
               variant="body2" 
-              className="text-base-content/60"
+              className="text-base-content/70"
             >
               Please wait while we prepare your experience
             </Typography>

@@ -96,14 +96,14 @@ export default function StudentDashboard() {
             {loadingSummary ? (
               <div className="skeleton h-32 w-full" />
             ) : totals.held === 0 ? (
-              <Typography variant="body2" className="py-6 text-center text-base-content/60">
+              <Typography variant="body2" className="py-6 text-center text-base-content/70">
                 Your attendance appears after your first lecture.
               </Typography>
             ) : (
               <>
                 <div className="flex items-baseline gap-2">
                   <span className="text-5xl font-bold">{pct(Math.round(totals.rate * 10) / 10)}</span>
-                  <span className="text-sm text-base-content/60">
+                  <span className="text-sm text-base-content/70">
                     {totals.present} of {totals.held} lectures
                   </span>
                 </div>
@@ -127,7 +127,7 @@ export default function StudentDashboard() {
             {!live ? (
               <div className="skeleton h-20 w-full" />
             ) : live.items.length === 0 ? (
-              <Typography variant="body2" className="py-6 text-center text-base-content/60">
+              <Typography variant="body2" className="py-6 text-center text-base-content/70">
                 No live lectures right now.
               </Typography>
             ) : (
@@ -138,7 +138,7 @@ export default function StudentDashboard() {
                       <Typography variant="body2" className="truncate font-semibold">
                         {s.course_code} · {s.course_name}
                       </Typography>
-                      <Typography variant="caption" className="text-base-content/60">
+                      <Typography variant="caption" className="text-base-content/70">
                         Started {formatTime(s.started_at)}
                       </Typography>
                     </div>

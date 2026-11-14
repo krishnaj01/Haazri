@@ -14,9 +14,9 @@ const LIGHT = {
   series2: '#1baf7a', // second series beside blue (validated pair; light < 3:1 -> legend + table)
   ink: '#0b0b0b',
   inkSecondary: '#52514e',
-  muted: '#898781',
+  muted: '#6b6a65', // axis labels: >= 4.5:1 on white (was #898781, 3.6:1)
   grid: '#e1e0d9',
-  axis: '#c3c2b7',
+  axis: '#b5b4aa',
   surface: '#ffffff',
 };
 
@@ -28,16 +28,21 @@ const DARK: typeof LIGHT = {
   series2: '#199e70',
   ink: '#f0efec',
   inkSecondary: '#c3c2b7',
-  muted: '#898781',
-  grid: '#2c2c2a',
-  axis: '#383835',
+  muted: '#a3a29b', // axis labels: ~7:1 on the dark card
+  grid: '#30343f', // visible but recessive on the dark card (was #2c2c2a, ~1.1:1)
+  axis: '#4a4f5c',
   surface: '#13161d',
 };
 
 export type ChartColors = typeof LIGHT;
 
-/** Text drawn on top of a fill: near-black on amber, white otherwise. */
-export const inkOn = (fill: string) => (fill === LIGHT.incomplete || fill === DARK.incomplete ? '#0b0b0b' : '#ffffff');
+/** Text drawn on top of a `#rrggbb` fill: near-black or white, whichever has more contrast (WCAG). */
+export const inkOn = (fill: string): string => {
+  const lin = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(fill.slice(i, i + 2), 16) / 255));
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? '#0b0b0b' : '#ffffff';
+};
 
 export function useChartColors(): ChartColors {
   const dark = useTheme((s) => s.currentTheme.isDark);

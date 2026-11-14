@@ -38,7 +38,7 @@ export default function MyCoursePage() {
     return (
       <div className="p-4 sm:p-6">
         <PageHeader title="Course" back={{ to: '/student', label: 'Dashboard' }} />
-        <Typography variant="body2" className="text-base-content/60">
+        <Typography variant="body2" className="text-base-content/70">
           You're not enrolled in this course.
         </Typography>
       </div>
@@ -58,19 +58,19 @@ export default function MyCoursePage() {
           <CardBody className="gap-3">
             <CardTitle>{getIconComponent('TrendingUp', 20)} Your attendance</CardTitle>
             {data.held === 0 ? (
-              <Typography variant="body2" className="py-6 text-center text-base-content/60">
+              <Typography variant="body2" className="py-6 text-center text-base-content/70">
                 No lectures held yet.
               </Typography>
             ) : (
               <>
                 <div className="flex items-baseline gap-2">
                   <span className="text-5xl font-bold">{pct(data.percentage)}</span>
-                  <span className="text-sm text-base-content/60">
+                  <span className="text-sm text-base-content/70">
                     {data.present} of {data.held}
                   </span>
                 </div>
                 <ThresholdMeter value={data.percentage} okColor={c.present} lowColor={c.absent} />
-                <Typography variant="caption" className="text-base-content/60">
+                <Typography variant="caption" className="text-base-content/70">
                   Class average: <span className="font-semibold text-base-content">{pct(data.class_rate)}</span>
                 </Typography>
                 <SegmentedBar
@@ -120,9 +120,9 @@ export default function MyCoursePage() {
               {[...data.lectures].reverse().map((l) => (
                 <li key={l.session_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                   <span className="font-medium">
-                    {formatDate(l.started_at)} <span className="text-base-content/60">{formatTime(l.started_at)}</span>
+                    {formatDate(l.started_at)} <span className="text-base-content/70">{formatTime(l.started_at)}</span>
                   </span>
-                  <span className="flex items-center gap-3 text-xs text-base-content/60">
+                  <span className="flex items-center gap-3 text-xs text-base-content/70">
                     {l.checkin_minutes != null && <span>checked in +{l.checkin_minutes} min</span>}
                     <span>class {pct(l.lecture_rate)}</span>
                     <span className={`badge badge-sm badge-outline ${OUTCOME_BADGE[l.outcome]}`}>{OUTCOME[l.outcome]}</span>

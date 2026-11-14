@@ -401,7 +401,7 @@ export const InfinityTable = <T extends Record<string, any>>({
                                 getIconComponent('ChevronUp', 14, 'text-primary') :
                                 getIconComponent('ChevronDown', 14, 'text-primary')
                             ) : (
-                              getIconComponent('ChevronsUpDown', 14, 'text-base-content/50')
+                              getIconComponent('ChevronsUpDown', 14, 'text-base-content/65')
                             )}
                           </button>
                         )}
@@ -426,11 +426,11 @@ export const InfinityTable = <T extends Record<string, any>>({
                     >
                       <div className="flex flex-col items-center gap-2">
                         {getIconComponent('Database', 48, 'text-base-content/30')}
-                        <Typography variant="h6" className="text-base-content/50">
+                        <Typography variant="h6" className="text-base-content/65">
                           {emptyTitle}
                         </Typography>
                         {emptyDescription && (
-                          <Typography variant="body2" className="text-base-content/50">
+                          <Typography variant="body2" className="text-base-content/65">
                             {emptyDescription}
                           </Typography>
                         )}

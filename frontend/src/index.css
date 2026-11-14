@@ -39,13 +39,13 @@
   --color-accent-content: oklch(20% 0.03 182);
   --color-neutral: oklch(32% 0.03 268);
   --color-neutral-content: oklch(97% 0.005 268);
-  --color-info: oklch(62% 0.13 235);
+  --color-info: oklch(54% 0.13 240);
   --color-info-content: oklch(99% 0 0);
-  --color-success: oklch(62% 0.15 155);
+  --color-success: oklch(53% 0.14 155);
   --color-success-content: oklch(99% 0 0);
   --color-warning: oklch(76% 0.16 70);
   --color-warning-content: oklch(25% 0.05 70);
-  --color-error: oklch(58% 0.21 25);
+  --color-error: oklch(54% 0.21 25);
   --color-error-content: oklch(99% 0 0);
   --radius-selector: 0.5rem;
   --radius-field: 0.625rem;
@@ -64,7 +64,7 @@
   color-scheme: dark;
   --color-base-100: oklch(20% 0.016 268);
   --color-base-200: oklch(17% 0.014 268);
-  --color-base-300: oklch(27% 0.02 268);
+  --color-base-300: oklch(30% 0.02 268);
   --color-base-content: oklch(95% 0.006 268);
   --color-primary: oklch(70% 0.16 272);
   --color-primary-content: oklch(17% 0.03 272);
@@ -90,6 +90,74 @@
   --border: 1px;
   --depth: 1;
   --noise: 0;
+}
+
+/*
+ * Scrollbars: the same thin, rounded, theme-coloured bar on every OS and browser instead of the
+ * platform default (wide grey on Windows, overlay on macOS). Standard properties cover Chrome,
+ * Edge and Firefox; the ::-webkit-scrollbar rules cover Safari.
+ */
+:root {
+  --scrollbar-thumb: color-mix(in oklch, var(--color-base-content) 28%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-base-content) 45%, transparent);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/*
+ * Form controls: DaisyUI's 20% border is ~1.5:1 against the surface; field edges need ~3:1 to be
+ * seen (WCAG non-text contrast). Coloured variants (error, primary…) keep their own colour.
+ */
+:is(.input, .select, .textarea, .file-input):not([class*="-primary"], [class*="-error"], [class*="-success"], [class*="-warning"], [class*="-info"]) {
+  --input-color: color-mix(in oklab, var(--color-base-content) 50%, #0000);
+}
+::placeholder {
+  color: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+  opacity: 1;
+}
+
+/*
+ * Dark theme: "neutral" is a dark grey surface colour, so as a *text/outline* colour (outline
+ * buttons, outline/soft/dash badges) it vanished on the dark background (~1.3:1). Use the
+ * readable foreground there instead; solid neutral (bg + neutral-content) is unchanged.
+ */
+[data-theme="attendance-dark"] .btn-neutral:is(.btn-outline, .btn-dash) {
+  --btn-color: color-mix(in oklch, var(--color-base-content) 85%, transparent);
+  --btn-fg: var(--color-base-100);
+}
+[data-theme="attendance-dark"] .badge-neutral:is(.badge-outline, .badge-soft, .badge-dash) {
+  --badge-color: color-mix(in oklch, var(--color-base-content) 78%, transparent);
+}
+/* Table headers and inactive tabs: DaisyUI dims them to 50–60%, below 4.5:1 on tinted rows. */
+.table :where(thead, tfoot) {
+  color: color-mix(in oklch, var(--color-base-content) 75%, transparent);
+}
+.tabs .tab:not(.tab-active, [aria-selected="true"], :disabled) {
+  color: color-mix(in oklch, var(--color-base-content) 72%, transparent);
+}
+
+/* Light theme: amber text on white is unreadable; outline/soft warning badges use a deep amber. */
+[data-theme="attendance"] .badge-warning:is(.badge-outline, .badge-soft, .badge-dash) {
+  --badge-color: oklch(52% 0.13 65);
 }
 
 /* Helper/error text under form controls (template markup): DaisyUI 5's .label is nowrap. */

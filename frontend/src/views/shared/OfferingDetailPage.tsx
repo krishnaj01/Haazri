@@ -79,7 +79,7 @@ export default function OfferingDetailPage() {
   if (error) {
     return (
       <div className="p-6">
-        <Typography variant="body2" className="text-base-content/60">This course offering was not found.</Typography>
+        <Typography variant="body2" className="text-base-content/70">This course offering was not found.</Typography>
       </div>
     );
   }
@@ -169,7 +169,7 @@ export default function OfferingDetailPage() {
           <CardBody>
             <CardTitle>{getIconComponent('Users', 18)} Enrollment</CardTitle>
             <Typography variant="h3" className="font-bold">{offering.enrolled_count}</Typography>
-            <Typography variant="caption" className="text-base-content/60">
+            <Typography variant="caption" className="text-base-content/70">
               Only enrolled students can mark attendance, unless a lecture is opened to everyone.
             </Typography>
             {!offering.is_active && <Badge variant="neutral" outline>Inactive</Badge>}
@@ -184,7 +184,7 @@ export default function OfferingDetailPage() {
         {statsLoading && !stats ? (
           <div className="skeleton h-64 w-full" />
         ) : stats && stats.held === 0 ? (
-          <Typography variant="body2" className="text-base-content/60">
+          <Typography variant="body2" className="text-base-content/70">
             Analytics appear once the first lecture of this course has been held.
           </Typography>
         ) : stats ? (

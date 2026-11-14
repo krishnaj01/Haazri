@@ -69,7 +69,7 @@ export default function ImportsPage() {
         <Card bordered className="min-w-0 shadow-sm">
           <CardBody>
             <CardTitle>{getIconComponent('Layers', 18)} What to upload</CardTitle>
-            <Typography variant="caption" className="text-base-content/60">
+            <Typography variant="caption" className="text-base-content/70">
               Upload in this order — later files refer to earlier ones.
             </Typography>
             <div className="mt-2 flex flex-col gap-1">

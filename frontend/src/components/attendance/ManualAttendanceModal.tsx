@@ -182,7 +182,7 @@ export const ManualAttendanceInline: React.FC<{ sessionId: string; className?: s
             <li key={r.roll_no} className="flex items-center justify-between gap-2">
               <span className="min-w-0 truncate">
                 <span className="font-mono">{r.roll_no}</span>
-                {r.student && <span className="text-base-content/60"> · {r.student.name}</span>}
+                {r.student && <span className="text-base-content/70"> · {r.student.name}</span>}
               </span>
               <Badge size="sm" variant={OUTCOME[r.outcome].variant} className="shrink-0 whitespace-nowrap">
                 {OUTCOME[r.outcome].label}

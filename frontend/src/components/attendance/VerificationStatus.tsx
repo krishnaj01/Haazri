@@ -78,7 +78,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({ step, ph
         </Button>
       )}
       {step === 'verifying' && (
-        <Typography variant="caption" className="flex items-center gap-1 text-base-content/50">
+        <Typography variant="caption" className="flex items-center gap-1 text-base-content/65">
           {getIconComponent('ShieldCheck', 14)} Your biometric never leaves your phone.
         </Typography>
       )}

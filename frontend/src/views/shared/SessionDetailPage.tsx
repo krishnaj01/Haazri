@@ -174,7 +174,7 @@ export default function SessionDetailPage() {
             ['Closed', formatDateTime(session.closed_at)],
           ].map(([label, value]) => (
             <div key={label}>
-              <Typography variant="caption" className="text-base-content/60">
+              <Typography variant="caption" className="text-base-content/70">
                 {label}
               </Typography>
               <Typography variant="body2" className="font-medium">
@@ -203,11 +203,11 @@ export default function SessionDetailPage() {
             {course && course.enrolled > 0 && course.lectures.some((l) => l.session_id === session.id) && (
               <div className="grid grid-cols-2 gap-3 pt-2 text-sm">
                 <div>
-                  <div className="text-xs text-base-content/60">This lecture (enrolled)</div>
+                  <div className="text-xs text-base-content/70">This lecture (enrolled)</div>
                   <div className="text-xl font-bold">{pct(course.lectures.find((l) => l.session_id === session.id)?.rate ?? 0)}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-base-content/60">Course average</div>
+                  <div className="text-xs text-base-content/70">Course average</div>
                   <div className="text-xl font-bold">{pct(course.rate)}</div>
                 </div>
               </div>

@@ -91,7 +91,7 @@ export const InfinityIcons: React.FC<InfinityIconsProps> = ({
           placeholder="Search icons..."
           width="w-full"
         />
-        <div className="text-xs text-base-content/60 mt-2">
+        <div className="text-xs text-base-content/70 mt-2">
           {filteredIcons.length} icons found
         </div>
       </div>
@@ -129,7 +129,7 @@ export const InfinityIcons: React.FC<InfinityIconsProps> = ({
 
       {/* No Results */}
       {!initialLoading && filteredIcons.length === 0 && (
-        <div className="text-center text-base-content/60 py-12">
+        <div className="text-center text-base-content/70 py-12">
           <div className="text-lg font-medium">No icons found</div>
           <div className="text-sm">Try a different search term</div>
         </div>

@@ -106,7 +106,7 @@ export default function DevicePage() {
                       ['Passkey type', data.active.backed_up ? 'Synced passkey' : 'Device-bound'],
                     ].map(([label, value]) => (
                       <div key={label}>
-                        <Typography variant="caption" className="text-base-content/60">
+                        <Typography variant="caption" className="text-base-content/70">
                           {label}
                         </Typography>
                         <Typography variant="body2" className="font-medium">

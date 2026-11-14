@@ -9,7 +9,7 @@ export default function ForbiddenPage() {
       <Typography variant="h4" className="font-semibold">
         You don&apos;t have access
       </Typography>
-      <Typography variant="body2" className="text-base-content/60">
+      <Typography variant="body2" className="text-base-content/70">
         This area isn&apos;t available for your role.
       </Typography>
       <LinkButton to="/">Back to dashboard</LinkButton>

@@ -61,7 +61,7 @@ export const Wordmark: React.FC<WordmarkProps> = ({ size = 32, tagline = true, c
       <span className="flex min-w-0 flex-col" style={{ gap: size * 0.04 }}>
         {/* Line box tall enough for the nukta dot, so the tagline never runs into it. */}
         <BrandName fontSize={size * 0.74} lineHeight={1.12} />
-        <span className="block truncate leading-none font-semibold tracking-[0.16em] text-base-content/55 uppercase" style={{ fontSize: Math.max(10, size * 0.27) }}>
+        <span className="block truncate leading-none font-semibold tracking-[0.16em] text-base-content/65 uppercase" style={{ fontSize: Math.max(10, size * 0.27) }}>
           IIT Bhilai
         </span>
       </span>

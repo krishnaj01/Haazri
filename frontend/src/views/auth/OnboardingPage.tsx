@@ -75,7 +75,7 @@ export default function OnboardingPage() {
         <Button block size="lg" disabled={!choice} loading={busy} onClick={submit}>
           Continue
         </Button>
-        <Typography variant="caption" className="block text-center text-base-content/50">
+        <Typography variant="caption" className="block text-center text-base-content/65">
           This can&apos;t be changed later without contacting an administrator.
         </Typography>
       </div>

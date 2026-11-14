@@ -37,7 +37,7 @@ export default function SemestersPage() {
       customRender: (_v, s) => (
         <div>
           <Typography variant="body2" className="font-semibold">{s.name}</Typography>
-          <Typography variant="caption" className="font-mono text-base-content/60">{s.code}</Typography>
+          <Typography variant="caption" className="font-mono text-base-content/70">{s.code}</Typography>
         </div>
       ),
     },

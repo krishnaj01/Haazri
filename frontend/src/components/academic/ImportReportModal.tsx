@@ -101,7 +101,7 @@ export const ImportReportModal: React.FC<{
       )}
 
       {report.skipped_rows.length > 0 && (
-        <Typography variant="caption" className="mt-3 block text-base-content/60">
+        <Typography variant="caption" className="mt-3 block text-base-content/70">
           Already existed (lines): {report.skipped_rows.slice(0, 30).map((s) => s.row + 1).join(', ')}
           {report.skipped_rows.length > 30 ? ` and ${report.skipped_rows.length - 30} more` : ''}
         </Typography>

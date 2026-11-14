@@ -22,7 +22,7 @@ const UserBadge: React.FC = () => {
     <div className="flex items-center gap-3 px-2" title={user.email}>
       <span className="hidden max-w-64 text-right leading-tight sm:block">
         <span className="block truncate text-sm font-medium">{user.name}</span>
-        <span className="block text-xs text-base-content/60">{user.role ? titleCase(user.role) : ''}</span>
+        <span className="block text-xs text-base-content/70">{user.role ? titleCase(user.role) : ''}</span>
       </span>
       <Avatar src={user.avatar_url ?? undefined} alt={user.name} size="sm" placeholder={user.name.slice(0, 2).toUpperCase()} />
     </div>

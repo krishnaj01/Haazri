@@ -32,7 +32,7 @@ export default function ApprovalsPage() {
           <Typography variant="h5" className="font-semibold">
             All caught up
           </Typography>
-          <Typography variant="body2" className="text-base-content/60">
+          <Typography variant="body2" className="text-base-content/70">
             No professor accounts are waiting for approval.
           </Typography>
         </div>
@@ -42,7 +42,7 @@ export default function ApprovalsPage() {
             <Card key={u.id} bordered className="shadow-sm">
               <CardBody>
                 <UserCell name={u.name} email={u.email} avatarUrl={u.avatar_url} />
-                <Typography variant="caption" className="text-base-content/60">
+                <Typography variant="caption" className="text-base-content/70">
                   Requested {formatRelative(u.created_at)}
                 </Typography>
                 <div className="card-actions mt-2">

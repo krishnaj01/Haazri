@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { UserCell } from '@/components/attendance/UserCell';
 import { Legend } from '@/components/charts/ChartCard';
-import { ATTENDANCE_THRESHOLD, pct, useChartColors } from '@/components/charts/theme';
+import { ATTENDANCE_THRESHOLD, inkOn, pct, useChartColors } from '@/components/charts/theme';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { STREAK_ALERT } from '@/config/runtime';
 import { useTheme } from '@/hooks/useTheme';
@@ -32,7 +32,7 @@ const OUTCOME_LABEL = { present: 'Present', incomplete: 'Left early (no final sc
 export const LectureStrip: React.FC<{ lectures: LectureOutcome[]; onOpen?: (sessionId: string) => void }> = ({ lectures, onOpen }) => {
   const c = useChartColors();
   const color = { present: c.present, incomplete: c.incomplete, absent: c.absent };
-  if (!lectures.length) return <p className="text-sm text-base-content/60">No lectures held yet.</p>;
+  if (!lectures.length) return <p className="text-sm text-base-content/70">No lectures held yet.</p>;
   return (
     <div>
       <ol className="flex flex-wrap gap-0.5" aria-label="Lecture by lecture">
@@ -107,7 +107,7 @@ export const StandingList: React.FC<{
             <div className="min-w-0 flex-1 sm:w-56 sm:flex-none">
               <div className="flex items-baseline justify-between text-xs">
                 <span className="font-semibold text-base-content">{pct(r.percentage)}</span>
-                <span className="text-base-content/60">
+                <span className="text-base-content/70">
                   {r.attended}/{r.held}
                   {r.incomplete ? ` · ${r.incomplete} left early` : ''}
                 </span>
@@ -123,7 +123,7 @@ export const StandingList: React.FC<{
                 <div className="h-full rounded-full" style={{ width: `${r.percentage}%`, background: ok ? c.present : c.absent }} />
                 <span aria-hidden className="absolute -top-0.5 h-2.5 w-px bg-base-content/50" style={{ left: `${ATTENDANCE_THRESHOLD}%` }} />
               </div>
-              {projection && <p className="mt-1 text-[11px] leading-snug text-base-content/60">{projection}</p>}
+              {projection && <p className="mt-1 text-[11px] leading-snug text-base-content/70">{projection}</p>}
             </div>
           </li>
         );
@@ -135,6 +135,7 @@ export const StandingList: React.FC<{
 // Sequential blue ramp (dataviz reference), light -> dark = low -> high. Dark mode runs it the other way.
 const RAMP = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95'];
 const BINS = [50, 60, 70, 80, 90]; // rate edges between the six steps
+
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** Attendance rate by weekday x start hour, with a ramp key. */
@@ -151,7 +152,7 @@ export const SlotHeatmap: React.FC<{ slots: SlotPoint[] }> = ({ slots }) => {
       <div className="inline-grid gap-1" style={{ gridTemplateColumns: `3rem repeat(${hours.length}, minmax(3.5rem, 1fr))` }}>
         <span />
         {hours.map((h) => (
-          <span key={h} className="text-center text-[11px] text-base-content/60">
+          <span key={h} className="text-center text-[11px] text-base-content/70">
             {hourLabel(h)}
           </span>
         ))}
@@ -163,24 +164,23 @@ export const SlotHeatmap: React.FC<{ slots: SlotPoint[] }> = ({ slots }) => {
               if (!s) return <span key={h} className="h-10 rounded bg-base-200/60" aria-hidden />;
               const i = step(s.rate);
               const fill = ramp[i];
-              const light = dark ? i >= 3 : i <= 2;
               return (
                 <span
                   key={h}
                   className="flex h-10 flex-col items-center justify-center rounded text-[11px] leading-tight font-semibold"
-                  style={{ background: fill, color: light ? '#0b0b0b' : '#ffffff' }}
+                  style={{ background: fill, color: inkOn(fill) }}
                   title={`${DAYS[d]} ${hourLabel(h)}: ${pct(s.rate)} over ${s.lectures} lecture${s.lectures === 1 ? '' : 's'}`}
                   aria-label={`${DAYS[d]} ${hourLabel(h)}: ${pct(s.rate)}`}
                 >
                   {Math.round(s.rate)}%
-                  <span className="font-normal opacity-80">{s.lectures}×</span>
+                  <span className="font-normal">{s.lectures}×</span>
                 </span>
               );
             })}
           </React.Fragment>
         ))}
       </div>
-      <div className="mt-3 flex items-center gap-2 text-[11px] text-base-content/60" aria-hidden>
+      <div className="mt-3 flex items-center gap-2 text-[11px] text-base-content/70" aria-hidden>
         <span>&lt;{BINS[0]}%</span>
         <span className="flex">
           {ramp.map((r) => (

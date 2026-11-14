@@ -108,7 +108,7 @@ export default function ProfessorDashboard() {
                   </div>
                   <SessionStatusBadge status={s.status} />
                 </div>
-                <Typography variant="caption" className="text-base-content/60">
+                <Typography variant="caption" className="text-base-content/70">
                   {s.started_at ? `Started ${formatTime(s.started_at)}` : 'Not started yet'}
                 </Typography>
                 <div className="card-actions mt-2">
@@ -126,7 +126,7 @@ export default function ProfessorDashboard() {
       ) : null}
 
       {courses && courses.items.length === 0 && (
-        <Typography variant="body2" className="mt-6 text-base-content/60">
+        <Typography variant="body2" className="mt-6 text-base-content/70">
           No courses are assigned to you yet. The administrator maps professors to courses each semester.
         </Typography>
       )}

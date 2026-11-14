@@ -143,7 +143,7 @@ export default function LiveSessionPage() {
             <Typography variant="h4" className="font-semibold">
               Lecture closed
             </Typography>
-            <Typography variant="body2" className="text-base-content/60">
+            <Typography variant="body2" className="text-base-content/70">
               Scans are no longer accepted.
             </Typography>
             <div className="flex flex-wrap justify-center gap-2">
@@ -177,7 +177,7 @@ export default function LiveSessionPage() {
                     <Typography variant="body2">
                       Check-in closes in <span className="tabular font-semibold">{formatDuration(checkIn.seconds)}</span>
                     </Typography>
-                    <Typography variant="caption" className="text-base-content/60">
+                    <Typography variant="caption" className="text-base-content/70">
                       Then the QR is hidden; you can reopen it.
                     </Typography>
                   </div>
@@ -240,7 +240,7 @@ const CheckInClosed: React.FC<{ closedAt: string | null; busy: boolean; onReopen
         <Typography variant="h4" className="font-semibold">
           Check-in closed
         </Typography>
-        <Typography variant="body2" className="mt-1 text-base-content/60">
+        <Typography variant="body2" className="mt-1 text-base-content/70">
           {closedAt ? `The check-in QR stopped at ${formatTime(closedAt)}.` : 'The check-in QR is off.'} Late arrivals can be added by roll number on the right.
         </Typography>
       </div>

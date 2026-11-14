@@ -63,7 +63,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
               {title}
             </Typography>
             {subtitle && (
-              <Typography variant="caption" className="text-base-content/60" component="div">
+              <Typography variant="caption" className="text-base-content/70" component="div">
                 {subtitle}
               </Typography>
             )}
@@ -92,7 +92,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
         {loading ? (
           <div className="skeleton h-56 w-full" />
         ) : empty ? (
-          <div className="flex h-40 items-center justify-center text-sm text-base-content/60">{emptyText}</div>
+          <div className="flex h-40 items-center justify-center text-sm text-base-content/70">{emptyText}</div>
         ) : view === 'table' && table ? (
           <div className="max-h-72 overflow-auto rounded-box border border-base-300">
             <table className="table table-sm table-pin-rows">

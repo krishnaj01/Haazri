@@ -38,7 +38,7 @@ export default function UsersPage() {
 
   const columns: ColumnConfig<UserDetail>[] = [
     { key: 'name', header: 'User', customRender: (_v, u) => <UserCell name={u.name} email={u.email} avatarUrl={u.avatar_url} /> },
-    { key: 'role', header: 'Role', className: 'hidden sm:table-cell', customRender: (_v, u) => (u.role ? <RoleBadge role={u.role} /> : <span className="text-xs text-base-content/50">Not chosen</span>) },
+    { key: 'role', header: 'Role', className: 'hidden sm:table-cell', customRender: (_v, u) => (u.role ? <RoleBadge role={u.role} /> : <span className="text-xs text-base-content/65">Not chosen</span>) },
     { key: 'status', header: 'Status', className: 'hidden sm:table-cell', customRender: (_v, u) => <UserStatusBadge status={u.status} /> },
     { key: 'devices_used', header: 'Devices', align: 'center', className: 'hidden md:table-cell',  customRender: (_v, u) => (u.role === 'STUDENT' ? u.devices_used : '—') },
     {
@@ -46,7 +46,7 @@ export default function UsersPage() {
       header: 'Last sign-in',
       className: 'hidden md:table-cell',
       customRender: (_v, u) => (
-        <Typography variant="caption" className="text-base-content/60">
+        <Typography variant="caption" className="text-base-content/70">
           {u.last_login_at ? formatRelative(u.last_login_at) : 'Never'}
         </Typography>
       ),

@@ -44,7 +44,7 @@ export default function CatalogPage() {
       customRender: (_v, c) => (
         <div>
           <Typography variant="body2" className="font-semibold">{c.code}</Typography>
-          <Typography variant="caption" className="text-base-content/60">{c.name}</Typography>
+          <Typography variant="caption" className="text-base-content/70">{c.name}</Typography>
         </div>
       ),
     },

@@ -51,7 +51,7 @@ export default function ScanPage() {
       {scanning ? (
         <>
           <QRScanner onScan={onScan} />
-          <Typography variant="caption" className="mt-4 flex items-center justify-center gap-1.5 text-base-content/60">
+          <Typography variant="caption" className="mt-4 flex items-center justify-center gap-1.5 text-base-content/70">
             {getIconComponent('Fingerprint', 14)} You&apos;ll confirm with your fingerprint, face or PIN.
           </Typography>
         </>

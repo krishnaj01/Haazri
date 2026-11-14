@@ -19,7 +19,7 @@ export default function LoginPage() {
       title="Welcome back"
       subtitle="Mark attendance with a quick scan and your fingerprint — no app to install."
       footer={
-        <Typography variant="caption" className="flex items-center justify-center gap-1.5 text-base-content/60">
+        <Typography variant="caption" className="flex items-center justify-center gap-1.5 text-base-content/70">
           {getIconComponent('ShieldCheck', 14)} Only @{env.collegeDomain} accounts can sign in.
         </Typography>
       }
@@ -36,7 +36,7 @@ export default function LoginPage() {
         >
           Continue with Google
         </AnchorButton>
-        <div className="divider text-xs text-base-content/50">first time here?</div>
+        <div className="divider text-xs text-base-content/65">first time here?</div>
         <Typography variant="body2" className="text-center text-base-content/70">
           After signing in you&apos;ll choose whether you&apos;re a student or a professor. Professor accounts are verified by an administrator.
         </Typography>

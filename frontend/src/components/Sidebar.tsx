@@ -99,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '', collapsed = fa
                 (collapsed ? (
                   <div className="mx-3 my-2 border-t border-base-300" />
                 ) : (
-                  <Typography variant="caption" className="mt-4 mb-1 px-3 font-semibold tracking-wide text-base-content/50 uppercase" component="div">
+                  <Typography variant="caption" className="mt-4 mb-1 px-3 font-semibold tracking-wide text-base-content/65 uppercase" component="div">
                     {heading}
                   </Typography>
                 ))}

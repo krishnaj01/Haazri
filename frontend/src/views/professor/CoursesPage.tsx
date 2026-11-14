@@ -22,7 +22,7 @@ export default function CoursesPage() {
           {[0, 1, 2].map((i) => <div key={i} className="skeleton h-40" />)}
         </div>
       ) : !data?.items.length ? (
-        <Typography variant="body2" className="text-base-content/60">
+        <Typography variant="body2" className="text-base-content/70">
           No courses yet — the administrator maps professors to courses each semester.
         </Typography>
       ) : (
@@ -42,7 +42,7 @@ export default function CoursesPage() {
                 <Typography variant="body2" className="text-base-content/70">
                   {o.course.name}
                 </Typography>
-                <Typography variant="caption" className="text-base-content/60">
+                <Typography variant="caption" className="text-base-content/70">
                   {o.enrolled_count} enrolled
                   {o.professors.length > 1 ? ` · with ${o.professors.filter((p) => !p.is_primary).map((p) => p.name).join(', ')}` : ''}
                 </Typography>

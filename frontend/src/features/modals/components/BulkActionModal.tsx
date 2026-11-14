@@ -91,7 +91,7 @@ export const BulkActionModal: React.FC<BulkActionModalProps> = ({
               </Badge>
             </div>
             
-            <Typography variant="body2" className="text-base-content/60 text-center">
+            <Typography variant="body2" className="text-base-content/70 text-center">
               This action cannot be undone.
             </Typography>
           </div>

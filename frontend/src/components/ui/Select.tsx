@@ -193,7 +193,7 @@ export const Select: React.FC<SelectProps> = ({
             if (e.key === 'Escape') setIsOpen(false)
           }}
         >
-          <span className={`truncate ${hasSelection || (!multiSelect && emptyOption) ? '' : 'text-base-content/50'}`}>
+          <span className={`truncate ${hasSelection || (!multiSelect && emptyOption) ? '' : 'text-base-content/65'}`}>
             {displayText}
           </span>
         </div>
@@ -261,7 +261,7 @@ export const Select: React.FC<SelectProps> = ({
                 ))
               ) : (
                 <div className="p-3 text-center">
-                  <Typography variant="body2" className="text-base-content/50">
+                  <Typography variant="body2" className="text-base-content/65">
                     No options found
                   </Typography>
                 </div>

@@ -19,6 +19,14 @@ Served at `https://localhost` (and the ngrok domain) by nginx (same API, same-or
 
 ## Rules
 - Design tokens = DaisyUI theme variables in `src/index.css`. Only the `attendance` / `attendance-dark` brand themes exist (built-ins disabled); fonts and type scale are fixed. Use semantic classes (`bg-base-100`, `text-primary`, `btn-primary`…), never raw colours.
+- Contrast (checked with a per-page audit in both themes): secondary text is `text-base-content/70`, the
+  faintest readable text `/65` — never lower for words (`/20–/40` only for decorative icons/separators).
+  `index.css` raises DaisyUI's dim defaults (field borders, table headers, inactive tabs, placeholders),
+  makes neutral outline buttons/badges readable in dark mode and amber outline badges in light mode.
+  Text on a coloured fill uses `inkOn(fill)` (picks black/white by luminance). Light-theme status colours
+  (success/info/error) are dark enough for white text.
+- Scrollbars are styled once in `index.css` (thin, rounded, theme-coloured; standard properties +
+  `::-webkit-scrollbar` for Safari) so they look the same on every OS — don't add per-component scrollbar CSS.
 - Template components build classes dynamically (`btn-${variant}`); new variants must be added to the `@source inline(...)` safelist in `index.css`.
 - Icons: react-icons Lucide set via `getIconComponent(name)` (registry in `utils/utilityFunction.ts`) or direct `react-icons/lu` imports — no `lucide-react`, no hand-written SVG.
 - `@/` path aliases only (ESLint blocks relative imports). Views/layouts/attendance components may not render raw HTML controls (ESLint).

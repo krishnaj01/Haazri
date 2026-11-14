@@ -29,7 +29,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
   return (
     <label className={`input input-sm flex items-center gap-2 ${width}`}>
-      {getIconComponent('Search', 16, 'shrink-0 text-base-content/50')}
+      {getIconComponent('Search', 16, 'shrink-0 text-base-content/65')}
       <input
         ref={inputRef}
         type="text"

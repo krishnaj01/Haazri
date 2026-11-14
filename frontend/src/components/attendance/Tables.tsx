@@ -11,7 +11,7 @@ import { formatDate, formatDateTime, formatTime, titleCase } from '@/utils';
 
 /** Check-in time, or who added the record when it wasn't scanned. */
 const checkedIn = (r: { source: 'SCAN' | 'MANUAL'; start_scanned_at: string | null }) =>
-  r.source === 'MANUAL' || !r.start_scanned_at ? <span className="text-base-content/60">Added by professor</span> : formatTime(r.start_scanned_at);
+  r.source === 'MANUAL' || !r.start_scanned_at ? <span className="text-base-content/70">Added by professor</span> : formatTime(r.start_scanned_at);
 
 const statusCell = (r: { status: MyAttendance['status']; marked_by: string | null }) => (
   <span className="inline-flex items-center gap-1">
@@ -35,7 +35,7 @@ const twoLine = (top: React.ReactNode, bottom: React.ReactNode) => (
     <Typography variant="body2" className="font-medium">
       {top}
     </Typography>
-    <Typography variant="caption" className="text-base-content/60">
+    <Typography variant="caption" className="text-base-content/70">
       {bottom}
     </Typography>
   </div>
@@ -163,7 +163,7 @@ const AUDIT_COLUMNS: ColumnConfig<AuditEvent>[] = [
     header: 'Details',
     className: 'hidden md:table-cell',
     customRender: (_v, e) => (
-      <span className="block max-w-xs truncate font-mono text-xs text-base-content/60" title={JSON.stringify(e.metadata)}>
+      <span className="block max-w-xs truncate font-mono text-xs text-base-content/70" title={JSON.stringify(e.metadata)}>
         {Object.entries(e.metadata)
           .filter(([, v]) => v !== null && v !== '')
           .map(([k, v]) => `${k}=${detailValue(k, v)}`)

@@ -43,7 +43,7 @@ export default function OfferingsPage() {
       customRender: (_v, o) => (
         <div>
           <Typography variant="body2" className="font-semibold">{o.course.code}</Typography>
-          <Typography variant="caption" className="text-base-content/60">{o.course.name}</Typography>
+          <Typography variant="caption" className="text-base-content/70">{o.course.name}</Typography>
         </div>
       ),
     },

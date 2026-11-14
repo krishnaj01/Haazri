@@ -43,7 +43,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
         <div className="hidden flex-col items-start justify-center space-y-8 p-8 lg:flex">
           <div>
             <Wordmark size={72} />
-            <Typography variant="body1" className="mt-3 text-base-content/60">
+            <Typography variant="body1" className="mt-3 text-base-content/70">
               Attendance for the Indian Institute of Technology Bhilai
             </Typography>
           </div>
@@ -57,7 +57,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
                   <Typography variant="h6" className="font-semibold">
                     {f.title}
                   </Typography>
-                  <Typography variant="body2" className="text-base-content/60">
+                  <Typography variant="body2" className="text-base-content/70">
                     {f.desc}
                   </Typography>
                 </div>

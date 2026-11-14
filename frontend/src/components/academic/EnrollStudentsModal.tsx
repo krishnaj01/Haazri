@@ -53,7 +53,7 @@ export const EnrollStudentsModal: React.FC<{ offering: Offering | null; onClose:
       <div className="mt-3 max-h-80 divide-y divide-base-200 overflow-y-auto">
         {loading && <div className="skeleton h-24 w-full" />}
         {!loading && !data?.items.length && (
-          <Typography variant="body2" className="py-6 text-center text-base-content/60">
+          <Typography variant="body2" className="py-6 text-center text-base-content/70">
             No students match.
           </Typography>
         )}
@@ -65,7 +65,7 @@ export const EnrollStudentsModal: React.FC<{ offering: Offering | null; onClose:
         ))}
       </div>
       <div className="mt-4 flex items-center justify-between">
-        <Typography variant="caption" className="text-base-content/60">
+        <Typography variant="caption" className="text-base-content/70">
           {picked.size} selected · for many students use a CSV upload (Imports)
         </Typography>
         <div className="flex gap-2">

@@ -25,7 +25,7 @@ export const ThresholdMeter: React.FC<{ value: number; okColor: string; lowColor
           {getIconComponent(ok ? 'CheckCircle' : 'AlertTriangle', 14)}
           {ok ? 'On track' : `Below ${ATTENDANCE_THRESHOLD}%`}
         </span>
-        <span className="text-base-content/60">{ATTENDANCE_THRESHOLD}% required</span>
+        <span className="text-base-content/70">{ATTENDANCE_THRESHOLD}% required</span>
       </div>
     </div>
   );

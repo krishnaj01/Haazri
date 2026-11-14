@@ -10,7 +10,7 @@ export const UserCell: React.FC<{ name: string; email: string; avatarUrl?: strin
       <Typography variant="body2" className="truncate font-medium">
         {name}
       </Typography>
-      <Typography variant="caption" className="truncate text-base-content/60">
+      <Typography variant="caption" className="truncate text-base-content/70">
         {email}
       </Typography>
     </div>

@@ -36,7 +36,7 @@ export default function StudentReportPage() {
     return (
       <div className="p-4 sm:p-6">
         <PageHeader title="Student" back={{ to: base, label: 'Back' }} />
-        <Typography variant="body2" className="text-base-content/60">
+        <Typography variant="body2" className="text-base-content/70">
           This student isn't enrolled in any course you can see.
         </Typography>
       </div>
@@ -100,7 +100,7 @@ export default function StudentReportPage() {
                     <Typography variant="h6" className="font-semibold" component="h3">
                       {x.course_code} · {x.course_name}
                     </Typography>
-                    <Typography variant="caption" className="text-base-content/60">
+                    <Typography variant="caption" className="text-base-content/70">
                       Present in {x.present} of {x.held}
                       {x.incomplete ? ` · left early ${x.incomplete}` : ''} · class average {pct(x.class_rate)}
                     </Typography>

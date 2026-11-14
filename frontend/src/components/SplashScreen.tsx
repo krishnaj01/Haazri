@@ -148,10 +148,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               className="h-2"
             />
             <div className="flex justify-between items-center">
-              <Typography variant="caption" className="text-base-content/60">
+              <Typography variant="caption" className="text-base-content/70">
                 Loading...
               </Typography>
-              <Typography variant="caption" className="text-base-content/60 font-mono">
+              <Typography variant="caption" className="text-base-content/70 font-mono">
                 {Math.round(progress)}%
               </Typography>
             </div>
@@ -160,7 +160,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
         {/* Status Info */}
         <div className={`transition-all duration-1000 delay-500 ${showSubtitle ? 'opacity-100' : 'opacity-0'}`}>
-          <div className="flex justify-center items-center space-x-4 text-base-content/50">
+          <div className="flex justify-center items-center space-x-4 text-base-content/65">
             <div className="flex items-center space-x-2">
               <div className="w-2 h-2 bg-success rounded-full animate-pulse"></div>
               <Typography variant="caption" className="text-xs tracking-wide">

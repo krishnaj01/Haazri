@@ -46,7 +46,7 @@ export const DeviceRegistration: React.FC<{ onRegistered?: () => void }> = ({ on
             <Button block size="lg" icon={getIconComponent('Fingerprint', 20)} loading={busy} onClick={submit}>
               {status === 'verifying' ? 'Saving…' : 'Register with biometrics'}
             </Button>
-            <Typography variant="caption" className="block text-center text-base-content/50">
+            <Typography variant="caption" className="block text-center text-base-content/65">
               Your fingerprint/face data never leaves the phone; only a public key is stored.
             </Typography>
           </div>
@@ -66,7 +66,7 @@ interface TimelineProps {
 export const DeviceHistoryTimeline: React.FC<TimelineProps> = ({ history, devicesUsed, actions }) => {
   if (!history.length) {
     return (
-      <Typography variant="body2" className="py-6 text-center text-base-content/60">
+      <Typography variant="body2" className="py-6 text-center text-base-content/70">
         No devices registered yet.
       </Typography>
     );
@@ -92,12 +92,12 @@ export const DeviceHistoryTimeline: React.FC<TimelineProps> = ({ history, device
                   <CredentialStatusBadge status={c.status} />
                   {c.backed_up && <span className="badge badge-ghost badge-sm">synced passkey</span>}
                 </div>
-                <Typography variant="caption" className="block text-base-content/60">
+                <Typography variant="caption" className="block text-base-content/70">
                   Registered {formatDateTime(c.registered_at)}
                   {c.last_used_at && ` · last used ${formatRelative(c.last_used_at)}`}
                 </Typography>
                 {c.status === 'REVOKED' && (
-                  <Typography variant="caption" className="block text-base-content/60">
+                  <Typography variant="caption" className="block text-base-content/70">
                     Revoked {formatDateTime(c.revoked_at)}
                     {c.revocation_reason && ` — “${c.revocation_reason}”`}
                   </Typography>
