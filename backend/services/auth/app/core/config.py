@@ -59,11 +59,15 @@ class Settings(BaseServiceSettings):
         return self.webauthn_rp_name or f"Haazri · {self.institution.short_name}"
 
     @property
-    def google_hd_hint(self) -> str:
+    def google_hd_hint(self) -> str | None:
         """Google's `hd` login hint: the one domain, or "*" (any Workspace account) for several.
 
-        Only a UI hint: the verified ID token is checked against every listed domain.
+        Only a UI hint (Google's account picker then offers only those accounts): the verified ID
+        token is checked against every listed domain. None — no hint — while `test_login_emails`
+        is set, so a personal Gmail test account can be picked at all.
         """
+        if self.test_login_emails:
+            return None
         domains = self.institution.email_domains
         return domains[0] if len(domains) == 1 else "*"
 

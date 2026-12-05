@@ -41,7 +41,7 @@ class GoogleOIDC:
         client_id: str,
         client_secret: str,
         redirect_uri: str,
-        hosted_domain: str,
+        hosted_domain: str | None,
         http: httpx.AsyncClient | None = None,
     ) -> None:
         self.client_id = client_id
@@ -62,10 +62,11 @@ class GoogleOIDC:
             "nonce": nonce,
             "code_challenge": code_challenge,
             "code_challenge_method": "S256",
-            # UI hint only — the real restriction is enforced on the verified ID token.
-            "hd": self.hosted_domain,
             "prompt": "select_account",
         }
+        if self.hosted_domain:
+            # UI hint only — the real restriction is enforced on the verified ID token.
+            params["hd"] = self.hosted_domain
         return f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
 
     async def _signing_key(self, kid: str) -> Any:

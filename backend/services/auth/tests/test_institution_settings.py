@@ -24,3 +24,8 @@ def test_test_login_emails_are_normalised_and_refused_in_prod() -> None:
     assert s.is_test_login("tester@gmail.com") and not s.is_test_login("other@gmail.com")
     with pytest.raises(ValueError, match="production"):
         Settings(environment="prod", test_login_emails=["tester@gmail.com"])
+
+
+def test_no_hd_hint_while_test_logins_are_set() -> None:
+    inst = Institution(email_domains=["college.edu"])
+    assert Settings(institution=inst, test_login_emails=["t@gmail.com"]).google_hd_hint is None
