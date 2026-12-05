@@ -15,6 +15,7 @@ from app.services.google_oidc import OIDCIdentity
 from common.audit import AuditBase
 from common.db import Database
 from common.errors import BadRequest
+from common.institution import Institution
 from common.security.rbac import Role, UserStatus
 from common.testing.db import create_schemas, postgres_url, truncate_all
 from common.testing.keys import test_private_key_pem
@@ -84,6 +85,7 @@ def settings() -> Settings:
         internal_token=INTERNAL_TOKEN,
         google_client_id="test-client",
         bootstrap_admin_emails=["boss@iitbhilai.ac.in"],
+        institution=Institution(email_domains=["iitbhilai.ac.in", "students.iitbhilai.ac.in"]),
         frontend_url=FRONTEND,
         frontend_origins=["https://second.test"],
         webauthn_rp_id="localhost",

@@ -9,7 +9,7 @@ for reuse detection), `webauthn_credentials` (never deleted = device history; pa
 student), `device_change_requests` (partial unique: one PENDING per student; `reviewer_id` = the professor/admin the student picked), `registration_windows`.
 
 ## Flows
-- Login: `/auth/google/login` (state/nonce/PKCE in Redis, `hd` hint) → Google → `/auth/google/callback` verifies the ID token, enforces `hd == ALLOWED_DOMAIN`, email suffix and `email_verified`, upserts the user, sets the httpOnly refresh cookie (path `/api/v1/auth`), redirects to `${FRONTEND_URL}/auth/callback?next=…`. The SPA then calls `POST /auth/refresh` for an access token.
+- Login: `/auth/google/login` (state/nonce/PKCE in Redis, `hd` hint) → Google → `/auth/google/callback` verifies the ID token, enforces `hd` and the email domain both in `institution.email_domains` (config file; the `hd` hint is the one domain, or `*` for several) and `email_verified`, upserts the user, sets the httpOnly refresh cookie (path `/api/v1/auth`), redirects to `${FRONTEND_URL}/auth/callback?next=…`. The SPA then calls `POST /auth/refresh` for an access token.
 - Onboarding: status `ONBOARDING` → `POST /auth/register {role}`; STUDENT→ACTIVE, PROFESSOR→PENDING_APPROVAL.
 - Refresh reuse (presenting a rotated token) revokes the whole family and audits `REFRESH_TOKEN_REUSE`.
 - `GET /admin/audit/summary?days=` (admin): counts by event type, `SCAN_REJECTED` by `metadata.code`, rejections per local day.

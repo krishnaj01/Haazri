@@ -9,18 +9,46 @@
 # after editing, recreate the services: docker compose up -d auth session attendance academic gateway
 # Gateway routes and rate-limit tiers live in gateway/app/routes.yaml.
 
+# ---- Your institution ---------------------------------------------------------------------
+# Everything that makes this deployment *yours*. Change these to run Haazri for another college.
+institution:
+  # Full and short name, shown on the sign-in page, the splash screen and the passkey prompt.
+  name: Indian Institute of Technology Bhilai
+  short_name: IIT Bhilai
+  # Google Workspace domains allowed to sign in. A user's email domain AND their Google
+  # Workspace (`hd` claim) must both be listed, so list every domain your college uses
+  # (e.g. a separate student domain). Admin imports only accept emails in these domains.
+  email_domains:
+    - iitbhilai.ac.in
+  # Academic programs a student can belong to (code = what import files use, label = shown).
+  # Removing a code does not change existing profiles, but new ones must use a listed code.
+  programs:
+    - { code: BTECH, label: B.Tech }
+    - { code: MTECH, label: M.Tech }
+    - { code: MSC, label: M.Sc }
+    - { code: PHD, label: PhD }
+  # Rename the words the app shows. Only list what you change; keys:
+  # professor, professors, student, students, roll_no, semester, semesters,
+  # department, departments.
+  terms: {}
+  #   professor: Faculty
+  #   professors: Faculty
+  #   roll_no: Enrollment no
+  # Optional: a regular expression every roll number must match in full (imports, profile
+  # edits, manual attendance). Leave empty to accept any roll number.
+  roll_no_pattern:
+  #  roll_no_pattern: "^[0-9]{8}$"
+
 shared:
   # Days and weeks in dashboards are cut in this time zone.
   report_timezone: Asia/Kolkata
   log_level: INFO
 
 auth:
-  # Only Google accounts of this hosted domain may sign in.
-  allowed_domain: iitbhilai.ac.in
   access_token_ttl_minutes: 15
   refresh_token_ttl_days: 7
-  # Shown in the operating system's passkey prompt.
-  webauthn_rp_name: "Haazri · IIT Bhilai"
+  # Shown in the operating system's passkey prompt. Empty = "Haazri · <institution short_name>".
+  webauthn_rp_name: ""
   # How long the browser waits for the fingerprint / face / PIN step (ms).
   webauthn_timeout_ms: 60000
   # After a device change is approved, the student has this long to register the new device.

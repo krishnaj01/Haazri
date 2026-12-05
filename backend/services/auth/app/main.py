@@ -41,7 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 client_id=settings.google_client_id,
                 client_secret=settings.google_client_secret.get_secret_value(),
                 redirect_uri=settings.google_redirect_uri,
-                hosted_domain=settings.allowed_domain,
+                hosted_domain=settings.google_hd_hint,
             )
         yield
 

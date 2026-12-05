@@ -49,7 +49,12 @@ class TestProvision:
         body = await _provision(
             client,
             internal,
-            [_row("ok@iitbhilai.ac.in"), _row("x@gmail.com"), _row("ok@iitbhilai.ac.in")],
+            [
+                _row("ok@iitbhilai.ac.in"),
+                _row("x@gmail.com"),
+                _row("ok@iitbhilai.ac.in"),
+                _row("y@students.iitbhilai.ac.in"),  # second configured domain: fine
+            ],
         )
         assert body["committed"] is False
         assert [(e["index"], e["code"]) for e in body["errors"]] == [

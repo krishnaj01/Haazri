@@ -30,7 +30,29 @@ def test_values_come_from_their_sections() -> None:
     assert cfg.report_timezone == "UTC" and cfg.final_window_seconds == 300
 
 
+def test_institution_is_public() -> None:
+    cfg = public_config(
+        {"institution": {"name": "Example College", "email_domains": ["example.edu"]}}
+    )
+    inst = cfg.institution
+    assert inst.name == "Example College" and inst.email_domains == ["example.edu"]
+    assert inst.terms["roll_no"] == "Roll no" and inst.programs[0].code == "BTECH"
+
+
+async def test_served_institution(client) -> None:
+    body = (await client.get("/api/v1/config")).json()
+    assert set(body["institution"]) == {
+        "name",
+        "short_name",
+        "email_domains",
+        "programs",
+        "terms",
+        "roll_no_pattern",
+    }
+
+
 def test_repository_file(monkeypatch) -> None:
     monkeypatch.setenv(CONFIG_ENV, str(REPO_FILE))
     assert public_config().check_in_window_seconds == 600
+    assert public_config().institution.email_domains == ["iitbhilai.ac.in"]
     assert load_config_file()["gateway"]["rate_limit_enabled"] is True

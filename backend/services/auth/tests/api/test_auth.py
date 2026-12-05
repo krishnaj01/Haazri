@@ -51,6 +51,8 @@ class TestGoogleLogin:
             ("someone@iitbhilai.ac.in", "evil.com", True),  # wrong hosted domain
             ("someone@evil.com", "iitbhilai.ac.in", True),  # hd ok, email domain wrong
             ("someone@iitbhilai.ac.in", "iitbhilai.ac.in", False),  # unverified email
+            ("someone@cs.iitbhilai.ac.in", "iitbhilai.ac.in", True),  # unlisted subdomain
+            ("someone@iitbhilai.ac.in", "students.evil.com", True),  # unlisted workspace
         ],
     )
     async def test_domain_restriction(self, client, oidc, db, email, hd, verified) -> None:
@@ -60,6 +62,18 @@ class TestGoogleLogin:
         assert await db.scalar(select(func.count()).select_from(User)) == 0
         events = (await db.scalars(select(AuditEvent.event_type))).all()
         assert events == ["LOGIN_DENIED_DOMAIN"]
+
+    @pytest.mark.parametrize(
+        ("email", "hd"),
+        [
+            ("s@students.iitbhilai.ac.in", "iitbhilai.ac.in"),  # second domain, primary workspace
+            ("s@students.iitbhilai.ac.in", "students.iitbhilai.ac.in"),  # its own workspace
+        ],
+    )
+    async def test_every_listed_domain_may_sign_in(self, client, oidc, db, email, hd) -> None:
+        resp = await login(client, oidc, identity(email, hd=hd))
+        assert "error" not in query(resp)
+        assert await db.scalar(select(User).where(User.email == email)) is not None
 
     async def test_invalid_state_rejected(self, client) -> None:
         resp = await client.get(

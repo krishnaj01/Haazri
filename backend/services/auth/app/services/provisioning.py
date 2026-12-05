@@ -35,7 +35,8 @@ class ProvisioningService:
         return list(await self.db.scalars(select(User).where(func.lower(User.email).in_(wanted))))
 
     async def provision(self, body: ProvisionRequest) -> ProvisionResponse:
-        domain = "@" + self.settings.allowed_domain.lower()
+        institution = self.settings.institution
+        domains = ", ".join("@" + d for d in institution.email_domains) or "(none configured)"
         emails = [u.email.strip().lower() for u in body.users]
         existing = {u.email.lower(): u for u in await self._lock(emails)}
         errors: list[ProvisionError] = []
@@ -47,8 +48,8 @@ class ProvisioningService:
             def err(code: str, message: str, i: int = i, email: str = email) -> None:
                 errors.append(ProvisionError(index=i, email=email, code=code, message=message))
 
-            if not email.endswith(domain) or email.count("@") != 1:
-                err("email_domain_not_allowed", f"Email must end with {domain}")
+            if not institution.email_allowed(email):
+                err("email_domain_not_allowed", f"Email must end with {domains}")
                 continue
             if email in seen:
                 err("duplicate_email", "Email appears more than once")

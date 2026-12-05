@@ -15,6 +15,8 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
+from common.institution import Institution
+
 # Path of the shared tunables file (backend/config/haazri.yaml). Unset = defaults + env only,
 # which is what the test suites use.
 CONFIG_ENV = "HAAZRI_CONFIG"
@@ -45,7 +47,8 @@ def load_config_file(path: str | Path | None = None) -> dict[str, Any]:
 
 
 class YamlSectionSource(PydanticBaseSettingsSource):
-    """Values from the ``shared`` section plus the section named after the service.
+    """Values from the ``shared`` section plus the section named after the service, and the
+    top-level ``institution`` section (every service gets it as ``settings.institution``).
 
     Precedence (highest first): constructor kwargs, environment, .env, this file, defaults.
     So the file holds the tunables and an env var can still override one for a deployment.
@@ -67,6 +70,10 @@ class YamlSectionSource(PydanticBaseSettingsSource):
             raise ValueError(
                 f"{CONFIG_ENV}: unknown setting(s) for {service}: {', '.join(sorted(unknown))}"
             )
+        if (institution := data.get("institution")) is not None:
+            if not isinstance(institution, dict):
+                raise ValueError(f"{CONFIG_ENV}: section 'institution' must be a mapping")
+            merged["institution"] = institution
         self._values = merged
 
     def get_field_value(self, field: FieldInfo, field_name: str) -> tuple[Any, str, bool]:
@@ -104,6 +111,10 @@ class BaseServiceSettings(BaseSettings):
     trusted_proxies: CommaList = Field(default_factory=list)
 
     cors_origins: CommaList = Field(default_factory=lambda: ["https://localhost:5173"])
+
+    # The deploying college (top-level `institution` section of the config file; env
+    # INSTITUTION='{"email_domains": [...], ...}' overrides it as JSON).
+    institution: Institution = Field(default_factory=Institution)
 
     @classmethod
     def settings_customise_sources(

@@ -1,4 +1,4 @@
-# Haazri — College Attendance System (IIT Bhilai)
+# Haazri — College Attendance System (configurable per institution; reference deployment IIT Bhilai)
 
 Website-only, two-phase attendance: a professor shows a rotating QR; students scan it and pass
 WebAuthn (biometric/PIN) on their single registered device at lecture START → `TEMPORARY`, and
@@ -22,7 +22,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 ```
 
 ## Invariants (do not break)
-- Login only for verified `@iitbhilai.ac.in` Google accounts (`hd` claim + email suffix, server-side).
+- Login only for verified Google accounts of the configured `institution.email_domains` (`hd` claim + email domain, server-side).
 - First login picks STUDENT (active) or PROFESSOR (`PENDING_APPROVAL` until an admin approves). Admins come from `BOOTSTRAP_ADMIN_EMAILS`.
 - One ACTIVE WebAuthn credential per student (partial unique index). Credentials are never deleted — they are the device history; `users.devices_used` counts them. Professors **and** admins revoke; a device-change request is reviewed only by the professor/admin the student chose.
 - The QR is **shared** by the whole class and never globally consumed. A scan is judged at the client's `scanned_at`: inside the QR's own window, inside the lecture window (`started_at`/`ended_at`/`closed_at`), and within anti-forgery bounds of server `received_at` (`CLOCK_SKEW`, `MAX_SCAN_LAG`).
@@ -84,4 +84,9 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - 2026-11-14 Shared config file (user request, approved): every tunable lives in `backend/config/haazri.yaml` (`shared` + one section per service; env vars override; unknown keys fail start-up), mounted read-only into the containers (`HAAZRI_CONFIG`). Public `GET /api/v1/config` (gateway) serves the client-facing values (threshold, streak alert, windows); the SPA loads it before rendering.
 - 2026-11-14 Manual attendance (user request, approved, **professors only**): `POST /attendance/sessions/{id}/manual {roll_nos}` marks enrolled students (any student if open to all) CONFIRMED by roll number in any lecture state; a checked-in TEMPORARY/EXPIRED row is confirmed in place. New permission `attendance:mark_manual` (professor-only; admins don't hold it). `attendance.attendance` gains `source` (SCAN|MANUAL) and `marked_by`; scan-only columns nullable for MANUAL rows (check constraint keeps them required for SCAN). Academic internal `POST /internal/students/by-roll`. Audited as `ATTENDANCE_MARKED_MANUALLY`. UI: "Add attendance" modal on the lecture page; on the live page an inline roll-number box with a small add button beside the counts (never over the QR), per user request.
 - 2026-11-14 Profile dropdown removed (user request): top bar shows a plain name/role/photo badge; Sign out moved to the sidebar footer above "Collapse menu".
+- 2026-12-05 **Haazri repo** (`haazri` remote, github.com/krishnaj01/Haazri) diverges from the original college-attendance-system to be usable by any college (user request). Approved scope:
+  - One **`institution`** section in `backend/config/haazri.yaml` (name, short_name, email_domains, programs, terms, roll_no_pattern), read by every service as `settings.institution` (`common.institution`) and served to the SPA in `GET /api/v1/config` → `institution`. No frontend rebuild per college.
+  - Sign-in: Google only, **several domains** (`hd` and the email domain must both be listed; login hint `hd=*` when there are several). `ALLOWED_DOMAIN` removed. Passkey prompt name defaults to `Haazri · <short_name>`.
+  - **Programs** are a configured list (code + label) instead of the fixed BTECH/MTECH/MSC/PHD check; **terminology** (professor, student, roll no, semester, department) renamable in the UI; optional **roll-number regex**; optional **per-offering attendance threshold** falling back to the global one.
+  - Branding: institution name only; the Haazri name, wordmark and themes stay.
 - Implementation choices (no design change): Google OIDC via PyJWT + httpx (no authlib); one parameterized backend `Dockerfile`; gateway rate limiter fails open if Redis is down (services still fail closed); X-Forwarded-For trusted only from `TRUSTED_PROXIES`; admins hold every permission except student-only ones (marking attendance, owning a device) and professor-only ones (manual attendance).

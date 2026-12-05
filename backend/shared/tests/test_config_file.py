@@ -54,9 +54,52 @@ def test_repository_file_matches_every_service() -> None:
     path = Path(__file__).resolve().parents[2] / "config" / "haazri.yaml"
     data = load_config_file(path)
     assert {"shared", "auth", "session", "attendance", "academic", "gateway"} <= set(data)
+    assert data["institution"]["email_domains"]
     assert data["session"]["check_in_window_seconds"] == 600
 
 
 def test_shared_keys_apply_only_where_defined(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv(CONFIG_ENV, str(_write(tmp_path, "shared:\n  report_timezone: UTC\n")))
     assert DemoSettings().window_seconds == 600  # no error for a setting demo doesn't have
+
+
+def test_institution_section_reaches_every_service(monkeypatch, tmp_path) -> None:
+    text = (
+        "institution:\n"
+        "  name: Example College\n"
+        "  email_domains: [example.edu, Stu.Example.edu]\n"
+        "  terms: {professor: Faculty}\n"
+        "  programs: [{code: ba, label: B.A.}]\n"
+        "  roll_no_pattern: '^[0-9]{6}$'\n"
+    )
+    monkeypatch.setenv(CONFIG_ENV, str(_write(tmp_path, text)))
+    inst = DemoSettings().institution
+    assert inst.name == "Example College"
+    assert inst.email_domains == ["example.edu", "stu.example.edu"]
+    assert inst.email_allowed("a@STU.example.edu") and not inst.email_allowed("a@evil.edu")
+    assert inst.all_terms["professor"] == "Faculty" and inst.all_terms["student"] == "Student"
+    assert inst.program_codes == ["BA"]
+    assert inst.roll_no_ok("123456") and not inst.roll_no_ok("12345")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "  terms: {teacher: X}\n",  # unknown term
+        "  colour: red\n",  # unknown key
+        "  roll_no_pattern: '[0-9'\n",  # bad regex
+        "  programs: [{code: BA, label: A}, {code: ba, label: B}]\n",  # duplicate code
+        "  programs: []\n",
+    ],
+)
+def test_institution_section_is_validated(monkeypatch, tmp_path, body: str) -> None:
+    monkeypatch.setenv(CONFIG_ENV, str(_write(tmp_path, "institution:\n" + body)))
+    with pytest.raises(ValueError):
+        DemoSettings()
+
+
+def test_institution_defaults_and_env_override(monkeypatch) -> None:
+    monkeypatch.delenv(CONFIG_ENV, raising=False)
+    assert DemoSettings().institution.email_domains == []
+    monkeypatch.setenv("INSTITUTION", '{"email_domains": ["x.edu"]}')
+    assert DemoSettings().institution.email_domains == ["x.edu"]

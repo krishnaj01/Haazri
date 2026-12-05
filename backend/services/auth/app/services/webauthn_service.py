@@ -77,7 +77,7 @@ class WebAuthnService:
             )
         options = generate_registration_options(
             rp_id=self.settings.webauthn_rp_id,
-            rp_name=self.settings.webauthn_rp_name,
+            rp_name=self.settings.rp_name,
             user_id=student.id.bytes,
             user_name=student.email,
             user_display_name=student.name,

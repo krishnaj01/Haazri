@@ -38,7 +38,7 @@ METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"]
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     table = RouteTable.load(settings.routes_file, set(settings.upstreams))
-    client_config = public_config()
+    client_config = public_config(institution=settings.institution)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
