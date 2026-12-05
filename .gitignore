@@ -37,3 +37,7 @@ docs/
 
 # Local test data (removed from history; kept on disk only)
 samples/
+
+# Claude Code project notes (local only, not published)
+CLAUDE.md
+.claude/
