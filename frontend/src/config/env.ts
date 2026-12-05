@@ -1,9 +1,8 @@
 /** Runtime configuration (same-origin defaults: nginx serves the SPA and /api/v1). */
 export const env = {
   apiBase: import.meta.env.VITE_API_URL ?? '/api/v1',
-  appName: 'Haazri · IIT Bhilai',
+  // The institution's name, domains and terms come from GET /config: see config/institution.ts.
   shortName: 'Haazri',
-  collegeDomain: 'iitbhilai.ac.in',
 } as const;
 
 export function wsUrl(path: string): string {

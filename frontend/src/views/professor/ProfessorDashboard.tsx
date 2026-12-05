@@ -12,6 +12,7 @@ import { Typography } from '@/components/Typography';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
+import { term, termLc } from '@/config/institution';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAuthStore } from '@/store';
 import { formatTime, getIconComponent } from '@/utils';
@@ -45,7 +46,7 @@ export default function ProfessorDashboard() {
       (overview?.courses ?? []).map((r) => ({
         label: r.course_code,
         value: r.rate,
-        detail: `${r.held} lectures × ${r.enrolled} students`,
+        detail: `${r.held} lectures × ${r.enrolled} ${termLc('students')}`,
       })),
     [overview],
   );
@@ -70,8 +71,8 @@ export default function ProfessorDashboard() {
   return (
     <div className="p-4 sm:p-6">
       <PageHeader
-        title={`Good to see you, ${user?.name.split(' ')[0] ?? 'Professor'}`}
-        description="Start a lecture and let students scan in."
+        title={`Good to see you, ${user?.name.split(' ')[0] ?? term('professor')}`}
+        description={`Start a lecture and let ${termLc('students')} scan in.`}
         actions={
           <Button icon={getIconComponent('Play', 18)} onClick={() => setStarting(true)} disabled={!courses?.items.length}>
             Start lecture
@@ -175,14 +176,14 @@ export default function ProfessorDashboard() {
             rows: lectureRows.map((r) => [r.label, r.present, r.incomplete, r.absent]),
           }}
         >
-          <EChart option={lectureOption} label="Present, incomplete and absent students per lecture" />
+          <EChart option={lectureOption} label={`Present, incomplete and absent ${termLc('students')} per lecture`} />
         </ChartCard>
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
         <ChartCard
           className="lg:col-span-3"
-          title={`Students below ${ATTENDANCE_THRESHOLD}%`}
+          title={`${term('students')} below ${ATTENDANCE_THRESHOLD}%`}
           subtitle="Across your courses, last 90 days (at least 3 lectures held)"
           loading={loadingOverview}
           empty={!overview?.at_risk.length}
@@ -192,7 +193,7 @@ export default function ProfessorDashboard() {
         </ChartCard>
         <ChartCard
           className="lg:col-span-2"
-          title="When students check in"
+          title={`When ${termLc('students')} check in`}
           subtitle="Minutes after the lecture started"
           loading={loadingOverview}
           empty={!checkins.some((b) => b.value)}
@@ -207,7 +208,7 @@ export default function ProfessorDashboard() {
         <ChartCard
           className="lg:col-span-2"
           title="Missing lectures in a row"
-          subtitle={`Students who missed the last ${STREAK_ALERT}+ lectures of a course — reach out early`}
+          subtitle={`${term('students')} who missed the last ${STREAK_ALERT}+ lectures of a course — reach out early`}
           loading={loadingOverview}
           empty={!overview?.streaks.length}
           emptyText="No one is on a run of missed lectures."
@@ -217,7 +218,7 @@ export default function ProfessorDashboard() {
         <ChartCard
           className="lg:col-span-3"
           title="Attendance by day and time"
-          subtitle="Enrolled students present, by the slot the lecture started in (last 90 days)"
+          subtitle={`Enrolled ${termLc('students')} present, by the slot the lecture started in (last 90 days)`}
           loading={loadingOverview}
           empty={!overview?.slots.length}
           emptyText="No lectures in the last 90 days."

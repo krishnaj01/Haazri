@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AuthShell } from '@/components/attendance';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { termLc } from '@/config/institution';
 import { useAuthStore } from '@/store';
 
 export default function AccountStatusPage() {
@@ -13,7 +14,7 @@ export default function AccountStatusPage() {
   return (
     <AuthShell
       title={suspended ? 'Account suspended' : 'Request not approved'}
-      subtitle={suspended ? 'You cannot use the attendance system right now.' : 'Your professor account request was rejected.'}
+      subtitle={suspended ? 'You cannot use the attendance system right now.' : `Your ${termLc('professor')} account request was rejected.`}
     >
       <div className="space-y-4">
         <Alert variant="error">{user?.status_reason || 'No reason was given. Contact the administrator if you think this is a mistake.'}</Alert>

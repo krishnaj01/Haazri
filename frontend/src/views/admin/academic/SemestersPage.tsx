@@ -7,6 +7,7 @@ import { InfinityTable, type ColumnConfig } from '@/components/customComponents/
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { term, termLc } from '@/config/institution';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { Semester } from '@/types';
@@ -24,7 +25,7 @@ export default function SemestersPage() {
   const setCurrent = async (s: Semester) => {
     try {
       await makeCurrent(s.id);
-      addToast({ message: `${s.name} is now the current semester`, variant: 'success' });
+      addToast({ message: `${s.name} is now the current ${termLc('semester')}`, variant: 'success' });
     } catch (e) {
       addToast({ message: toAppError(e).message, variant: 'error' });
     }
@@ -33,7 +34,7 @@ export default function SemestersPage() {
   const columns: ColumnConfig<Semester>[] = [
     {
       key: 'name',
-      header: 'Semester',
+      header: term('semester'),
       customRender: (_v, s) => (
         <div>
           <Typography variant="body2" className="font-semibold">{s.name}</Typography>
@@ -66,8 +67,8 @@ export default function SemestersPage() {
   return (
     <div className="p-4 sm:p-6">
       <PageHeader
-        title="Semesters"
-        description="The current semester is the default view for offerings, lectures and enrollments."
+        title={term('semesters')}
+        description={`The current ${termLc('semester')} is the default view for offerings, lectures and enrollments.`}
         actions={<Button icon={getIconComponent('Plus', 18)} onClick={() => setEditing(null)}>New semester</Button>}
       />
       <InfinityTable
@@ -75,8 +76,8 @@ export default function SemestersPage() {
         columns={columns}
         loading={loading}
         pagination={pageProps(data, setPage)}
-        emptyTitle="No semesters yet"
-        emptyDescription="Create the current semester first, then offer courses in it."
+        emptyTitle={`No ${termLc('semesters')} yet`}
+        emptyDescription={`Create the current ${termLc('semester')} first, then offer courses in it.`}
       />
       <SemesterFormModal isOpen={editing !== undefined} onClose={() => setEditing(undefined)} item={editing} />
       <ReasonModal
@@ -84,7 +85,7 @@ export default function SemestersPage() {
         onClose={() => setDeleting(null)}
         loading={removing}
         title={`Delete ${deleting?.name}?`}
-        message="Only possible while no course is offered in this semester."
+        message={`Only possible while no course is offered in this ${termLc('semester')}.`}
         confirmText="Delete"
         variant="error"
         onConfirm={async () => {

@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { academicApi } from '@/api';
-import { PROGRAMS, ProfileFormModal } from '@/components/academic';
+import { ProfileFormModal } from '@/components/academic';
 import { PageHeader, pageProps, RoleBadge, RowActions, UserCell } from '@/components/attendance';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
+import { programOptions, term, termLc } from '@/config/institution';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import type { AcademicProfile, Program } from '@/types';
 
@@ -42,8 +43,8 @@ export default function PeoplePage() {
   const columns: ColumnConfig<AcademicProfile>[] = [
     { key: 'name', header: 'Person', customRender: (_v, p) => <UserCell name={p.name} email={p.email} avatarUrl={p.avatar_url} /> },
     { key: 'role', header: 'Role', className: 'hidden md:table-cell', customRender: (_v, p) => <RoleBadge role={p.role} /> },
-    { key: 'roll_no', header: 'Roll no', className: 'hidden sm:table-cell', customRender: (_v, p) => <span className="font-mono text-xs">{p.roll_no ?? '—'}</span> },
-    { key: 'department', header: 'Department', className: 'hidden sm:table-cell', customRender: (_v, p) => p.department?.code ?? '—' },
+    { key: 'roll_no', header: term('roll_no'), className: 'hidden sm:table-cell', customRender: (_v, p) => <span className="font-mono text-xs">{p.roll_no ?? '—'}</span> },
+    { key: 'department', header: term('department'), className: 'hidden sm:table-cell', customRender: (_v, p) => p.department?.code ?? '—' },
     {
       key: 'program',
       header: 'Program / designation',
@@ -70,7 +71,7 @@ export default function PeoplePage() {
     <div className="p-4 sm:p-6">
       <PageHeader
         title="People"
-        description="Academic records of students and professors. Upload them by email under Imports — names and photos come from Google when each person first signs in."
+        description={`Academic records of ${termLc('students')} and ${termLc('professors')}. Upload them by email under Imports — names and photos come from Google when each person first signs in.`}
       />
       <InfinityTable
         data={(data?.items ?? []) as AcademicProfile[] & Record<string, unknown>[]}
@@ -79,7 +80,7 @@ export default function PeoplePage() {
         loading={loading}
         pagination={pageProps(data, setPage)}
         filters={[
-          { type: 'search', key: 'q', label: 'Search', placeholder: 'Email or roll number', value: q, onChange: reset(setQ) },
+          { type: 'search', key: 'q', label: 'Search', placeholder: `Email or ${termLc('roll_no')}`, value: q, onChange: reset(setQ) },
           {
             type: 'select',
             key: 'role',
@@ -87,18 +88,18 @@ export default function PeoplePage() {
             value: role,
             options: [
               { value: '', label: 'Everyone' },
-              { value: 'STUDENT', label: 'Students' },
-              { value: 'PROFESSOR', label: 'Professors' },
+              { value: 'STUDENT', label: term('students') },
+              { value: 'PROFESSOR', label: term('professors') },
             ],
             onChange: reset((v: string) => setRole(v as RoleFilter)),
           },
           {
             type: 'select',
             key: 'department',
-            label: 'Department',
-            placeholder: 'All departments',
+            label: term('department'),
+            placeholder: `All ${termLc('departments')}`,
             value: dept,
-            options: [{ value: '', label: 'All departments' }, ...(departments?.items ?? []).map((d) => ({ value: d.id, label: d.code }))],
+            options: [{ value: '', label: `All ${termLc('departments')}` }, ...(departments?.items ?? []).map((d) => ({ value: d.id, label: d.code }))],
             onChange: reset(setDept),
           },
           {
@@ -106,7 +107,7 @@ export default function PeoplePage() {
             key: 'program',
             label: 'Program',
             value: program,
-            options: [{ value: '', label: 'All programs' }, ...PROGRAMS],
+            options: [{ value: '', label: 'All programs' }, ...programOptions()],
             onChange: reset((v: string) => setProgram(v as Program | '')),
           },
           {
@@ -122,7 +123,7 @@ export default function PeoplePage() {
           },
         ]}
         emptyTitle="No academic records"
-        emptyDescription="Upload students and professors under Imports."
+        emptyDescription={`Upload ${termLc('students')} and ${termLc('professors')} under Imports.`}
       />
       <ProfileFormModal isOpen={Boolean(editing)} onClose={() => setEditing(null)} profile={editing} />
     </div>

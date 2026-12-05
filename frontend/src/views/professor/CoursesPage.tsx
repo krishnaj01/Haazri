@@ -7,6 +7,7 @@ import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
+import { termLc } from '@/config/institution';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { getIconComponent } from '@/utils';
 
@@ -16,7 +17,7 @@ export default function CoursesPage() {
 
   return (
     <div className="p-4 sm:p-6">
-      <PageHeader title="My courses" description="The courses you teach, by semester. Open one to see its enrolled students." />
+      <PageHeader title="My courses" description={`The courses you teach, by ${termLc('semester')}. Open one to see its enrolled ${termLc('students')}.`} />
       {loading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => <div key={i} className="skeleton h-40" />)}

@@ -17,6 +17,7 @@ export function percentTrend(
   c: ChartColors,
   points: { label: string; value: number | null; detail: string }[],
   name: string,
+  threshold?: number,
 ): ChartOption {
   return {
     ...baseOption(c),
@@ -43,7 +44,7 @@ export function percentTrend(
         symbol: 'circle',
         symbolSize: 9,
         areaStyle: { color: c.series, opacity: 0.08 },
-        markLine: thresholdLine(c, 'y'),
+        markLine: thresholdLine(c, 'y', threshold),
       },
     ],
   };

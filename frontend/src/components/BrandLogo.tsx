@@ -2,6 +2,7 @@ import React from 'react';
 import { LuCheck, LuScan } from 'react-icons/lu';
 
 import { env } from '@/config/env';
+import { institution } from '@/config/institution';
 
 interface BrandLogoProps {
   size?: number;
@@ -48,7 +49,7 @@ export const BrandName: React.FC<{ fontSize: number; className?: string; lineHei
 interface WordmarkProps {
   /** Mark size in px; the name scales with it. */
   size?: number;
-  /** Show "IIT Bhilai" under the name. */
+  /** Show the institution's short name under the name. */
   tagline?: boolean;
   className?: string;
 }
@@ -62,7 +63,7 @@ export const Wordmark: React.FC<WordmarkProps> = ({ size = 32, tagline = true, c
         {/* Line box tall enough for the nukta dot, so the tagline never runs into it. */}
         <BrandName fontSize={size * 0.74} lineHeight={1.12} />
         <span className="block truncate leading-none font-semibold tracking-[0.16em] text-base-content/65 uppercase" style={{ fontSize: Math.max(10, size * 0.27) }}>
-          IIT Bhilai
+          {institution().short_name}
         </span>
       </span>
     ) : (

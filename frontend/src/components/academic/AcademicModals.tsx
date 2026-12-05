@@ -2,18 +2,20 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { academicApi, adminApi, sessionsApi } from '@/api';
+import { programOptions, rollNoOk, term, termLc } from '@/config/institution';
+import { ATTENDANCE_THRESHOLD } from '@/config/runtime';
 import { FormModal } from '@/features/modals/components/FormModal';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { AcademicProfile, Course, Department, Offering, Program, Semester } from '@/types';
 import { toAppError } from '@/utils';
 
-export const PROGRAMS: { value: Program; label: string }[] = [
-  { value: 'BTECH', label: 'B.Tech' },
-  { value: 'MTECH', label: 'M.Tech' },
-  { value: 'MSC', label: 'M.Sc' },
-  { value: 'PHD', label: 'Ph.D' },
-];
+
+/** A form's optional % field: empty → null (use the global threshold). */
+export const optionalPercent = (v: unknown): number | null => {
+  const n = Number(v);
+  return v === '' || v == null || !Number.isFinite(n) ? null : n;
+};
 
 /** Local calendar date as YYYY-MM-DD (DatePicker hands back Date objects). */
 const isoDate = (d: unknown): string => {
@@ -54,7 +56,7 @@ export const DepartmentFormModal: React.FC<EditModal<Department>> = ({ isOpen, o
       key={item?.id ?? 'new'}
       isOpen={isOpen}
       onClose={onClose}
-      title={item ? `Edit ${item.code}` : 'New department'}
+      title={item ? `Edit ${item.code}` : `New ${termLc('department')}`}
       columns={1}
       fields={[
         { type: 'input', name: 'code', label: 'Code', placeholder: 'CSE', required: true, disabled: Boolean(item) },
@@ -65,8 +67,8 @@ export const DepartmentFormModal: React.FC<EditModal<Department>> = ({ isOpen, o
       loading={creating || updating}
       onSubmit={(v: Record<string, string>) =>
         item
-          ? submit(() => update(item.id, { name: v.name }), 'Department updated')
-          : submit(() => create({ code: v.code, name: v.name }), 'Department created')
+          ? submit(() => update(item.id, { name: v.name }), `${term('department')} updated`)
+          : submit(() => create({ code: v.code, name: v.name }), `${term('department')} created`)
       }
     />
   );
@@ -82,14 +84,14 @@ export const SemesterFormModal: React.FC<EditModal<Semester>> = ({ isOpen, onClo
       key={item?.id ?? 'new'}
       isOpen={isOpen}
       onClose={onClose}
-      title={item ? `Edit ${item.code}` : 'New semester'}
+      title={item ? `Edit ${item.code}` : `New ${termLc('semester')}`}
       columns={2}
       fields={[
         { type: 'input', name: 'code', label: 'Code', placeholder: '2026-MONSOON', required: true, disabled: Boolean(item) },
         { type: 'input', name: 'name', label: 'Name', placeholder: 'Monsoon 2026', required: true },
         { type: 'datePicker', name: 'start_date', label: 'Starts', required: true, format: 'YYYY-MM-DD' },
         { type: 'datePicker', name: 'end_date', label: 'Ends', required: true, format: 'YYYY-MM-DD' },
-        ...(item ? [] : [{ type: 'toggle', name: 'is_current', label: 'Make this the current semester', gridCols: 2 }]),
+        ...(item ? [] : [{ type: 'toggle', name: 'is_current', label: `Make this the current ${termLc('semester')}`, gridCols: 2 }]),
       ]}
       initialValues={item ? { code: item.code, name: item.name, start_date: asDate(item.start_date), end_date: asDate(item.end_date) } : {}}
       submitText={item ? 'Save' : 'Create'}
@@ -97,10 +99,10 @@ export const SemesterFormModal: React.FC<EditModal<Semester>> = ({ isOpen, onClo
       onSubmit={(v: Record<string, unknown>) => {
         const dates = { start_date: isoDate(v.start_date), end_date: isoDate(v.end_date) };
         return item
-          ? submit(() => update(item.id, { name: String(v.name), ...dates }), 'Semester updated')
+          ? submit(() => update(item.id, { name: String(v.name), ...dates }), `${term('semester')} updated`)
           : submit(
               () => create({ code: String(v.code), name: String(v.name), ...dates, is_current: Boolean(v.is_current) }),
-              'Semester created',
+              `${term('semester')} created`,
             );
       }}
     />
@@ -110,7 +112,7 @@ export const SemesterFormModal: React.FC<EditModal<Semester>> = ({ isOpen, onClo
 // ---- course catalog ---------------------------------------------------------------------
 function useDepartmentOptions(enabled: boolean) {
   const { data } = useApiQuery('departments:all', () => academicApi.departments({ size: 100 }), { enabled, tags: ['departments'] });
-  return [{ value: '', label: 'No department' }, ...(data?.items ?? []).map((d) => ({ value: d.id, label: `${d.code} · ${d.name}` }))];
+  return [{ value: '', label: `No ${termLc('department')}` }, ...(data?.items ?? []).map((d) => ({ value: d.id, label: `${d.code} · ${d.name}` }))];
 }
 
 export const CourseFormModal: React.FC<EditModal<Course>> = ({ isOpen, onClose, item }) => {
@@ -129,7 +131,7 @@ export const CourseFormModal: React.FC<EditModal<Course>> = ({ isOpen, onClose, 
         { type: 'input', name: 'code', label: 'Course code', placeholder: 'CS301', required: true, disabled: Boolean(item) },
         { type: 'input', name: 'credits', label: 'Credits', inputType: 'number', min: 0, max: 40, placeholder: '4' },
         { type: 'input', name: 'name', label: 'Course name', placeholder: 'Distributed Systems', required: true, gridCols: 2 },
-        { type: 'select', name: 'department_id', label: 'Department', options: departments, gridCols: 2 },
+        { type: 'select', name: 'department_id', label: term('department'), options: departments, gridCols: 2 },
       ]}
       initialValues={
         item
@@ -189,7 +191,7 @@ export const OfferingFormModal: React.FC<{ isOpen: boolean; onClose: () => void;
         {
           type: 'select',
           name: 'semester_id',
-          label: 'Semester',
+          label: term('semester'),
           required: true,
           options: (semesters?.items ?? []).map((s) => ({ value: s.id, label: `${s.name}${s.is_current ? ' (current)' : ''}` })),
         },
@@ -203,10 +205,20 @@ export const OfferingFormModal: React.FC<{ isOpen: boolean; onClose: () => void;
         {
           type: 'multiSelect',
           name: 'professor_ids',
-          label: 'Professors',
+          label: term('professors'),
           required: true,
           options: professors,
-          helperText: 'The first one becomes the primary professor (change it later on the offering page).',
+          helperText: `The first one becomes the primary ${termLc('professor')} (change it later on the offering page).`,
+        },
+        {
+          type: 'input',
+          name: 'attendance_threshold',
+          label: 'Required attendance % (optional)',
+          inputType: 'number',
+          min: 1,
+          max: 100,
+          placeholder: String(ATTENDANCE_THRESHOLD),
+          helperText: `Leave empty to use the institute default (${ATTENDANCE_THRESHOLD}%).`,
         },
       ]}
       initialValues={{ semester_id: defaultSemesterId ?? '' }}
@@ -219,6 +231,7 @@ export const OfferingFormModal: React.FC<{ isOpen: boolean; onClose: () => void;
               course_id: String(v.course_id),
               semester_id: String(v.semester_id),
               professor_ids: (v.professor_ids as string[]) ?? [],
+              attendance_threshold: optionalPercent(v.attendance_threshold),
             }),
           'Offering created',
         )
@@ -241,16 +254,16 @@ export const OfferingProfessorsModal: React.FC<{ isOpen: boolean; onClose: () =>
       key={`${offering.id}:${professors.length}`}
       isOpen={isOpen}
       onClose={onClose}
-      title={`Professors · ${offering.course.code}`}
+      title={`${term('professors')} · ${offering.course.code}`}
       columns={1}
       fields={[
-        { type: 'multiSelect', name: 'professor_ids', label: 'Professors', required: true, options: professors },
+        { type: 'multiSelect', name: 'professor_ids', label: term('professors'), required: true, options: professors },
         {
           type: 'select',
           name: 'primary_professor_id',
-          label: 'Primary professor',
+          label: `Primary ${termLc('professor')}`,
           options: professors,
-          helperText: 'Must be one of the selected professors.',
+          helperText: `Must be one of the selected ${termLc('professors')}.`,
         },
       ]}
       initialValues={{ professor_ids: offering.professors.map((p) => p.id), primary_professor_id: primary }}
@@ -261,9 +274,46 @@ export const OfferingProfessorsModal: React.FC<{ isOpen: boolean; onClose: () =>
         const chosen = String(v.primary_professor_id ?? '');
         return submit(
           () => save(offering.id, { professor_ids: ids, primary_professor_id: ids.includes(chosen) ? chosen : undefined }),
-          'Professors updated',
+          `${term('professors')} updated`,
         );
       }}
+    />
+  );
+};
+
+/** Admin: the offering's own required attendance %, or back to the institute default. */
+export const OfferingThresholdModal: React.FC<{ isOpen: boolean; onClose: () => void; offering: Offering }> = ({
+  isOpen,
+  onClose,
+  offering,
+}) => {
+  const submit = useSubmit();
+  const [save, saving] = useApiMutation(academicApi.updateOffering, ['offerings', 'stats']);
+  return (
+    <FormModal
+      key={`${offering.id}:${offering.attendance_threshold ?? ''}`}
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Required attendance · ${offering.course.code}`}
+      columns={1}
+      fields={[
+        {
+          type: 'input',
+          name: 'attendance_threshold',
+          label: 'Required attendance %',
+          inputType: 'number',
+          min: 1,
+          max: 100,
+          placeholder: String(ATTENDANCE_THRESHOLD),
+          helperText: `Leave empty to use the institute default (${ATTENDANCE_THRESHOLD}%).`,
+        },
+      ]}
+      initialValues={{ attendance_threshold: offering.attendance_threshold ?? '' }}
+      submitText="Save"
+      loading={saving}
+      onSubmit={(v: Record<string, unknown>) =>
+        submit(() => save(offering.id, { attendance_threshold: optionalPercent(v.attendance_threshold) }), 'Requirement saved')
+      }
     />
   );
 };
@@ -287,14 +337,20 @@ export const ProfileFormModal: React.FC<{ isOpen: boolean; onClose: () => void; 
       title={`Edit ${profile.name}`}
       columns={2}
       fields={[
-        { type: 'select', name: 'department_id', label: student ? 'Department (branch)' : 'Department', options: departments, gridCols: 2 },
+        { type: 'select', name: 'department_id', label: student ? `${term('department')} (branch)` : term('department'), options: departments, gridCols: 2 },
         ...(student
           ? [
-              { type: 'input', name: 'roll_no', label: 'Roll number', required: true },
-              { type: 'select', name: 'program', label: 'Program', required: true, options: PROGRAMS },
+              {
+                type: 'input',
+                name: 'roll_no',
+                label: term('roll_no'),
+                required: true,
+                validate: (v: string) => (rollNoOk(v) ? null : `Doesn't match the ${termLc('roll_no')} format`),
+              },
+              { type: 'select', name: 'program', label: 'Program', required: true, options: programOptions() },
               { type: 'input', name: 'batch_year', label: 'Batch (year of admission)', inputType: 'number', min: 1990, max: 2100, required: true },
             ]
-          : [{ type: 'input', name: 'designation', label: 'Designation', placeholder: 'Assistant Professor', gridCols: 2 }]),
+          : [{ type: 'input', name: 'designation', label: 'Designation', placeholder: `Assistant ${term('professor')}`, gridCols: 2 }]),
       ]}
       initialValues={{
         department_id: profile.department?.id ?? '',
@@ -366,8 +422,8 @@ export const StartLectureModal: React.FC<{ isOpen: boolean; onClose: () => void;
         {
           type: 'toggle',
           name: 'open_to_all',
-          label: 'Open to all students',
-          helperText: 'Off: only students enrolled in this course can mark attendance.',
+          label: `Open to all ${termLc('students')}`,
+          helperText: `Off: only ${termLc('students')} enrolled in this course can mark attendance.`,
         },
       ]}
       initialValues={{ offering_id: defaultOfferingId ?? '', open_to_all: false }}
@@ -377,7 +433,7 @@ export const StartLectureModal: React.FC<{ isOpen: boolean; onClose: () => void;
         let id = '';
         await submit(async () => {
           id = (await start(String(v.offering_id), Boolean(v.open_to_all))).id;
-        }, 'Lecture started — students can scan now.');
+        }, `Lecture started — ${termLc('students')} can scan now.`);
         navigate(`/professor/sessions/${id}/live`);
       }}
     />

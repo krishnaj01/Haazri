@@ -5,13 +5,14 @@ import { AttendanceStatusBadge, SessionStatusBadge } from '@/components/attendan
 import { UserCell } from '@/components/attendance/UserCell';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Typography } from '@/components/Typography';
+import { term, termLc } from '@/config/institution';
 import type { AuditEvent, LectureSession, MyAttendance, Page, SessionRosterRow } from '@/types';
 import { Badge } from '@/components/ui/Badge';
 import { formatDate, formatDateTime, formatTime, titleCase } from '@/utils';
 
 /** Check-in time, or who added the record when it wasn't scanned. */
 const checkedIn = (r: { source: 'SCAN' | 'MANUAL'; start_scanned_at: string | null }) =>
-  r.source === 'MANUAL' || !r.start_scanned_at ? <span className="text-base-content/70">Added by professor</span> : formatTime(r.start_scanned_at);
+  r.source === 'MANUAL' || !r.start_scanned_at ? <span className="text-base-content/70">Added by {termLc('professor')}</span> : formatTime(r.start_scanned_at);
 
 const statusCell = (r: { status: MyAttendance['status']; marked_by: string | null }) => (
   <span className="inline-flex items-center gap-1">
@@ -73,7 +74,7 @@ export const MyAttendanceTable: React.FC<TableProps<MyAttendance>> = ({ rows, lo
 );
 
 const ROSTER_COLUMNS: ColumnConfig<SessionRosterRow>[] = [
-  { key: 'student', header: 'Student', customRender: (_v, r) => <UserCell name={r.student?.name ?? 'Unknown'} email={r.student?.email ?? r.student_id} avatarUrl={r.student?.avatar_url} /> },
+  { key: 'student', get header() { return term('student'); }, customRender: (_v, r) => <UserCell name={r.student?.name ?? 'Unknown'} email={r.student?.email ?? r.student_id} avatarUrl={r.student?.avatar_url} /> },
   { key: 'start_scanned_at', header: 'Checked in', className: 'hidden md:table-cell', customRender: (_v, r) => checkedIn(r) },
   { key: 'final_scanned_at', header: 'Final check', className: 'hidden md:table-cell', customRender: (_v, r) => formatTime(r.final_scanned_at) },
   { key: 'status', header: 'Status', align: 'right', customRender: (_v, r) => statusCell(r) },
@@ -94,7 +95,7 @@ export const RosterTable: React.FC<TableProps<SessionRosterRow> & { onRowClick?:
     title={title}
     headerActions={headerActions}
     emptyTitle="No scans yet"
-    emptyDescription="Students appear here as they check in."
+    emptyDescription={`${term('students')} appear here as they check in.`}
   />
 );
 

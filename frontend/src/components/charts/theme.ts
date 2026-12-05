@@ -93,17 +93,17 @@ export function categoryAxis(c: ChartColors, data: string[], extra: Record<strin
   };
 }
 
-/** The 75% requirement as a labelled reference line on a percentage axis. */
-export function thresholdLine(c: ChartColors, axis: 'x' | 'y' = 'y') {
+/** The required % (global, or a course's own) as a labelled reference line on a percentage axis. */
+export function thresholdLine(c: ChartColors, axis: 'x' | 'y' = 'y', threshold: number = ATTENDANCE_THRESHOLD) {
   return {
     silent: true,
     symbol: 'none',
     lineStyle: { color: c.muted, type: 'dashed', width: 1 },
     label:
       axis === 'y'
-        ? { formatter: `${ATTENDANCE_THRESHOLD}% required`, color: c.muted, fontSize: 11, position: 'insideStartTop' }
-        : { formatter: `${ATTENDANCE_THRESHOLD}%`, color: c.muted, fontSize: 11, position: 'start' },
-    data: [axis === 'y' ? { yAxis: ATTENDANCE_THRESHOLD } : { xAxis: ATTENDANCE_THRESHOLD }],
+        ? { formatter: `${threshold}% required`, color: c.muted, fontSize: 11, position: 'insideStartTop' }
+        : { formatter: `${threshold}%`, color: c.muted, fontSize: 11, position: 'start' },
+    data: [axis === 'y' ? { yAxis: threshold } : { xAxis: threshold }],
   };
 }
 

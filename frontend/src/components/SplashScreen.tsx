@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { BrandLogo, BrandName } from '@/components/BrandLogo'
 import { Progress } from '@/components/ui/Progress'
 import { Typography } from '@/components/Typography'
+import { institution } from '@/config/institution';
 
 interface SplashScreenProps {
   onComplete: () => void
@@ -114,7 +115,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         {/* Subtitle */}
         <div className={`transition-all duration-1000 ${showSubtitle ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
           <Typography variant="h4" className="text-xl font-light text-base-content/70 tracking-wide">
-            IIT Bhilai
+            {institution().short_name}
           </Typography>
         </div>
 
@@ -169,7 +170,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             </div>
             <div className="w-px h-3 bg-base-content/20"></div>
             <Typography variant="caption" className="text-xs">
-              IIT Bhilai
+              {institution().short_name}
             </Typography>
           </div>
         </div>
@@ -178,7 +179,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       {/* Simple Footer */}
       <div className="absolute bottom-8 left-0 right-0 text-center">
         <Typography variant="caption" className="text-base-content/40 text-xs">
-          Indian Institute of Technology Bhilai
+          {institution().name}
         </Typography>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { InfinityTable, type ColumnConfig } from '@/components/customComponents/
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { term, termLc } from '@/config/institution';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { Course } from '@/types';
@@ -48,7 +49,7 @@ export default function CatalogPage() {
         </div>
       ),
     },
-    { key: 'department', header: 'Department', className: 'hidden md:table-cell', customRender: (_v, c) => c.department?.code ?? '—' },
+    { key: 'department', header: term('department'), className: 'hidden md:table-cell', customRender: (_v, c) => c.department?.code ?? '—' },
     { key: 'credits', header: 'Credits', align: 'center', className: 'hidden md:table-cell',  customRender: (_v, c) => c.credits ?? '—' },
     { key: 'offerings_count', header: 'Offered', align: 'center', className: 'hidden md:table-cell',  customRender: (_v, c) => `${c.offerings_count}×` },
     {
@@ -76,7 +77,7 @@ export default function CatalogPage() {
     <div className="p-4 sm:p-6">
       <PageHeader
         title="Course catalog"
-        description="Every course the institute teaches. Offer a course in a semester from Offerings — the same course can run every semester."
+        description={`Every course the institute teaches. Offer a course in a ${termLc('semester')} from Offerings — the same course can run every ${termLc('semester')}.`}
         actions={<Button icon={getIconComponent('Plus', 18)} onClick={() => setEditing(null)}>New course</Button>}
       />
       <InfinityTable
@@ -89,8 +90,8 @@ export default function CatalogPage() {
           {
             type: 'select',
             key: 'department',
-            label: 'Department',
-            placeholder: 'All departments',
+            label: term('department'),
+            placeholder: `All ${termLc('departments')}`,
             value: dept,
             options: (departments?.items ?? []).map((d) => ({ value: d.id, label: d.code })),
             onChange: (v: string) => { setDept(v); setPage(1); },

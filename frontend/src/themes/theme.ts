@@ -5,8 +5,8 @@ export const DEFAULT_THEME = 'attendance';
 export const DEFAULT_DARK_THEME = 'attendance-dark';
 
 export const themes: Theme[] = [
-  { name: DEFAULT_THEME, displayName: 'IIT Bhilai (Light)', isDark: false },
-  { name: DEFAULT_DARK_THEME, displayName: 'IIT Bhilai (Dark)', isDark: true },
+  { name: DEFAULT_THEME, displayName: 'Light', isDark: false },
+  { name: DEFAULT_DARK_THEME, displayName: 'Dark', isDark: true },
 ];
 
 export const applyTheme = (themeName: string): void => {

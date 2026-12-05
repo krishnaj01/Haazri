@@ -1,3 +1,4 @@
+import { term } from '@/config/institution';
 import type { IconName } from '@/utils/utilityFunction';
 import type { Role } from '@/types';
 
@@ -31,8 +32,8 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { id: 'approvals', label: 'Approvals', href: '/admin/approvals', icon: 'UserCheck', badgeKey: 'pendingProfessors', section: 'Accounts' },
     { id: 'users', label: 'Users', href: '/admin/users', icon: 'Users', section: 'Accounts' },
     { id: 'people', label: 'People', href: '/admin/people', icon: 'IdCard', section: 'Accounts' },
-    { id: 'semesters', label: 'Semesters', href: '/admin/semesters', icon: 'CalendarRange', section: 'Academics' },
-    { id: 'departments', label: 'Departments', href: '/admin/departments', icon: 'Building2', section: 'Academics' },
+    { id: 'semesters', get label() { return term('semesters'); }, href: '/admin/semesters', icon: 'CalendarRange', section: 'Academics' },
+    { id: 'departments', get label() { return term('departments'); }, href: '/admin/departments', icon: 'Building2', section: 'Academics' },
     { id: 'courses', label: 'Course Catalog', href: '/admin/courses', icon: 'BookOpen', section: 'Academics' },
     { id: 'offerings', label: 'Offerings', href: '/admin/offerings', icon: 'GraduationCap', section: 'Academics' },
     { id: 'imports', label: 'Imports', href: '/admin/imports', icon: 'Upload', section: 'Academics' },

@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 
 import { Typography } from '@/components/Typography';
 import { LinkButton } from '@/components/ui/Button';
-import { env } from '@/config/env';
+import { appTitle } from '@/config/institution';
 import { getIconComponent } from '@/utils';
 
 interface PageHeaderProps {
@@ -14,7 +14,7 @@ interface PageHeaderProps {
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, description, actions, back }) => {
   useEffect(() => {
-    document.title = `${title} · ${env.appName}`;
+    document.title = `${title} · ${appTitle()}`;
   }, [title]);
   return (
     <header className="mb-6 flex flex-col gap-3">

@@ -64,9 +64,9 @@ export const academicApi = {
 
   offerings: (params: OfferingQuery = {}) => apiClient.get<Page<Offering>>(`${A}/offerings`, { params }),
   offering: (id: string) => apiClient.get<Offering>(`${A}/offerings/${id}`),
-  createOffering: (body: { course_id: string; semester_id: string; professor_ids: string[]; primary_professor_id?: string }) =>
+  createOffering: (body: { course_id: string; semester_id: string; professor_ids: string[]; primary_professor_id?: string; attendance_threshold?: number | null }) =>
     apiClient.post<Offering>(`${A}/offerings`, body),
-  updateOffering: (id: string, body: { is_active: boolean }) => apiClient.patch<Offering>(`${A}/offerings/${id}`, body),
+  updateOffering: (id: string, body: { is_active?: boolean; attendance_threshold?: number | null }) => apiClient.patch<Offering>(`${A}/offerings/${id}`, body),
   setProfessors: (id: string, body: { professor_ids: string[]; primary_professor_id?: string }) =>
     apiClient.put<Offering>(`${A}/offerings/${id}/professors`, body),
   deleteOffering: (id: string) => apiClient.delete<void>(`${A}/offerings/${id}`),

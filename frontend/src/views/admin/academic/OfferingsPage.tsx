@@ -8,6 +8,7 @@ import { InfinityTable, type ColumnConfig } from '@/components/customComponents/
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { term, termLc } from '@/config/institution';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import type { Offering } from '@/types';
 import { getIconComponent } from '@/utils';
@@ -47,10 +48,10 @@ export default function OfferingsPage() {
         </div>
       ),
     },
-    { key: 'semester', header: 'Semester', className: 'hidden md:table-cell', customRender: (_v, o) => o.semester.name },
+    { key: 'semester', header: term('semester'), className: 'hidden md:table-cell', customRender: (_v, o) => o.semester.name },
     {
       key: 'professors',
-      header: 'Professors',
+      header: term('professors'),
       className: 'hidden sm:table-cell',
       customRender: (_v, o) => (
         <div className="flex flex-wrap gap-1">
@@ -83,7 +84,7 @@ export default function OfferingsPage() {
     <div className="p-4 sm:p-6">
       <PageHeader
         title="Course offerings"
-        description="A course taught in a semester, its professors and its enrolled students."
+        description={`A course taught in a ${termLc('semester')}, its ${termLc('professors')} and its enrolled ${termLc('students')}.`}
         actions={
           <Button icon={getIconComponent('Plus', 18)} onClick={() => setCreating(true)}>
             Offer a course
@@ -101,18 +102,18 @@ export default function OfferingsPage() {
           {
             type: 'select',
             key: 'semester',
-            label: 'Semester',
+            label: term('semester'),
             value: semester,
             options: [
-              { value: CURRENT, label: current ? `Current (${current.name})` : 'Current semester' },
-              { value: ALL, label: 'All semesters' },
+              { value: CURRENT, label: current ? `Current (${current.name})` : `Current ${termLc('semester')}` },
+              { value: ALL, label: `All ${termLc('semesters')}` },
               ...(semesters?.items ?? []).map((s) => ({ value: s.id, label: s.name })),
             ],
             onChange: (v: string) => { setSemester(v); setPage(1); },
           },
         ]}
         emptyTitle="No offerings"
-        emptyDescription={current ? 'Offer a course in this semester, or upload offerings as a CSV.' : 'Mark a semester as current under Semesters first.'}
+        emptyDescription={current ? `Offer a course in this ${termLc('semester')}, or upload offerings as a CSV.` : `Mark a ${termLc('semester')} as current under ${term('semesters')} first.`}
       />
       <OfferingFormModal isOpen={creating} onClose={() => setCreating(false)} defaultSemesterId={current?.id} />
     </div>

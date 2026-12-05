@@ -4,9 +4,14 @@ import { Legend } from '@/components/charts/ChartCard';
 import { ATTENDANCE_THRESHOLD, inkOn, pct } from '@/components/charts/theme';
 import { getIconComponent } from '@/utils';
 
-/** Attendance % against the 75% requirement: fill + tick at 75 + an icon/label for the state. */
-export const ThresholdMeter: React.FC<{ value: number; okColor: string; lowColor: string }> = ({ value, okColor, lowColor }) => {
-  const ok = value >= ATTENDANCE_THRESHOLD;
+/** Attendance % against the requirement (a course's own, else the global one): fill + tick + state. */
+export const ThresholdMeter: React.FC<{ value: number; okColor: string; lowColor: string; threshold?: number }> = ({
+  value,
+  okColor,
+  lowColor,
+  threshold = ATTENDANCE_THRESHOLD,
+}) => {
+  const ok = value >= threshold;
   return (
     <div>
       <div
@@ -15,17 +20,17 @@ export const ThresholdMeter: React.FC<{ value: number; okColor: string; lowColor
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={value}
-        aria-label={`Attendance ${pct(value)}, ${ATTENDANCE_THRESHOLD}% required`}
+        aria-label={`Attendance ${pct(value)}, ${threshold}% required`}
       >
         <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, value)}%`, background: ok ? okColor : lowColor }} />
-        <span aria-hidden className="absolute -top-1 h-4.5 w-0.5 rounded bg-base-content/50" style={{ left: `${ATTENDANCE_THRESHOLD}%` }} />
+        <span aria-hidden className="absolute -top-1 h-4.5 w-0.5 rounded bg-base-content/50" style={{ left: `${threshold}%` }} />
       </div>
       <div className="mt-2 flex items-center justify-between text-xs">
         <span className={`flex items-center gap-1 font-medium ${ok ? 'text-success' : 'text-error'}`}>
           {getIconComponent(ok ? 'CheckCircle' : 'AlertTriangle', 14)}
-          {ok ? 'On track' : `Below ${ATTENDANCE_THRESHOLD}%`}
+          {ok ? 'On track' : `Below ${threshold}%`}
         </span>
-        <span className="text-base-content/70">{ATTENDANCE_THRESHOLD}% required</span>
+        <span className="text-base-content/70">{threshold}% required</span>
       </div>
     </div>
   );

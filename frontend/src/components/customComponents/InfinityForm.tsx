@@ -27,6 +27,8 @@ interface BaseFieldConfig {
   label?: string
   placeholder?: string
   required?: boolean
+  /** Extra check on submit: return a message to show under the field, or null when the value is fine. */
+  validate?: (value: any) => string | null
   disabled?: boolean
   helperText?: string
   error?: string
@@ -400,6 +402,11 @@ export const InfinityForm: React.FC<InfinityFormProps> = ({
           (typeof value === 'string' && value.trim() === '')) {
           newErrors[field.name] = `${field.label || field.name} is required`
         }
+      }
+      if ('name' in field && 'validate' in field && field.validate && !newErrors[field.name]) {
+        const value = values[field.name]
+        const message = value === '' || value == null ? null : field.validate(value)
+        if (message) newErrors[field.name] = message
       }
     })
 

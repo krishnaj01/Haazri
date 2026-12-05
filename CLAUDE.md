@@ -39,7 +39,7 @@ browser ──HTTPS──▶ nginx ──▶ gateway (JWT, rate limit, routes.ya
 - Use react-icons (no hand-written SVGs), own UI components (no raw HTML controls in pages), and DaisyUI theme tokens from `frontend/src/index.css` only.
 
 ## Running
-- Tunables (QR timing, check-in/final windows, thresholds, token TTLs, import limits): `backend/config/haazri.yaml`; after editing, `docker compose up -d auth session attendance academic gateway`.
+- Tunables (QR timing, check-in/final windows, thresholds, token TTLs, import limits) **and the institution** (name, email domains, programs, UI terms, roll-number format): `backend/config/haazri.yaml`; after editing, `docker compose up -d auth session attendance academic gateway` (the SPA picks the institution up on next load, no rebuild).
 - Backend tests (per package): `cd backend/services/auth && uv run pytest` (needs Docker for testcontainers, or `TEST_DATABASE_URL=postgresql+asyncpg://…`).
 - Full stack: `cd backend && uv run python scripts/gen_secrets.py && docker compose up --build` (needs `infra/certs/{cert,key}.pem`, see `backend/infra/certs/README.md`).
 - E2E (against any running stack): `cd backend && E2E_BASE_URL=… E2E_DATABASE_URL=<superuser asyncpg url> E2E_JWT_PRIVATE_KEY="$(…)" uv run pytest tests/e2e`. Users are seeded in SQL (Google login can't be automated); tokens are minted with the stack's key; WebAuthn uses `SoftAuthenticator` (stack must use `WEBAUTHN_RP_ID=localhost`, origin `https://localhost:5173`, or set `E2E_RP_ID`/`E2E_ORIGIN`). Set `EXPIRY_GRACE_SECONDS=2 SWEEPER_INTERVAL_SECONDS=1` on the session service so the expiry assertion doesn't wait 90s.

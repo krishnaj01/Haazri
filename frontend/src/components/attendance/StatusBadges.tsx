@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Badge } from '@/components/ui/Badge';
+import { term } from '@/config/institution';
 import type { AttendanceStatus, CredentialStatus, DeviceRequestStatus, Role, SessionStatus, UserStatus } from '@/types';
 import { getIconComponent, type IconName } from '@/utils';
 
@@ -15,8 +16,8 @@ interface Spec {
 /** One table per status family keeps labels and colours consistent everywhere. */
 const SPECS = {
   role: {
-    STUDENT: { label: 'Student', variant: 'info' },
-    PROFESSOR: { label: 'Professor', variant: 'primary' },
+    STUDENT: { get label() { return term('student'); }, variant: 'info' },
+    PROFESSOR: { get label() { return term('professor'); }, variant: 'primary' },
     ADMIN: { label: 'Admin', variant: 'warning' },
   },
   user: {

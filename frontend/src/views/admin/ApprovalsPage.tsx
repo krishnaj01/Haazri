@@ -5,6 +5,7 @@ import { PageHeader, ReasonModal, UserCell } from '@/components/attendance';
 import { Typography } from '@/components/Typography';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
+import { term, termLc } from '@/config/institution';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { UserDetail } from '@/types';
@@ -23,7 +24,7 @@ export default function ApprovalsPage() {
 
   return (
     <div className="p-4 sm:p-6">
-      <PageHeader title="Professor approvals" description="Verify that each requester is faculty before granting professor access." />
+      <PageHeader title={`${term('professor')} approvals`} description={`Verify that each requester is faculty before granting ${termLc('professor')} access.`} />
       {loading ? (
         <div className="skeleton h-40 w-full" />
       ) : !data?.items.length ? (

@@ -9,6 +9,7 @@ import { countColumns, dateLabel, percentTrend, rankedCountBars, rankedPercentBa
 import { ATTENDANCE_THRESHOLD, pct, useChartColors } from '@/components/charts/theme';
 import { Alert } from '@/components/ui/Alert';
 import { LinkButton } from '@/components/ui/Button';
+import { term, termLc } from '@/config/institution';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { getIconComponent } from '@/utils';
 
@@ -51,16 +52,16 @@ export default function AdminDashboard() {
       (overview?.daily ?? []).slice(-30).map((d) => ({
         label: dateLabel(d.date),
         value: d.lectures,
-        detail: `${dateLabel(d.date)} · ${d.present} students present`,
+        detail: `${dateLabel(d.date)} · ${d.present} ${termLc('students')} present`,
       })),
     [overview],
   );
   const weekly = useMemo(
-    () => (overview?.weekly ?? []).map((w) => ({ label: dateLabel(w.week_start), value: w.rate, detail: 'of enrolled students present' })),
+    () => (overview?.weekly ?? []).map((w) => ({ label: dateLabel(w.week_start), value: w.rate, detail: `of enrolled ${termLc('students')} present` })),
     [overview],
   );
   const courseRates = useMemo(
-    () => (overview?.courses ?? []).map((r) => ({ label: r.course_code, value: r.rate, detail: `${r.held} lectures × ${r.enrolled} students` })),
+    () => (overview?.courses ?? []).map((r) => ({ label: r.course_code, value: r.rate, detail: `${r.held} lectures × ${r.enrolled} ${termLc('students')}` })),
     [overview],
   );
   const rejections = useMemo(
@@ -92,14 +93,14 @@ export default function AdminDashboard() {
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatTile
-          title="Students"
+          title={term('students')}
           value={role.STUDENT ?? 0}
           icon="Users"
           loading={loading}
           description={stats?.suspended_users ? `${stats.suspended_users} suspended account${stats.suspended_users === 1 ? '' : 's'}` : undefined}
         />
-        <StatTile title="Professors" value={role.PROFESSOR ?? 0} icon="GraduationCap" tone="info" loading={loading} />
-        <StatTile title="Courses this semester" value={offerings?.total ?? 0} icon="BookOpen" tone="accent" />
+        <StatTile title={term('professors')} value={role.PROFESSOR ?? 0} icon="GraduationCap" tone="info" loading={loading} />
+        <StatTile title={`Courses this ${termLc('semester')}`} value={offerings?.total ?? 0} icon="BookOpen" tone="accent" />
         <StatTile title="Live lectures" value={live?.total ?? 0} icon="Radio" tone="success" />
         <StatTile title="Device requests" value={stats?.pending_device_requests ?? 0} icon="Smartphone" tone="warning" description="Pending, across all reviewers" loading={loading} />
         <StatTile
@@ -127,7 +128,7 @@ export default function AdminDashboard() {
         <ChartCard
           className="lg:col-span-2"
           title="Weekly attendance rate"
-          subtitle="Enrolled students present, all courses"
+          subtitle={`Enrolled ${termLc('students')} present, all courses`}
           loading={loadingOverview}
           empty={!weekly.length}
           emptyText="No lectures in the last 90 days."
@@ -169,17 +170,17 @@ export default function AdminDashboard() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
         <ChartCard
           className="lg:col-span-3"
-          title={`Students below ${ATTENDANCE_THRESHOLD}%`}
+          title={`${term('students')} below ${ATTENDANCE_THRESHOLD}%`}
           subtitle="Per course, last 90 days (at least 3 lectures held)"
           loading={loadingOverview}
           empty={!overview?.at_risk.length}
-          emptyText={`Every student is at or above ${ATTENDANCE_THRESHOLD}%.`}
+          emptyText={`Every ${termLc('student')} is at or above their course's required %.`}
         >
           <StandingList rows={overview?.at_risk ?? []} hrefFor={(r) => `/admin/students/${r.student.id}`} />
         </ChartCard>
         <ChartCard
           className="lg:col-span-2"
-          title="When students check in"
+          title={`When ${termLc('students')} check in`}
           subtitle="Minutes after the lecture started, last 90 days"
           loading={loadingOverview}
           empty={!checkins.some((b) => b.value)}
@@ -194,7 +195,7 @@ export default function AdminDashboard() {
         <ChartCard
           className="lg:col-span-2"
           title="Missing lectures in a row"
-          subtitle={`Students who missed the last ${STREAK_ALERT}+ lectures of a course — reach out early`}
+          subtitle={`${term('students')} who missed the last ${STREAK_ALERT}+ lectures of a course — reach out early`}
           loading={loadingOverview}
           empty={!overview?.streaks.length}
           emptyText="No one is on a run of missed lectures."
@@ -204,7 +205,7 @@ export default function AdminDashboard() {
         <ChartCard
           className="lg:col-span-3"
           title="Attendance by day and time"
-          subtitle="Enrolled students present, by the slot the lecture started in (last 90 days)"
+          subtitle={`Enrolled ${termLc('students')} present, by the slot the lecture started in (last 90 days)`}
           loading={loadingOverview}
           empty={!overview?.slots.length}
           emptyText="No lectures in the last 90 days."

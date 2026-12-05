@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardTitle } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { term, termLc } from '@/config/institution';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import { formatDateTime, formatRelative, getIconComponent, toAppError } from '@/utils';
@@ -27,12 +28,12 @@ function ChangeRequestForm() {
     <div className="space-y-3">
       <Select
         label="Send to"
-        placeholder={loadingReviewers ? 'Loading reviewers…' : 'Choose a professor or admin'}
+        placeholder={loadingReviewers ? 'Loading reviewers…' : `Choose a ${termLc('professor')} or admin`}
         value={reviewerId}
         onChange={(v) => setReviewerId(String(v))}
         options={(reviewers ?? []).map((r) => ({
           value: r.id,
-          label: `${r.name} (${r.role === 'ADMIN' ? 'Admin' : 'Professor'})`,
+          label: `${r.name} (${r.role === 'ADMIN' ? 'Admin' : term('professor')})`,
         }))}
         error={touched && !reviewerId ? 'Choose who should review your request.' : undefined}
         helperText="Only this person will see your request."
@@ -121,7 +122,7 @@ export default function DevicePage() {
                 </CardBody>
               </Card>
             ) : (
-              <Alert variant="warning">Your device was revoked. Ask a professor or admin to open a registration window, or request a device change below.</Alert>
+              <Alert variant="warning">Your device was revoked. Ask a {termLc('professor')} or admin to open a registration window, or request a device change below.</Alert>
             )}
 
             {!data.can_register && (

@@ -148,7 +148,8 @@ export interface DeviceHistory {
 }
 
 // ---- academic structure ----
-export type Program = 'BTECH' | 'MTECH' | 'MSC' | 'PHD';
+/** A code from the institution's configured programs (GET /config → institution.programs). */
+export type Program = string;
 
 export interface Ref {
   id: ID;
@@ -188,6 +189,8 @@ export interface Offering {
   course: Ref & { credits: number | null; department: Ref | null };
   semester: Ref & { is_current: boolean };
   is_active: boolean;
+  /** Required attendance % for this offering; null = the institute default. */
+  attendance_threshold: number | null;
   professors: OfferingProfessor[];
   enrolled_count: number;
   created_at: string;
@@ -378,8 +381,25 @@ export interface ManualMarkResponse {
   counts: AttendanceCounts;
 }
 
+export interface ProgramDef {
+  code: string;
+  label: string;
+}
+
+/** The deploying college (backend/config/haazri.yaml → `institution`). */
+export interface PublicInstitution {
+  name: string;
+  short_name: string;
+  email_domains: string[];
+  programs: ProgramDef[];
+  /** Every renamable UI word (defaults filled in by the server). */
+  terms: Record<string, string>;
+  roll_no_pattern: string | null;
+}
+
 /** GET /config: tunables from backend/config/haazri.yaml that the client shows. */
 export interface PublicConfig {
+  institution: PublicInstitution;
   attendance_threshold: number;
   at_risk_min_lectures: number;
   streak_alert: number;
@@ -442,6 +462,8 @@ export interface StudentStanding {
   current_streak: number;
   longest_streak: number;
   projection: Projection;
+  /** Required % for this course: its own, or the global one. */
+  threshold: number;
 }
 
 export interface SlotPoint {
@@ -461,6 +483,8 @@ export interface LecturePoint {
 }
 
 export interface OfferingStats {
+  /** Required % for this course: its own, or the global one. */
+  threshold: number;
   offering_id: ID;
   course_code: string;
   course_name: string;
@@ -520,6 +544,8 @@ export interface CourseStanding {
   current_streak: number;
   longest_streak: number;
   projection: Projection;
+  /** Required % for this course: its own, or the global one. */
+  threshold: number;
   lectures: LectureOutcome[];
 }
 

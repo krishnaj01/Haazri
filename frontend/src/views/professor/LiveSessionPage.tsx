@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { RadialProgress } from '@/components/ui/RadialProgress';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { term, termLc } from '@/config/institution';
 import { appConfig } from '@/config/runtime';
 import { invalidate, useApiQuery } from '@/hooks/useApiQuery';
 import { useCountdown } from '@/hooks/useCountdown';
@@ -215,8 +216,8 @@ export default function LiveSessionPage() {
         title={confirm === 'close' ? 'Close the lecture now?' : 'End the lecture?'}
         message={
           confirm === 'close'
-            ? 'Students who have not scanned the final QR will be marked incomplete.'
-            : 'A new final-verification QR replaces the check-in QR. Students must scan it to be marked present.'
+            ? `${term('students')} who have not scanned the final QR will be marked incomplete.`
+            : `A new final-verification QR replaces the check-in QR. ${term('students')} must scan it to be marked present.`
         }
         confirmText={confirm === 'close' ? 'Close lecture' : 'Open final check'}
         variant={confirm === 'close' ? 'error' : 'primary'}
@@ -241,7 +242,7 @@ const CheckInClosed: React.FC<{ closedAt: string | null; busy: boolean; onReopen
           Check-in closed
         </Typography>
         <Typography variant="body2" className="mt-1 text-base-content/70">
-          {closedAt ? `The check-in QR stopped at ${formatTime(closedAt)}.` : 'The check-in QR is off.'} Late arrivals can be added by roll number on the right.
+          {closedAt ? `The check-in QR stopped at ${formatTime(closedAt)}.` : 'The check-in QR is off.'} Late arrivals can be added by {termLc('roll_no')} on the right.
         </Typography>
       </div>
       <Button icon={getIconComponent('RotateCcw', 18)} loading={busy} onClick={onReopen}>

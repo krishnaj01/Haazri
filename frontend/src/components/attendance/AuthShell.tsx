@@ -4,7 +4,7 @@ import { Wordmark } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Typography } from '@/components/Typography';
 import { Card, CardBody } from '@/components/ui/Card';
-import { env } from '@/config/env';
+import { appTitle, institution } from '@/config/institution';
 import { getIconComponent, type IconName } from '@/utils';
 
 const FEATURES: { icon: IconName; title: string; desc: string }[] = [
@@ -23,7 +23,7 @@ interface AuthShellProps {
 /** The template's split auth layout: branding on the left, card on the right. */
 export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children, footer }) => {
   useEffect(() => {
-    document.title = `${title} · ${env.appName}`;
+    document.title = `${title} · ${appTitle()}`;
   }, [title]);
 
   return (
@@ -44,7 +44,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
           <div>
             <Wordmark size={72} />
             <Typography variant="body1" className="mt-3 text-base-content/70">
-              Attendance for the Indian Institute of Technology Bhilai
+              Attendance for {institution().name}
             </Typography>
           </div>
           <div className="max-w-md space-y-4">

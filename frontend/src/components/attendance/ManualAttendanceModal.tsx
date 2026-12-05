@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
+import { rollNoOk, term, termLc } from '@/config/institution';
 import { BaseModal } from '@/features/modals/components/BaseModal';
 import { invalidate } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
@@ -17,8 +18,14 @@ const OUTCOME: Record<ManualOutcome, { label: string; variant: 'success' | 'info
   marked: { label: 'Marked present', variant: 'success' },
   confirmed: { label: 'Check-in confirmed', variant: 'success' },
   already_confirmed: { label: 'Already present', variant: 'ghost' },
-  not_found: { label: 'No such roll no.', variant: 'error' },
+  get not_found() { return { label: `No such ${termLc('roll_no')}`, variant: 'error' as const }; },
   not_enrolled: { label: 'Not enrolled', variant: 'warning' },
+};
+
+/** "Doesn't match the roll number format: AB1, X" when the institute set a format and some don't. */
+const formatHint = (rolls: string[]): string | null => {
+  const bad = rolls.filter((r) => !rollNoOk(r));
+  return bad.length ? `Doesn't match the ${termLc('roll_no')} format: ${bad.slice(0, 5).join(', ')}${bad.length > 5 ? '…' : ''}` : null;
 };
 
 /** Roll numbers separated by commas, spaces or new lines. */
@@ -49,7 +56,7 @@ const ManualAttendanceBody: React.FC<ManualAttendanceModalProps> = ({ onClose, s
       const resp = await attendanceApi.markManual(sessionId, rolls);
       setResults(resp.results);
       const added = resp.results.filter((r) => r.outcome === 'marked' || r.outcome === 'confirmed').length;
-      if (added) addToast({ message: `${added} student${added === 1 ? '' : 's'} marked present`, variant: 'success' });
+      if (added) addToast({ message: `${added} ${termLc(added === 1 ? 'student' : 'students')} marked present`, variant: 'success' });
       invalidate('roster', 'attendance');
       // Keep only the ones that need another look, ready to fix and resend.
       setText(
@@ -69,15 +76,15 @@ const ManualAttendanceBody: React.FC<ManualAttendanceModalProps> = ({ onClose, s
     <BaseModal isOpen onClose={onClose} title={`Add attendance${courseCode ? ` · ${courseCode}` : ''}`}>
       <div className="space-y-4">
         <Typography variant="body2" className="text-base-content/70" component="div">
-          Enter students' roll numbers. They are marked <strong>present</strong> for this lecture straight away — no scan needed.
+          Enter {termLc('roll_nos')}. They are marked <strong>present</strong> for this lecture straight away — no scan needed.
         </Typography>
         <Textarea
-          label="Roll numbers"
+          label={term('roll_nos')}
           placeholder={'12340001\n12340002, 12340003'}
           rows={4}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          helperText={rolls.length ? `${rolls.length} roll number${rolls.length === 1 ? '' : 's'}` : 'Separate with commas, spaces or new lines.'}
+          helperText={formatHint(rolls) ?? (rolls.length ? `${rolls.length} ${termLc(rolls.length === 1 ? 'roll_no' : 'roll_nos')}` : 'Separate with commas, spaces or new lines.')}
           autoFocus
         />
         {results && (
@@ -148,11 +155,11 @@ export const ManualAttendanceInline: React.FC<{ sessionId: string; className?: s
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <Typography variant="caption" className="mb-1 block font-medium text-base-content/70" component="span">
-            Mark present by roll no.
+            Mark present by {termLc('roll_no')}
           </Typography>
           <Input
             size="sm"
-            aria-label="Roll numbers to mark present"
+            aria-label={`${term('roll_nos')} to mark present`}
             placeholder="e.g. 12340001, 12340002"
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -164,6 +171,11 @@ export const ManualAttendanceInline: React.FC<{ sessionId: string; className?: s
             }}
             autoComplete="off"
           />
+          {formatHint(rolls) && (
+            <Typography variant="caption" className="mt-1 block text-warning" component="span">
+              {formatHint(rolls)}
+            </Typography>
+          )}
         </div>
         <Button
           size="sm"

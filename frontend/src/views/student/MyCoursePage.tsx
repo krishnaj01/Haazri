@@ -8,7 +8,7 @@ import { ChartCard } from '@/components/charts/ChartCard';
 import { EChart } from '@/components/charts/EChart';
 import { SegmentedBar, ThresholdMeter } from '@/components/charts/Figures';
 import { countColumns, dateLabel } from '@/components/charts/options';
-import { ATTENDANCE_THRESHOLD, pct, useChartColors } from '@/components/charts/theme';
+import { pct, useChartColors } from '@/components/charts/theme';
 import { Typography } from '@/components/Typography';
 import { Alert } from '@/components/ui/Alert';
 import { Card, CardBody, CardTitle } from '@/components/ui/Card';
@@ -46,8 +46,8 @@ export default function MyCoursePage() {
   }
   if (loading || !data) return <div className="skeleton m-6 h-96" />;
 
-  const projection = projectionText(data.projection);
-  const below = data.held > 0 && data.percentage < ATTENDANCE_THRESHOLD;
+  const projection = projectionText(data.projection, 'you', data.threshold);
+  const below = data.held > 0 && data.percentage < data.threshold;
 
   return (
     <div className="p-4 sm:p-6">
@@ -69,7 +69,7 @@ export default function MyCoursePage() {
                     {data.present} of {data.held}
                   </span>
                 </div>
-                <ThresholdMeter value={data.percentage} okColor={c.present} lowColor={c.absent} />
+                <ThresholdMeter value={data.percentage} okColor={c.present} lowColor={c.absent} threshold={data.threshold} />
                 <Typography variant="caption" className="text-base-content/70">
                   Class average: <span className="font-semibold text-base-content">{pct(data.class_rate)}</span>
                 </Typography>

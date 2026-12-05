@@ -20,6 +20,7 @@ import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
+import { term, termLc } from '@/config/institution';
 import { appConfig } from '@/config/runtime';
 import { invalidate, useApiQuery } from '@/hooks/useApiQuery';
 import { useNow } from '@/hooks/useNow';
@@ -27,9 +28,9 @@ import { useAuthStore, useToastStore } from '@/store';
 import { formatDateTime, formatTime, getIconComponent, toAppError, type IconName } from '@/utils';
 
 const ACTION: Record<SessionTransition, { title: string; body: string; label: string; icon: IconName }> = {
-  start: { title: 'Start this lecture?', body: 'Students can check in as soon as the QR is shown.', label: 'Start', icon: 'Play' },
-  end: { title: 'Open final verification?', body: 'Students who checked in must scan the final QR within the window.', label: 'Open final check', icon: 'Power' },
-  close: { title: 'Close this lecture?', body: 'No more scans will be accepted. Unconfirmed students will be marked incomplete.', label: 'Close lecture', icon: 'Power' },
+  start: { title: 'Start this lecture?', get body() { return `${term('students')} can check in as soon as the QR is shown.`; }, label: 'Start', icon: 'Play' },
+  end: { title: 'Open final verification?', get body() { return `${term('students')} who checked in must scan the final QR within the window.`; }, label: 'Open final check', icon: 'Power' },
+  close: { title: 'Close this lecture?', get body() { return `No more scans will be accepted. Unconfirmed ${termLc('students')} will be marked incomplete.`; }, label: 'Close lecture', icon: 'Power' },
   'stop-check-in': {
     title: 'Stop check-in now?',
     body: 'The check-in QR is hidden and new check-ins are refused. You can reopen it while the lecture runs.',
@@ -119,7 +120,7 @@ export default function SessionDetailPage() {
             <SessionStatusBadge status={session.status} />
             <Badge size="sm" variant="ghost">{session.semester_name}</Badge>
             <Badge size="sm" variant={session.open_to_all ? 'warning' : 'ghost'} outline>
-              {session.open_to_all ? 'Open to all students' : 'Enrolled students only'}
+              {session.open_to_all ? `Open to all ${termLc('students')}` : `Enrolled ${termLc('students')} only`}
             </Badge>
           </span>
         }
@@ -222,9 +223,9 @@ export default function SessionDetailPage() {
               { label: 'Confirmed', color: c.series2 },
             ]}
             empty={!timeline.checkins.length}
-            emptyText={roster.records.length ? 'No scans — everyone here was added by roll number.' : 'No one has checked in yet.'}
+            emptyText={roster.records.length ? `No scans — everyone here was added by ${termLc('roll_no')}.` : 'No one has checked in yet.'}
             table={{
-              columns: ['Student', 'Checked in (min)', 'Confirmed (min)'],
+              columns: [term('student'), 'Checked in (min)', 'Confirmed (min)'],
               rows: timeline.scanned.map((r, i) => [r.student?.name ?? r.student_id, timeline.checkins[i].toFixed(1), r.final_scanned_at ? ((Date.parse(r.final_scanned_at) - Date.parse(session.started_at as string)) / 60000).toFixed(1) : '—']),
             }}
           >

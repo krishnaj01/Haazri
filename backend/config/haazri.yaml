@@ -28,12 +28,13 @@ institution:
     - { code: MSC, label: M.Sc }
     - { code: PHD, label: PhD }
   # Rename the words the app shows. Only list what you change; keys:
-  # professor, professors, student, students, roll_no, semester, semesters,
+  # professor, professors, student, students, roll_no, roll_nos, semester, semesters,
   # department, departments.
   terms: {}
   #   professor: Faculty
   #   professors: Faculty
   #   roll_no: Enrollment no
+  #   roll_nos: Enrollment nos
   # Optional: a regular expression every roll number must match in full (imports, profile
   # edits, manual attendance). Leave empty to accept any roll number.
   roll_no_pattern:

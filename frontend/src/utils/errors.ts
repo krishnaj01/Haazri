@@ -1,11 +1,19 @@
+import { domainsText, termLc } from '@/config/institution';
+
 /** Friendly copy for the backend's stable error codes; unknown codes fall back to the server message. */
+/** Messages that name the institution's domain or its words for people (read at call time). */
+const dynamicMessages = (): Record<string, string> => ({
+  domain_not_allowed: `Please sign in with your ${domainsText()} Google account.`,
+  pending_approval: `Your ${termLc('professor')} account is waiting for admin approval.`,
+  invalid_professor: `Choose an active, approved ${termLc('professor')}.`,
+  clone_suspected: `Security check failed for this passkey. Contact your ${termLc('professor')}.`,
+});
+
 const MESSAGES: Record<string, string> = {
-  domain_not_allowed: 'Please sign in with your @iitbhilai.ac.in Google account.',
   invalid_state: 'Your sign-in link expired. Please try again.',
   oauth_cancelled: 'Sign-in was cancelled.',
   access_denied: 'Sign-in was cancelled.',
   oidc_exchange_failed: 'Google sign-in failed. Please try again.',
-  pending_approval: 'Your professor account is waiting for admin approval.',
   account_suspended: 'Your account is suspended. Contact the administrator.',
   account_rejected: 'Your account request was rejected.',
   refresh_reused: 'For your security you were signed out. Please sign in again.',
@@ -13,7 +21,6 @@ const MESSAGES: Record<string, string> = {
   no_active_device: 'Register this phone as your attendance device first.',
   credential_revoked: 'This device has been revoked. Request a device change.',
   credential_mismatch: 'This phone is not your registered attendance device.',
-  clone_suspected: 'Security check failed for this passkey. Contact your professor.',
   webauthn_invalid: 'Verification failed. Please try again on your registered device.',
   credential_exists: 'This passkey is already registered.',
   request_pending: 'You already have a pending device change request.',
@@ -30,7 +37,6 @@ const MESSAGES: Record<string, string> = {
   session_already_open: 'This course already has an open lecture.',
   invalid_transition: 'That action is not possible in the lecture’s current state.',
   course_code_taken: 'A course with this code already exists.',
-  invalid_professor: 'Choose an active, approved professor.',
   course_has_sessions: 'This course has lecture history — deactivate it instead.',
   rate_limited: 'Too many attempts. Please wait a moment.',
   upstream_unavailable: 'A service is temporarily unavailable. Please retry.',
@@ -58,7 +64,7 @@ export interface AppErrorInfo {
 }
 
 export function messageFor(code: string, fallback?: string): string {
-  return MESSAGES[code] ?? fallback ?? 'Something went wrong. Please try again.';
+  return dynamicMessages()[code] ?? MESSAGES[code] ?? fallback ?? 'Something went wrong. Please try again.';
 }
 
 /** Normalise anything thrown (ApiError, WebAuthnError, Error) into {code, message}. */

@@ -13,15 +13,15 @@ import { formatDate, formatTime, getIconComponent } from '@/utils';
 export { STREAK_ALERT };
 
 /** "You can miss 2 more lectures" / "Attend the next 4 in a row to reach 75%". */
-export function projectionText(p: Projection, who: 'you' | 'they' = 'you'): string | null {
+export function projectionText(p: Projection, who: 'you' | 'they' = 'you', threshold: number = ATTENDANCE_THRESHOLD): string | null {
   const subject = who === 'you' ? 'You' : 'They';
   if (p.can_miss != null) {
     return p.can_miss === 0
-      ? `${subject} can't miss the next lecture and stay at ${ATTENDANCE_THRESHOLD}%`
-      : `${subject} can miss ${p.can_miss} more lecture${p.can_miss === 1 ? '' : 's'} and stay at ${ATTENDANCE_THRESHOLD}%`;
+      ? `${subject} can't miss the next lecture and stay at ${threshold}%`
+      : `${subject} can miss ${p.can_miss} more lecture${p.can_miss === 1 ? '' : 's'} and stay at ${threshold}%`;
   }
   if (p.need_in_a_row != null) {
-    return `Attend the next ${p.need_in_a_row} lecture${p.need_in_a_row === 1 ? '' : 's'} in a row to reach ${ATTENDANCE_THRESHOLD}%`;
+    return `Attend the next ${p.need_in_a_row} lecture${p.need_in_a_row === 1 ? '' : 's'} in a row to reach ${threshold}%`;
   }
   return null;
 }
@@ -68,7 +68,7 @@ export const LectureStrip: React.FC<{ lectures: LectureOutcome[]; onOpen?: (sess
   );
 };
 
-/** Ranked meter list of students (one course or several), streak + projection, opens the student. */
+/** Ranked meter list of students (one course or several, each against its own required %), opens the student. */
 export const StandingList: React.FC<{
   rows: StudentStanding[];
   showCourse?: boolean;
@@ -81,9 +81,9 @@ export const StandingList: React.FC<{
   return (
     <ul className={`${maxHeight} divide-y divide-base-300 overflow-y-auto pr-1`}>
       {rows.map((r) => {
-        const ok = r.percentage >= ATTENDANCE_THRESHOLD;
+        const ok = r.percentage >= r.threshold;
         const href = hrefFor?.(r);
-        const projection = projectionText(r.projection, 'they');
+        const projection = projectionText(r.projection, 'they', r.threshold);
         return (
           <li
             key={`${r.student.id}:${r.offering_id}`}
@@ -121,7 +121,7 @@ export const StandingList: React.FC<{
                 aria-label={`${r.student.name} ${r.course_code}: ${pct(r.percentage)}`}
               >
                 <div className="h-full rounded-full" style={{ width: `${r.percentage}%`, background: ok ? c.present : c.absent }} />
-                <span aria-hidden className="absolute -top-0.5 h-2.5 w-px bg-base-content/50" style={{ left: `${ATTENDANCE_THRESHOLD}%` }} />
+                <span aria-hidden className="absolute -top-0.5 h-2.5 w-px bg-base-content/50" style={{ left: `${r.threshold}%` }} />
               </div>
               {projection && <p className="mt-1 text-[11px] leading-snug text-base-content/70">{projection}</p>}
             </div>

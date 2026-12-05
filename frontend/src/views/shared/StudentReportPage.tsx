@@ -12,6 +12,7 @@ import { ATTENDANCE_THRESHOLD, pct, useChartColors } from '@/components/charts/t
 import { Typography } from '@/components/Typography';
 import { Alert } from '@/components/ui/Alert';
 import { Card, CardBody } from '@/components/ui/Card';
+import { term, termLc } from '@/config/institution';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAuthStore } from '@/store';
 import { getIconComponent } from '@/utils';
@@ -35,7 +36,7 @@ export default function StudentReportPage() {
   if (error) {
     return (
       <div className="p-4 sm:p-6">
-        <PageHeader title="Student" back={{ to: base, label: 'Back' }} />
+        <PageHeader title={term('student')} back={{ to: base, label: 'Back' }} />
         <Typography variant="body2" className="text-base-content/70">
           This student isn't enrolled in any course you can see.
         </Typography>
@@ -44,7 +45,7 @@ export default function StudentReportPage() {
   }
   if (loading || !data) return <div className="skeleton m-6 h-96" />;
 
-  const below = data.courses.filter((x) => x.held && x.percentage < ATTENDANCE_THRESHOLD).length;
+  const below = data.courses.filter((x) => x.held && x.percentage < x.threshold).length;
   const streak = Math.max(0, ...data.courses.map((x) => x.current_streak));
 
   return (
@@ -63,7 +64,7 @@ export default function StudentReportPage() {
           tone={!data.held || data.percentage >= ATTENDANCE_THRESHOLD ? 'primary' : 'error'}
           description={`${data.present} of ${data.held} lectures${isAdmin ? '' : ' in your courses'}`}
         />
-        <StatTile title={`Courses below ${ATTENDANCE_THRESHOLD}%`} value={below} icon="AlertTriangle" tone={below ? 'error' : 'success'} description={`of ${data.courses.length}`} />
+        <StatTile title="Courses below their required %" value={below} icon="AlertTriangle" tone={below ? 'error' : 'success'} description={`of ${data.courses.length}`} />
         <StatTile
           title="Missed in a row"
           value={streak}
@@ -77,21 +78,21 @@ export default function StudentReportPage() {
         <div className="mt-6">
           <ChartCard
             title="Compared with the class"
-            subtitle="This student's attendance vs the class average, per course"
+            subtitle={`This ${termLc('student')}'s attendance vs the class average, per course`}
             legend={[
-              { label: 'This student', color: c.series },
+              { label: `This ${termLc('student')}`, color: c.series },
               { label: 'Class average', color: c.muted },
             ]}
-            table={{ columns: ['Course', 'Student', 'Class'], rows: compare.map((r) => [r.label, pct(r.value), pct(r.compare)]) }}
+            table={{ columns: ['Course', term('student'), 'Class'], rows: compare.map((r) => [r.label, pct(r.value), pct(r.compare)]) }}
           >
-            <EChart option={option} label="Student attendance compared with the class average per course" />
+            <EChart option={option} label={`${term('student')} attendance compared with the class average per course`} />
           </ChartCard>
         </div>
       )}
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {data.courses.map((x) => {
-          const projection = projectionText(x.projection, 'they');
+          const projection = projectionText(x.projection, 'they', x.threshold);
           return (
             <Card key={x.offering_id} bordered className="min-w-0 shadow-sm">
               <CardBody className="gap-3">
@@ -107,7 +108,7 @@ export default function StudentReportPage() {
                   </div>
                   <span className="text-2xl font-bold">{x.held ? pct(x.percentage) : '—'}</span>
                 </div>
-                {x.held > 0 && <ThresholdMeter value={x.percentage} okColor={c.present} lowColor={c.absent} />}
+                {x.held > 0 && <ThresholdMeter value={x.percentage} okColor={c.present} lowColor={c.absent} threshold={x.threshold} />}
                 {x.current_streak >= STREAK_ALERT && (
                   <Alert variant="error" icon={getIconComponent('AlertTriangle', 18)}>
                     Missed the last {x.current_streak} lectures in a row.

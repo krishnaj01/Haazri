@@ -36,7 +36,7 @@ def test_institution_is_public() -> None:
     )
     inst = cfg.institution
     assert inst.name == "Example College" and inst.email_domains == ["example.edu"]
-    assert inst.terms["roll_no"] == "Roll no" and inst.programs[0].code == "BTECH"
+    assert inst.terms["roll_no"] == "Roll number" and inst.programs[0].code == "BTECH"
 
 
 async def test_served_institution(client) -> None:

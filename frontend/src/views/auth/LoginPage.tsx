@@ -6,7 +6,7 @@ import { AuthShell } from '@/components/attendance';
 import { Typography } from '@/components/Typography';
 import { Alert } from '@/components/ui/Alert';
 import { AnchorButton } from '@/components/ui/Button';
-import { env } from '@/config/env';
+import { domainsText } from '@/config/institution';
 import { getIconComponent, messageFor } from '@/utils';
 
 export default function LoginPage() {
@@ -20,7 +20,7 @@ export default function LoginPage() {
       subtitle="Mark attendance with a quick scan and your fingerprint — no app to install."
       footer={
         <Typography variant="caption" className="flex items-center justify-center gap-1.5 text-base-content/70">
-          {getIconComponent('ShieldCheck', 14)} Only @{env.collegeDomain} accounts can sign in.
+          {getIconComponent('ShieldCheck', 14)} Only {domainsText()} accounts can sign in.
         </Typography>
       }
     >

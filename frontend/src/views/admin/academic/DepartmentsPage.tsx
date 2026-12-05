@@ -5,6 +5,7 @@ import { DepartmentFormModal } from '@/components/academic';
 import { PageHeader, pageProps, ReasonModal, RowActions } from '@/components/attendance';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Button } from '@/components/ui/Button';
+import { term, termLc } from '@/config/institution';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { Department } from '@/types';
@@ -43,8 +44,8 @@ export default function DepartmentsPage() {
   return (
     <div className="p-4 sm:p-6">
       <PageHeader
-        title="Departments"
-        description="Used by the course catalog and by student and professor profiles."
+        title={term('departments')}
+        description={`Used by the course catalog and by ${termLc('student')} and ${termLc('professor')} profiles.`}
         actions={<Button icon={getIconComponent('Plus', 18)} onClick={() => setEditing(null)}>New department</Button>}
       />
       <InfinityTable
@@ -53,7 +54,7 @@ export default function DepartmentsPage() {
         loading={loading}
         pagination={pageProps(data, setPage)}
         filters={[{ type: 'search', key: 'q', label: 'Search', placeholder: 'Code or name', value: q, onChange: (v: string) => { setQ(v); setPage(1); } }]}
-        emptyTitle="No departments yet"
+        emptyTitle={`No ${termLc('departments')} yet`}
         emptyDescription="Add one here or upload a CSV under Imports."
       />
       <DepartmentFormModal isOpen={editing !== undefined} onClose={() => setEditing(undefined)} item={editing} />
@@ -62,7 +63,7 @@ export default function DepartmentsPage() {
         onClose={() => setDeleting(null)}
         loading={removing}
         title={`Delete ${deleting?.code}?`}
-        message="Only possible while no course or person uses this department."
+        message={`Only possible while no course or person uses this ${termLc('department')}.`}
         confirmText="Delete"
         variant="error"
         onConfirm={async () => {

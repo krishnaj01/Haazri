@@ -6,6 +6,7 @@ import { AuthShell } from '@/components/attendance';
 import { Typography } from '@/components/Typography';
 import { Button } from '@/components/ui/Button';
 import { POLL } from '@/config/env';
+import { termLc } from '@/config/institution';
 import { homePathFor } from '@/config/navigation';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAuthStore } from '@/store';
@@ -24,7 +25,7 @@ export default function PendingApprovalPage() {
   }, [me, refreshSession, navigate]);
 
   return (
-    <AuthShell title="Awaiting approval" subtitle="An administrator needs to verify your professor account.">
+    <AuthShell title="Awaiting approval" subtitle={`An administrator needs to verify your ${termLc('professor')} account.`}>
       <div className="flex flex-col items-center gap-5 text-center">
         <span className="flex size-16 items-center justify-center rounded-full bg-warning/15 text-warning">{getIconComponent('Clock', 32)}</span>
         <Typography variant="body2" className="text-base-content/70">

@@ -2,18 +2,20 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { academicApi, attendanceApi, sessionsApi } from '@/api';
-import { EnrollStudentsModal, OfferingProfessorsModal, StartLectureModal } from '@/components/academic';
+import { EnrollStudentsModal, OfferingProfessorsModal, OfferingThresholdModal, StartLectureModal } from '@/components/academic';
 import { PageHeader, pageProps, ReasonModal, RowActions, SessionsTable, StatTile, UserCell } from '@/components/attendance';
 import { SlotHeatmap, StandingList, STREAK_ALERT } from '@/components/charts/Analytics';
 import { ChartCard } from '@/components/charts/ChartCard';
 import { EChart } from '@/components/charts/EChart';
 import { countColumns, dateLabel, outcomeColumns, percentTrend } from '@/components/charts/options';
-import { ATTENDANCE_THRESHOLD, pct, useChartColors } from '@/components/charts/theme';
+import { pct, useChartColors } from '@/components/charts/theme';
 import { InfinityTable, type ColumnConfig } from '@/components/customComponents/InfinityTable';
 import { Typography } from '@/components/Typography';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardTitle } from '@/components/ui/Card';
+import { programLabel, term, termLc } from '@/config/institution';
+import { appConfig } from '@/config/runtime';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useAuthStore, useToastStore } from '@/store';
 import type { Enrollment } from '@/types';
@@ -30,6 +32,7 @@ export default function OfferingDetailPage() {
   const base = isAdmin ? '/admin' : '/professor';
   const [page, setPage] = useState(1);
   const [editProfs, setEditProfs] = useState(false);
+  const [editThreshold, setEditThreshold] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [starting, setStarting] = useState(false);
   const [removing, setRemoving] = useState<Enrollment | null>(null);
@@ -66,7 +69,7 @@ export default function OfferingDetailPage() {
     () => (stats?.checkin_minutes ?? []).map((b) => ({ label: b.label, value: b.count, detail: `${b.label} min after start` })),
     [stats],
   );
-  const trendOption = useMemo(() => percentTrend(c, lectureRates, 'Attendance per lecture'), [c, lectureRates]);
+  const trendOption = useMemo(() => percentTrend(c, lectureRates, 'Attendance per lecture', stats?.threshold), [c, lectureRates, stats?.threshold]);
   const outcomeOption = useMemo(
     () => outcomeColumns(c, lectureRates.map((r) => ({ label: r.label, present: r.raw.present, incomplete: r.raw.incomplete, absent: r.raw.absent }))),
     [c, lectureRates],
@@ -95,13 +98,13 @@ export default function OfferingDetailPage() {
   };
 
   const columns: ColumnConfig<Enrollment>[] = [
-    { key: 'name', header: 'Student', customRender: (_v, e) => <UserCell name={e.name} email={e.email} avatarUrl={e.avatar_url} /> },
-    { key: 'roll_no', header: 'Roll no', customRender: (_v, e) => <span className="font-mono text-xs">{e.profile?.roll_no ?? '—'}</span> },
+    { key: 'name', header: term('student'), customRender: (_v, e) => <UserCell name={e.name} email={e.email} avatarUrl={e.avatar_url} /> },
+    { key: 'roll_no', header: term('roll_no'), customRender: (_v, e) => <span className="font-mono text-xs">{e.profile?.roll_no ?? '—'}</span> },
     {
       key: 'program',
       header: 'Program',
       className: 'hidden md:table-cell',
-      customRender: (_v, e) => (e.profile?.program ? `${e.profile.department?.code ?? '—'} · ${e.profile.program} · ${e.profile.batch_year ?? ''}` : '—'),
+      customRender: (_v, e) => (e.profile?.program ? `${e.profile.department?.code ?? '—'} · ${programLabel(e.profile.program)} · ${e.profile.batch_year ?? ''}` : '—'),
     },
     { key: 'source', header: 'Added', className: 'hidden md:table-cell', customRender: (_v, e) => `${SOURCE_LABEL[e.source] ?? e.source} · ${formatDate(e.enrolled_at)}` },
     ...(isAdmin
@@ -133,7 +136,7 @@ export default function OfferingDetailPage() {
                 Delete
               </Button>
               <Button icon={getIconComponent('UserPlus', 16)} onClick={() => setEnrolling(true)}>
-                Enroll students
+                Enroll {termLc('students')}
               </Button>
             </>
           ) : (
@@ -148,7 +151,7 @@ export default function OfferingDetailPage() {
         <Card bordered className="shadow-sm md:col-span-2">
           <CardBody>
             <div className="flex items-center justify-between">
-              <CardTitle>{getIconComponent('GraduationCap', 18)} Professors</CardTitle>
+              <CardTitle>{getIconComponent('GraduationCap', 18)} {term('professors')}</CardTitle>
               {isAdmin && (
                 <Button size="sm" variant="ghost" icon={getIconComponent('Pencil', 14)} onClick={() => setEditProfs(true)}>
                   Change
@@ -170,8 +173,20 @@ export default function OfferingDetailPage() {
             <CardTitle>{getIconComponent('Users', 18)} Enrollment</CardTitle>
             <Typography variant="h3" className="font-bold">{offering.enrolled_count}</Typography>
             <Typography variant="caption" className="text-base-content/70">
-              Only enrolled students can mark attendance, unless a lecture is opened to everyone.
+              Only enrolled {termLc('students')} can mark attendance, unless a lecture is opened to everyone.
             </Typography>
+            <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+              <span className="text-base-content/70">
+                Required attendance:{' '}
+                <strong className="text-base-content">{offering.attendance_threshold ?? appConfig.attendance_threshold}%</strong>
+                {offering.attendance_threshold == null && ' (institute default)'}
+              </span>
+              {isAdmin && (
+                <Button size="sm" variant="ghost" icon={getIconComponent('Pencil', 14)} onClick={() => setEditThreshold(true)}>
+                  Change
+                </Button>
+              )}
+            </div>
             {!offering.is_active && <Badge variant="neutral" outline>Inactive</Badge>}
           </CardBody>
         </Card>
@@ -194,8 +209,8 @@ export default function OfferingDetailPage() {
                 title="Attendance"
                 value={pct(stats.rate)}
                 icon="TrendingUp"
-                tone={stats.rate >= ATTENDANCE_THRESHOLD ? 'primary' : 'error'}
-                description={`${stats.held} lectures × ${stats.enrolled} students${stats.rate < ATTENDANCE_THRESHOLD ? ` · below ${ATTENDANCE_THRESHOLD}%` : ''}`}
+                tone={stats.rate >= stats.threshold ? 'primary' : 'error'}
+                description={`${stats.held} lectures × ${stats.enrolled} ${termLc('students')}${stats.rate < stats.threshold ? ` · below ${stats.threshold}%` : ''}`}
               />
               <StatTile
                 title="Left early"
@@ -205,8 +220,8 @@ export default function OfferingDetailPage() {
                 description="Checked in but never confirmed"
               />
               <StatTile
-                title={`Below ${ATTENDANCE_THRESHOLD}%`}
-                value={stats.students.filter((s) => s.held >= 3 && s.percentage < ATTENDANCE_THRESHOLD).length}
+                title={`Below ${stats.threshold}%`}
+                value={stats.students.filter((s) => s.held >= appConfig.at_risk_min_lectures && s.percentage < stats.threshold).length}
                 icon="AlertTriangle"
                 tone="error"
                 description={`of ${stats.students.length} students`}
@@ -223,7 +238,7 @@ export default function OfferingDetailPage() {
               <ChartCard
                 className="lg:col-span-3"
                 title="Attendance per lecture"
-                subtitle="Enrolled students present at each lecture"
+                subtitle={`Enrolled ${termLc('students')} present at each lecture`}
                 table={{ columns: ['Lecture', 'Present', 'Left early', 'Absent', '%'], rows: lectureRates.map((r) => [r.label, r.raw.present, r.raw.incomplete, r.raw.absent, pct(r.value)]) }}
               >
                 <EChart option={trendOption} label="Attendance percentage per lecture" />
@@ -256,14 +271,14 @@ export default function OfferingDetailPage() {
               </ChartCard>
               <ChartCard
                 className="lg:col-span-2"
-                title="When students check in"
+                title={`When ${termLc('students')} check in`}
                 subtitle="Minutes after the lecture started"
                 table={{ columns: ['Minutes', 'Check-ins'], rows: checkins.map((b) => [b.label, b.value]) }}
               >
                 <EChart option={checkinOption} label="Check-ins by minutes after the lecture started" />
               </ChartCard>
             </div>
-            <ChartCard title="Students" subtitle="Lowest attendance first — open a student for every lecture" empty={!stats.students.length} emptyText="Nobody enrolled yet.">
+            <ChartCard title={term('students')} subtitle={`Lowest attendance first — open a ${termLc('student')} for every lecture`} empty={!stats.students.length} emptyText="Nobody enrolled yet.">
               <StandingList rows={stats.students} showCourse={false} hrefFor={(r) => `${base}/students/${r.student.id}`} />
             </ChartCard>
           </div>
@@ -272,13 +287,13 @@ export default function OfferingDetailPage() {
 
       <InfinityTable
         onRowClick={(e) => navigate(`${base}/students/${e.student_id}`)}
-        title="Enrolled students"
+        title={`Enrolled ${termLc('students')}`}
         data={(roster?.items ?? []) as Enrollment[] & Record<string, unknown>[]}
         columns={columns}
         loading={rosterLoading}
         pagination={pageProps(roster, setPage)}
         emptyTitle="Nobody enrolled yet"
-        emptyDescription={isAdmin ? 'Enroll students here or upload enrollments as a CSV under Imports.' : 'Ask the admin to enroll your students.'}
+        emptyDescription={isAdmin ? `Enroll ${termLc('students')} here or upload enrollments as a CSV under Imports.` : `Ask the admin to enroll your ${termLc('students')}.`}
       />
 
       <div className="mt-6">
@@ -291,7 +306,10 @@ export default function OfferingDetailPage() {
       </div>
 
       {isAdmin && (
-        <OfferingProfessorsModal isOpen={editProfs} onClose={() => setEditProfs(false)} offering={offering} />
+        <>
+          <OfferingProfessorsModal isOpen={editProfs} onClose={() => setEditProfs(false)} offering={offering} />
+          <OfferingThresholdModal isOpen={editThreshold} onClose={() => setEditThreshold(false)} offering={offering} />
+        </>
       )}
       {isAdmin && enrolling && <EnrollStudentsModal offering={offering} onClose={() => setEnrolling(false)} />}
       {!isAdmin && <StartLectureModal isOpen={starting} onClose={() => setStarting(false)} defaultOfferingId={offering.id} />}

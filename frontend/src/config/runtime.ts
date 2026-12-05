@@ -1,4 +1,5 @@
 import { env } from '@/config/env';
+import { DEFAULT_INSTITUTION } from '@/config/institutionDefaults';
 import type { PublicConfig } from '@/types';
 
 /**
@@ -8,6 +9,7 @@ import type { PublicConfig } from '@/types';
  * the loaded value through ES live bindings.
  */
 export const DEFAULT_CONFIG: PublicConfig = {
+  institution: DEFAULT_INSTITUTION,
   attendance_threshold: 75,
   at_risk_min_lectures: 3,
   streak_alert: 3,
@@ -35,7 +37,15 @@ export async function loadRuntimeConfig(timeoutMs = 2500): Promise<void> {
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const resp = await fetch(`${env.apiBase}/config`, { signal: controller.signal, credentials: 'omit' });
-    if (resp.ok) apply({ ...DEFAULT_CONFIG, ...((await resp.json()) as Partial<PublicConfig>) });
+    if (resp.ok) {
+      const loaded = (await resp.json()) as Partial<PublicConfig>;
+      const inst = { ...DEFAULT_INSTITUTION, ...loaded.institution };
+      apply({
+        ...DEFAULT_CONFIG,
+        ...loaded,
+        institution: { ...inst, terms: { ...DEFAULT_INSTITUTION.terms, ...inst.terms } },
+      });
+    }
   } catch {
     /* offline or slow: defaults */
   } finally {

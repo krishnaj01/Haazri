@@ -9,6 +9,7 @@ import { InfinityTable, type ColumnConfig } from '@/components/customComponents/
 import { Typography } from '@/components/Typography';
 import { Button } from '@/components/ui/Button';
 import { devicesApi } from '@/api';
+import { term, termLc } from '@/config/institution';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useToastStore } from '@/store';
 import type { DeviceRequestStatus, DeviceRequestWithStudent } from '@/types';
@@ -38,7 +39,7 @@ export const DeviceRequestsBoard: React.FC = () => {
   const columns: ColumnConfig<DeviceRequestWithStudent>[] = [
     {
       key: 'student',
-      header: 'Student',
+      header: term('student'),
       customRender: (_v, r) => (
         <div>
           <UserCell name={r.student.name} email={r.student.email} avatarUrl={r.student.avatar_url} />
@@ -129,7 +130,7 @@ export const DeviceRequestsBoard: React.FC = () => {
         message={
           isApproval
             ? `${decision?.request.student.name}'s current device will be revoked and a 24-hour registration window opened.`
-            : 'The student keeps their current device.'
+            : `The ${termLc('student')} keeps their current device.`
         }
         confirmText={isApproval ? 'Approve & revoke' : 'Reject'}
         variant={isApproval ? 'primary' : 'error'}

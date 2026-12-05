@@ -8,6 +8,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { termLc } from '@/config/institution';
 import { BaseModal } from '@/features/modals/components/BaseModal';
 import { devicesApi } from '@/api';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
@@ -151,7 +152,7 @@ export const DeviceHistoryModal: React.FC<{ studentId: string | null; onClose: (
                 onClick={async () => {
                   try {
                     await openWindow(studentId, 'Opened from device history');
-                    addToast({ message: 'The student can register a new device for 24 hours.', variant: 'success' });
+                    addToast({ message: `The ${termLc('student')} can register a new device for 24 hours.`, variant: 'success' });
                   } catch (e) {
                     addToast({ message: toAppError(e).message, variant: 'error' });
                   }
@@ -168,7 +169,7 @@ export const DeviceHistoryModal: React.FC<{ studentId: string | null; onClose: (
         onClose={() => setRevoking(null)}
         loading={revoking}
         title="Revoke this device?"
-        message="The student will no longer be able to mark attendance from it."
+        message={`The ${termLc('student')} will no longer be able to mark attendance from it.`}
         confirmText="Revoke device"
         variant="error"
         reason={{ label: 'Reason', required: true, placeholder: 'e.g. Phone reported lost' }}
