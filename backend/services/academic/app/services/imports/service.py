@@ -34,9 +34,11 @@ class ImportService:
         self.auth = auth
         self.settings = settings
 
-    @staticmethod
-    def kinds() -> list[ImportKindOut]:
-        return [imp.describe() for imp in IMPORTERS.values()]
+    def kinds(self) -> list[ImportKindOut]:
+        return [imp.describe(self.settings.institution) for imp in IMPORTERS.values()]
+
+    def template(self, kind: str) -> str:
+        return str(self.importer(kind).template_csv(self.settings.institution))
 
     @staticmethod
     def importer(kind: str) -> Any:
@@ -89,7 +91,15 @@ class ImportService:
                 ).model_dump(mode="json")
             )
 
-        importer = imp(Ctx(db=self.db, auth=self.auth, actor=actor, source=source))
+        importer = imp(
+            Ctx(
+                db=self.db,
+                auth=self.auth,
+                actor=actor,
+                source=source,
+                institution=self.settings.institution,
+            )
+        )
         out = Outcome()
         rows = parse_rows(imp, raw, errors)
         plan = await importer.check(rows, errors, out) if rows else None

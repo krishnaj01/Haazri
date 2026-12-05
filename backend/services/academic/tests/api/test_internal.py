@@ -23,6 +23,7 @@ class TestInternal:
             "is_active": True,
             "professor_ids": [str(p1)],
             "primary_professor_id": str(p1),
+            "attendance_threshold": None,
         }
         many = await client.post(
             "/internal/offerings/lookup",

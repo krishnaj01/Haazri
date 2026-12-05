@@ -1,5 +1,6 @@
 import uuid
 
+import pytest
 from sqlalchemy import select
 
 from common.audit import AuditEvent
@@ -205,5 +206,51 @@ class TestEnrollments:
         s, _ = world.user(Role.STUDENT)
         resp = await client.post(
             f"{BASE}/{off['id']}/enrollments", headers=ph, json={"student_ids": [str(s)]}
+        )
+        assert resp.status_code == 403
+
+
+class TestThreshold:
+    async def test_create_update_clear(self, client, world, internal) -> None:
+        course, sem = await world.course(), await world.semester()
+        p, _ = world.user(Role.PROFESSOR)
+        made = await client.post(
+            BASE,
+            headers=world.admin,
+            json={
+                "course_id": course["id"],
+                "semester_id": sem["id"],
+                "professor_ids": [str(p)],
+                "attendance_threshold": 80,
+            },
+        )
+        assert made.status_code == 201 and made.json()["attendance_threshold"] == 80
+        oid = made.json()["id"]
+        upd = await client.patch(
+            f"{BASE}/{oid}", headers=world.admin, json={"attendance_threshold": 62.5}
+        )
+        assert upd.json()["attendance_threshold"] == 62.5
+        keep = await client.patch(f"{BASE}/{oid}", headers=world.admin, json={"is_active": True})
+        assert keep.json()["attendance_threshold"] == 62.5
+        brief = (await client.get(f"/internal/offerings/{oid}", headers=internal)).json()
+        assert brief["attendance_threshold"] == 62.5
+        cleared = await client.patch(
+            f"{BASE}/{oid}", headers=world.admin, json={"attendance_threshold": None}
+        )
+        assert cleared.json()["attendance_threshold"] is None
+
+    @pytest.mark.parametrize("value", [0, -5, 100.5])
+    async def test_out_of_range(self, client, world, value) -> None:
+        off = await world.offering()
+        resp = await client.patch(
+            f"{BASE}/{off['id']}", headers=world.admin, json={"attendance_threshold": value}
+        )
+        assert resp.status_code == 422
+
+    async def test_professor_cannot_set_it(self, client, world) -> None:
+        p, headers = world.user(Role.PROFESSOR)
+        off = await world.offering([p])
+        resp = await client.patch(
+            f"{BASE}/{off['id']}", headers=headers, json={"attendance_threshold": 50}
         )
         assert resp.status_code == 403

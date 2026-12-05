@@ -11,7 +11,6 @@ from app.models import (
     Department,
     Enrollment,
     OfferingProfessor,
-    Program,
     Semester,
 )
 from common.repository import BaseRepository
@@ -336,7 +335,7 @@ class ProfileRepository(_Repo[AcademicProfile]):
         *,
         role: Role | None,
         department_id: uuid.UUID | None,
-        program: Program | None,
+        program: str | None,
         batch_year: int | None,
         q: str | None,
     ) -> Select[Any]:
@@ -346,7 +345,7 @@ class ProfileRepository(_Repo[AcademicProfile]):
         if department_id:
             stmt = stmt.where(AcademicProfile.department_id == department_id)
         if program:
-            stmt = stmt.where(AcademicProfile.program == program)
+            stmt = stmt.where(AcademicProfile.program == program.upper())
         if batch_year:
             stmt = stmt.where(AcademicProfile.batch_year == batch_year)
         if q:

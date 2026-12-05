@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.schemas.imports import ImportColumn, ImportKindOut, ImportReport, RowError, SkippedRow
 from app.services.clients import AuthDirectory
+from common.institution import Institution
 from common.security.deps import CurrentUser
 
 
@@ -30,6 +31,20 @@ class Column:
     required: bool
     description: str
     example: str
+
+    def render(self, inst: Institution) -> "Column":
+        """Fill the institution placeholders: {domain}, {programs}, {program}."""
+        values = {
+            "domain": inst.email_domains[0] if inst.email_domains else "example.edu",
+            "programs": ", ".join(inst.program_codes),
+            "program": inst.program_codes[0],
+        }
+        return Column(
+            self.name,
+            self.required,
+            self.description.format(**values),
+            self.example.format(**values),
+        )
 
 
 @dataclass
@@ -76,6 +91,7 @@ class Ctx:
     auth: AuthDirectory
     actor: CurrentUser
     source: str  # "API" | "CSV"
+    institution: Institution = field(default_factory=Institution)
 
 
 class Importer[R: BaseModel](ABC):
@@ -90,20 +106,20 @@ class Importer[R: BaseModel](ABC):
         self.db = ctx.db
 
     @classmethod
-    def describe(cls) -> ImportKindOut:
+    def describe(cls, inst: Institution) -> ImportKindOut:
         return ImportKindOut(
             kind=cls.kind,
             title=cls.title,
             description=cls.description,
-            columns=[ImportColumn(**c.__dict__) for c in cls.columns],
+            columns=[ImportColumn(**c.render(inst).__dict__) for c in cls.columns],
         )
 
     @classmethod
-    def template_csv(cls) -> str:
+    def template_csv(cls, inst: Institution) -> str:
         buf = io.StringIO()
         writer = csv.writer(buf, lineterminator="\n")
         writer.writerow([c.name for c in cls.columns])
-        writer.writerow([c.example for c in cls.columns])
+        writer.writerow([c.render(inst).example for c in cls.columns])
         return buf.getvalue()
 
     @abstractmethod

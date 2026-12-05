@@ -9,7 +9,7 @@ department_id, credits, is_active)`, `course_offerings(course_id, semester_id �
 is_active)`, `offering_professors(offering_id, professor_id, is_primary — partial unique: one
 primary)`, `enrollments(offering_id, student_id — unique, source MANUAL|API|CSV)`,
 `profiles(user_id PK, email unique, role, department_id, roll_no unique, program
-BTECH|MTECH|MSC|PHD, batch_year, designation)`. The department is the student's branch (no
+(a code from `institution.programs`, checked on write — plain VARCHAR, no DB check), batch_year, designation)`. The department is the student's branch (no
 separate branch field). No name column: names (and avatars) come
 from Google via auth and are looked up on read (`ProfileService.to_out`, rosters).
 
@@ -37,3 +37,11 @@ sign-in replaces it.
 /internal/students/{id}/offerings`, `POST /internal/students/by-roll` (case-insensitive roll → student id,
 students only). Calls session `GET /internal/offerings/{id}/lecture-count`
 before deleting an offering.
+
+## Institution rules
+`settings.institution` (config file): `programs` codes are the only accepted `program` values (profile
+edits → 400 `invalid_program`; imports → row error); `roll_no_pattern` (matched after upper-casing) →
+400 `invalid_roll_no` / row error. Import column descriptions/examples use `{domain}`, `{programs}`,
+`{program}` placeholders rendered per institution (`Column.render`). `course_offerings.attendance_threshold`
+(nullable, 0 < x ≤ 100; NULL = global) is set on create/PATCH (send null to clear), the offerings import
+(optional column) and returned in `OfferingOut` and the internal brief.

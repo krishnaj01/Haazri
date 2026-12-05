@@ -1,6 +1,6 @@
 from app.models.base import Base
 from app.models.offering import CourseOffering, Enrollment, EnrollmentSource, OfferingProfessor
-from app.models.profile import AcademicProfile, Program
+from app.models.profile import AcademicProfile
 from app.models.structure import Course, Department, Semester
 
 __all__ = [
@@ -12,6 +12,5 @@ __all__ = [
     "Enrollment",
     "EnrollmentSource",
     "OfferingProfessor",
-    "Program",
     "Semester",
 ]

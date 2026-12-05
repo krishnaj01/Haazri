@@ -1,11 +1,15 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
 
 from pydantic import Field, model_validator
 
-from app.models import EnrollmentSource, Program
+from app.models import EnrollmentSource
 from app.schemas.structure import DepartmentRef, SemesterRef
 from common.schemas import APIModel
+
+# Required attendance % for one offering.
+Threshold = Annotated[float, Field(gt=0, le=100)]
 
 
 class PersonRef(APIModel):
@@ -32,6 +36,7 @@ class OfferingCreate(APIModel):
     semester_id: uuid.UUID
     professor_ids: list[uuid.UUID] = Field(min_length=1, max_length=10)
     primary_professor_id: uuid.UUID | None = None  # defaults to the first professor
+    attendance_threshold: Threshold | None = None  # None = the global threshold
 
     @model_validator(mode="after")
     def _primary_in_list(self) -> "OfferingCreate":
@@ -57,6 +62,8 @@ class OfferingProfessorsSet(APIModel):
 
 class OfferingUpdate(APIModel):
     is_active: bool | None = None
+    # Send null to fall back to the global threshold; leave out to keep the current value.
+    attendance_threshold: Threshold | None = None
 
 
 class OfferingOut(APIModel):
@@ -64,6 +71,7 @@ class OfferingOut(APIModel):
     course: CourseRef
     semester: SemesterRef
     is_active: bool
+    attendance_threshold: float | None
     professors: list[OfferingProfessorOut]
     enrolled_count: int
     created_at: datetime
@@ -80,7 +88,7 @@ class EnrollResult(APIModel):
 
 class StudentBrief(APIModel):
     roll_no: str | None
-    program: Program | None
+    program: str | None
     batch_year: int | None
     department: DepartmentRef | None
 
@@ -105,6 +113,7 @@ class OfferingBrief(APIModel):
     is_active: bool  # offering AND catalog course active
     professor_ids: list[uuid.UUID]
     primary_professor_id: uuid.UUID | None
+    attendance_threshold: float | None = None  # None = the global threshold
 
 
 class OfferingLookupRequest(APIModel):

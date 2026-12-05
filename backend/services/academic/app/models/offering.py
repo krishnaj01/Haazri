@@ -6,9 +6,11 @@ from enum import StrEnum
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
+    Numeric,
     String,
     UniqueConstraint,
     func,
@@ -23,7 +25,13 @@ from common.db import TimestampMixin, UUIDPrimaryKeyMixin
 
 class CourseOffering(UUIDPrimaryKeyMixin, TimestampMixin, Base):  # type: ignore[misc,valid-type]
     __tablename__ = "course_offerings"
-    __table_args__ = (UniqueConstraint("course_id", "semester_id"),)
+    __table_args__ = (
+        UniqueConstraint("course_id", "semester_id"),
+        CheckConstraint(
+            "attendance_threshold > 0 AND attendance_threshold <= 100",
+            name="attendance_threshold_range",
+        ),
+    )
 
     course_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("courses.id", ondelete="RESTRICT"), index=True
@@ -32,6 +40,8 @@ class CourseOffering(UUIDPrimaryKeyMixin, TimestampMixin, Base):  # type: ignore
         ForeignKey("semesters.id", ondelete="RESTRICT"), index=True
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Required attendance % for this offering; NULL = the global `attendance_threshold`.
+    attendance_threshold: Mapped[float | None] = mapped_column(Numeric(5, 2, asdecimal=False))
 
     course: Mapped[Course] = relationship(lazy="joined", innerjoin=True)
     semester: Mapped[Semester] = relationship(lazy="joined", innerjoin=True)

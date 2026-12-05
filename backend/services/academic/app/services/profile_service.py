@@ -7,7 +7,7 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AcademicProfile, Program
+from app.models import AcademicProfile
 from app.repositories.academic import DepartmentRepository, ProfileRepository
 from app.schemas.profile import MyAcademics, ProfileOut, ProfileUpsert
 from app.services.audit import audit
@@ -15,6 +15,7 @@ from app.services.clients import AuthDirectory
 from app.services.offering_service import OfferingService
 from common.audit import AuditEventType
 from common.errors import BadRequest, Conflict, NotFound
+from common.institution import Institution
 from common.pagination import PageParams
 from common.security.deps import CurrentUser
 from common.security.rbac import Role
@@ -23,9 +24,12 @@ STUDENT_ONLY = ("roll_no", "program", "batch_year")
 
 
 class ProfileService:
-    def __init__(self, db: AsyncSession, auth: AuthDirectory) -> None:
+    def __init__(
+        self, db: AsyncSession, auth: AuthDirectory, institution: Institution | None = None
+    ) -> None:
         self.db = db
         self.auth = auth
+        self.institution = institution or Institution()
         self.profiles = ProfileRepository(db)
         self.departments = DepartmentRepository(db)
 
@@ -35,7 +39,7 @@ class ProfileService:
         *,
         role: Role | None,
         department_id: uuid.UUID | None,
-        program: Program | None,
+        program: str | None,
         batch_year: int | None,
         q: str | None,
     ) -> tuple[list[AcademicProfile], int]:
@@ -72,8 +76,19 @@ class ProfileService:
         ):
             raise BadRequest("Department not found", code="invalid_department")
 
+        if changes.get("program"):
+            changes["program"] = changes["program"].strip().upper()
+            if changes["program"] not in self.institution.program_codes:
+                raise BadRequest(
+                    f"Unknown program; use one of {', '.join(self.institution.program_codes)}",
+                    code="invalid_program",
+                )
         if changes.get("roll_no"):
             changes["roll_no"] = changes["roll_no"].strip().upper()
+            if not self.institution.roll_no_ok(changes["roll_no"]):
+                raise BadRequest(
+                    "Roll number does not match the institute's format", code="invalid_roll_no"
+                )
             owner = (await self.profiles.by_roll_nos([changes["roll_no"]])).get(changes["roll_no"])
             if owner and owner.user_id != user_id:
                 raise Conflict("Roll number already belongs to someone else", code="roll_no_taken")

@@ -25,9 +25,8 @@ async def import_kinds(_: Importer, svc: Imports) -> list[ImportKindOut]:
 
 @router.get("/{kind}/template", summary="CSV template (header + example row)")
 async def import_template(kind: str, _: Importer, svc: Imports) -> Response:
-    imp = svc.importer(kind)
     return Response(
-        imp.template_csv(),
+        svc.template(kind),
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{kind}-template.csv"'},
     )

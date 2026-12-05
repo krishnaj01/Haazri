@@ -374,3 +374,40 @@ async def test_student_report_across_several_courses(client, sessions, academic)
         4,
         50.0,
     )
+
+
+class TestOfferingThreshold:
+    """An offering's own required % (academic) replaces the global one in every view."""
+
+    async def test_lower_threshold_changes_at_risk_and_projection(
+        self, client, course, academic
+    ) -> None:
+        academic.thresholds[course["offering"]] = 40.0
+        body = (
+            await client.get("/api/v1/attendance/stats/overview", headers=course["prof"])
+        ).json()
+        assert [(r["student"]["id"], r["threshold"]) for r in body["at_risk"]] == [
+            (str(course["c"]), 40.0)
+        ]
+        mine = (
+            await client.get(
+                f"/api/v1/attendance/me/offerings/{course['offering']}", headers=course["bh"]
+            )
+        ).json()
+        assert mine["threshold"] == 40.0
+        assert mine["projection"] == {"can_miss": 1, "need_in_a_row": None}
+        stats = (
+            await client.get(
+                f"/api/v1/attendance/stats/offerings/{course['offering']}", headers=course["prof"]
+            )
+        ).json()
+        assert stats["threshold"] == 40.0
+        assert {s["threshold"] for s in stats["students"]} == {40.0}
+
+    async def test_global_threshold_without_override(self, client, course) -> None:
+        stats = (
+            await client.get(
+                f"/api/v1/attendance/stats/offerings/{course['offering']}", headers=course["prof"]
+            )
+        ).json()
+        assert stats["threshold"] == 75.0

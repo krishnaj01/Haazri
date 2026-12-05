@@ -319,7 +319,7 @@ class TestPeopleImports:
             "not-an-email,5,CSE,MTECH,2024\n"
         )
         errs = errors_of(await upload(client, world.admin, "students", text))
-        assert (1, "program", "Input should be 'BTECH', 'MTECH', 'MSC' or 'PHD'") in errs
+        assert (1, "program", "Unknown program; use BTECH, MTECH, MSC, PHD") in errs
         assert (2, "email", "Already registered as PROFESSOR") in errs
         assert (3, "batch_year", "Input should be greater than or equal to 1990") in errs
         assert (4, "roll_no", "Duplicate of row 2") in errs

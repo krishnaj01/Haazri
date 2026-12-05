@@ -6,7 +6,6 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 
 from app.core.deps import Offerings, Profiles
-from app.models import Program
 from app.schemas.profile import MyAcademics, ProfileOut, ProfileUpsert
 from common.pagination import Page, PageParams, page_params
 from common.security.deps import CurrentUser, permitted, require_active
@@ -30,7 +29,7 @@ async def list_profiles(
     svc: Profiles,
     role: Role | None = None,
     department_id: uuid.UUID | None = None,
-    program: Program | None = None,
+    program: str | None = Query(default=None, max_length=24),
     batch_year: int | None = Query(default=None, ge=1990, le=2100),
     q: str | None = Query(default=None, max_length=100),
     params: PageParams = Depends(page_params),

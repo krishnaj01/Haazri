@@ -26,7 +26,7 @@ DEFAULT_TERMS: dict[str, str] = {
 class ProgramDef(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    code: str = Field(min_length=1, max_length=32, pattern=r"^[A-Z0-9_]+$")
+    code: str = Field(min_length=1, max_length=24, pattern=r"^[A-Z0-9_]+$")
     label: str = Field(min_length=1, max_length=64)
 
     @field_validator("code", mode="before")

@@ -5,7 +5,6 @@ when needed — the profile never stores them. `email` is the upload key admins 
 """
 
 import uuid
-from enum import StrEnum
 
 from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -14,13 +13,6 @@ from app.models.base import Base, str_enum
 from app.models.structure import Department
 from common.db import TimestampMixin
 from common.security.rbac import Role
-
-
-class Program(StrEnum):
-    BTECH = "BTECH"
-    MTECH = "MTECH"
-    MSC = "MSC"
-    PHD = "PHD"
 
 
 class AcademicProfile(TimestampMixin, Base):  # type: ignore[misc,valid-type]
@@ -34,7 +26,9 @@ class AcademicProfile(TimestampMixin, Base):  # type: ignore[misc,valid-type]
     )
     # Students
     roll_no: Mapped[str | None] = mapped_column(String(32), unique=True)
-    program: Mapped[Program | None] = mapped_column(str_enum(Program, "program"), index=True)
+    # One of `institution.programs` codes (config file), checked on write — not in the DB, so
+    # a college can change its list without a migration.
+    program: Mapped[str | None] = mapped_column(String(24), index=True)
     batch_year: Mapped[int | None] = mapped_column(Integer, index=True)  # year of admission
     # Professors
     designation: Mapped[str | None] = mapped_column(String(100))

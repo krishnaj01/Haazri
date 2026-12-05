@@ -52,6 +52,7 @@ class StudentStanding(APIModel):
     current_streak: int  # lectures missed in a row, up to the latest one
     longest_streak: int
     projection: Projection
+    threshold: float  # required % for this offering (its own or the global one)
 
 
 class SlotPoint(APIModel):
@@ -70,6 +71,7 @@ class OfferingStats(APIModel):
     held: int
     enrolled: int
     rate: float
+    threshold: float  # required % for this offering (its own or the global one)
     lectures: list[LecturePoint]
     students: list[StudentStanding]  # lowest attendance first
     checkin_minutes: list[Bucket]  # minutes after the lecture started
@@ -105,7 +107,7 @@ class Overview(APIModel):
     courses: list[CourseRate]
     daily: list[DayPoint]
     weekly: list[RatePoint]
-    at_risk: list[StudentStanding]  # enrolled students under the threshold, lowest first
+    at_risk: list[StudentStanding]  # under their offering's threshold, lowest first
     streaks: list[StudentStanding]  # currently missed 3+ in a row, longest first
     checkin_minutes: list[Bucket]
     slots: list[SlotPoint]
@@ -135,6 +137,7 @@ class CourseStanding(APIModel):
     current_streak: int
     longest_streak: int
     projection: Projection
+    threshold: float  # required % for this offering (its own or the global one)
     lectures: list[LectureOutcome]  # oldest first
 
 

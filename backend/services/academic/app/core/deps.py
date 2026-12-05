@@ -40,8 +40,8 @@ def offering_service(
     return OfferingService(db, auth, sessions)
 
 
-def profile_service(db: DbSession, auth: Auth) -> ProfileService:
-    return ProfileService(db, auth)
+def profile_service(db: DbSession, auth: Auth, settings: SettingsDep) -> ProfileService:
+    return ProfileService(db, auth, settings.institution)
 
 
 def import_service(db: DbSession, auth: Auth, settings: SettingsDep) -> ImportService:

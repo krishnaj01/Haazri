@@ -44,3 +44,6 @@ at risk = below `ATTENDANCE_THRESHOLD` (75) with ≥ 3 lectures held.
 - Standings carry `current_streak`/`longest_streak` (missed = absent or left early; alert at 3) and `projection`
   (`can_miss` while ≥ threshold, else `need_in_a_row`). Build per-course standings sequentially — one
   AsyncSession can't run queries concurrently (a `gather` here caused 500s).
+
+Stats use each offering's own `attendance_threshold` from the academic brief (falls back to the global
+setting) for projections and at-risk; `threshold` is returned on standings, offering stats and course views.

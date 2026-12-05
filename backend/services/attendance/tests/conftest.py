@@ -142,6 +142,7 @@ class FakeAcademic:
     professors: dict[uuid.UUID, list[uuid.UUID]] = field(default_factory=dict)
     unknown: set[uuid.UUID] = field(default_factory=set)  # offerings that "don't exist"
     rolls: dict[str, uuid.UUID] = field(default_factory=dict)  # upper-case roll -> student
+    thresholds: dict[uuid.UUID, float] = field(default_factory=dict)  # offering's own required %
 
     async def lookup(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
         return {
@@ -151,6 +152,7 @@ class FakeAcademic:
                 "course_name": "Course",
                 "semester_name": "2026-ODD",
                 "professor_ids": [str(p) for p in self.professors.get(o, [])],
+                "attendance_threshold": self.thresholds.get(o),
             }
             for o in ids
             if o not in self.unknown

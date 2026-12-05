@@ -20,7 +20,6 @@ from app.models import (
     Enrollment,
     EnrollmentSource,
     OfferingProfessor,
-    Program,
     Semester,
 )
 from app.repositories.academic import (
@@ -71,7 +70,8 @@ def _roll(v: str) -> str:
 
 Email = Annotated[str, AfterValidator(_email)]
 RollNo = Annotated[str, BeforeValidator(_str), AfterValidator(_roll)]
-ProgramIn = Annotated[Program, BeforeValidator(_upper)]
+# Checked against `institution.programs` in StudentsImporter._extra_checks.
+ProgramIn = Annotated[str, BeforeValidator(_upper), Field(min_length=1, max_length=24)]
 
 
 class Row(BaseModel):
@@ -299,6 +299,7 @@ class OfferingRow(Row):
     professor_emails: Annotated[list[str], BeforeValidator(_emails)]
     primary_professor_email: Email | None = None
     is_active: bool = True
+    attendance_threshold: float | None = Field(default=None, gt=0, le=100)
 
     @model_validator(mode="after")
     def _primary(self) -> "OfferingRow":
@@ -320,6 +321,7 @@ class _NewOffering:
     is_active: bool
     professors: list[uuid.UUID]
     primary: uuid.UUID
+    threshold: float | None
 
 
 class OfferingsImporter(Importer[OfferingRow]):
@@ -337,12 +339,11 @@ class OfferingsImporter(Importer[OfferingRow]):
             "professor_emails",
             True,
             "One or more, separated by ';'",
-            "a@iitbhilai.ac.in;b@iitbhilai.ac.in",
+            "a@{domain};b@{domain}",
         ),
-        Column(
-            "primary_professor_email", False, "Defaults to the first email", "a@iitbhilai.ac.in"
-        ),
+        Column("primary_professor_email", False, "Defaults to the first email", "a@{domain}"),
         Column("is_active", False, "true/false (default true)", "true"),
+        Column("attendance_threshold", False, "Required attendance %; empty = the global one", ""),
     ]
     row_model = OfferingRow
 
@@ -381,7 +382,7 @@ class OfferingsImporter(Importer[OfferingRow]):
                 continue
             ids = [profs[e] for e in r.professor_emails]
             primary = profs[r.primary_professor_email or r.professor_emails[0]]
-            new.append(_NewOffering(n, *key, r.is_active, ids, primary))
+            new.append(_NewOffering(n, *key, r.is_active, ids, primary, r.attendance_threshold))
         return new
 
     def preview(self, plan: Any, out: Outcome) -> None:
@@ -398,6 +399,7 @@ class OfferingsImporter(Importer[OfferingRow]):
                     "course_id": o.course_id,
                     "semester_id": o.semester_id,
                     "is_active": o.is_active,
+                    "attendance_threshold": o.threshold,
                 }
                 for o in plan
             ],
@@ -513,10 +515,10 @@ class StudentsImporter(_PeopleImporter):
         "from Google when they first sign in (no role picker). Emails already on file are skipped."
     )
     columns = [
-        Column("email", True, "Institute email", "rahul@iitbhilai.ac.in"),
+        Column("email", True, "Institute email", "rahul@{domain}"),
         Column("roll_no", True, "Unique roll number", "12340001"),
         Column("department_code", True, "Department (= branch), e.g. CSE", "CSE"),
-        Column("program", True, "BTECH, MTECH, MSC or PHD", "BTECH"),
+        Column("program", True, "One of {programs}", "{program}"),
         Column("batch_year", True, "Year of admission", "2024"),
     ]
     row_model = StudentRow
@@ -531,6 +533,14 @@ class StudentsImporter(_PeopleImporter):
         }
 
     async def _extra_checks(self, rows: list[tuple[int, Any]], errors: Errors) -> None:
+        inst = self.ctx.institution
+        for n, r in rows:
+            if r.program not in inst.program_codes:
+                errors.add(
+                    n, "program", r.program, f"Unknown program; use {', '.join(inst.program_codes)}"
+                )
+            if not inst.roll_no_ok(r.roll_no):
+                errors.add(n, "roll_no", r.roll_no, "Does not match the institute's roll no format")
         _dupes(rows, lambda r: r.roll_no, "roll_no", errors)
         owners = await ProfileRepository(self.db).by_roll_nos(r.roll_no for _, r in rows)
         for n, r in rows:
@@ -548,7 +558,7 @@ class ProfessorsImporter(_PeopleImporter):
         "skipped."
     )
     columns = [
-        Column("email", True, "Institute email", "prof.mehta@iitbhilai.ac.in"),
+        Column("email", True, "Institute email", "prof.mehta@{domain}"),
         Column("department_code", True, "An existing department code", "CSE"),
         Column("designation", False, "e.g. Assistant Professor", "Associate Professor"),
     ]
@@ -583,7 +593,7 @@ class EnrollmentsImporter(Importer[EnrollmentRow]):
     columns = [
         Column("semester_code", True, "Semester code", "2026-MONSOON"),
         Column("course_code", True, "Catalog course code", "CS301"),
-        Column("student_email", False, "Student email (or give roll_no)", "rahul@iitbhilai.ac.in"),
+        Column("student_email", False, "Student email (or give roll_no)", "rahul@{domain}"),
         Column("roll_no", False, "Student roll number (or give email)", "12340001"),
     ]
     row_model = EnrollmentRow

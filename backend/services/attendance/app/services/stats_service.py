@@ -68,6 +68,7 @@ class _Standing:
     current_streak: int
     longest_streak: int
     projection: Projection
+    threshold: float  # the offering's required %, or the global one
 
 
 def projection(present: int, held: int, threshold: float) -> Projection:
@@ -178,8 +179,17 @@ class StatsService:
             out[r.student_id][r.lecture_session_id] = r
         return out
 
+    def _threshold(self, brief: dict[str, Any] | None) -> float:
+        """The offering's own required % (academic), else the global `attendance_threshold`."""
+        own = (brief or {}).get("attendance_threshold")
+        return float(own) if own is not None else self.threshold
+
     def _standing(
-        self, student_id: uuid.UUID, order: list[uuid.UUID], mine: dict[uuid.UUID, Attendance]
+        self,
+        student_id: uuid.UUID,
+        order: list[uuid.UUID],
+        mine: dict[uuid.UUID, Attendance],
+        threshold: float,
     ) -> _Standing:
         present = incomplete = streak = longest = 0
         for lid in order:
@@ -200,15 +210,20 @@ class StatsService:
             percentage=_pct(present, held),
             current_streak=streak,
             longest_streak=longest,
-            projection=projection(present, held, self.threshold),
+            projection=projection(present, held, threshold),
+            threshold=threshold,
         )
 
     def _standings(
-        self, roster: set[uuid.UUID], lectures: list[dict[str, Any]], rows: list[Attendance]
+        self,
+        roster: set[uuid.UUID],
+        lectures: list[dict[str, Any]],
+        rows: list[Attendance],
+        threshold: float,
     ) -> list[_Standing]:
         order = [_id(lec["id"]) for lec in sorted(lectures, key=lambda lec: _ts(lec["started_at"]))]
         by_student = self._by_student(rows)
-        return [self._standing(s, order, by_student.get(s, {})) for s in roster]
+        return [self._standing(s, order, by_student.get(s, {}), threshold) for s in roster]
 
     @staticmethod
     def _out(
@@ -225,6 +240,7 @@ class StatsService:
             current_streak=st.current_streak,
             longest_streak=st.longest_streak,
             projection=st.projection,
+            threshold=st.threshold,
         )
 
     # ---- student: own weeks ------------------------------------------------------------------
@@ -269,7 +285,7 @@ class StatsService:
         rows = await self.records.for_lectures(list(started))
         by_student = self._by_student(rows)
         mine = by_student.get(student_id, {})
-        st = self._standing(student_id, list(started), mine)
+        st = self._standing(student_id, list(started), mine, self._threshold(brief))
         confirmed_enrolled: dict[uuid.UUID, int] = defaultdict(int)
         for r in rows:
             if r.status == AttendanceStatus.CONFIRMED and r.student_id in roster:
@@ -306,6 +322,7 @@ class StatsService:
             current_streak=st.current_streak,
             longest_streak=st.longest_streak,
             projection=st.projection,
+            threshold=st.threshold,
             lectures=timeline,
         )
 
@@ -382,7 +399,8 @@ class StatsService:
             )
 
         code = brief["course_code"]
-        standings = self._standings(roster, lectures, rows)
+        threshold = self._threshold(brief)
+        standings = self._standings(roster, lectures, rows, threshold)
         people = await self._people({st.student_id for st in standings})
         students = [
             self._out(st, people[st.student_id], offering_id, code)
@@ -396,6 +414,7 @@ class StatsService:
             held=len(lectures),
             enrolled=len(roster),
             rate=_pct(sum(st.attended for st in students), len(lectures) * len(roster)),
+            threshold=threshold,
             lectures=points,
             students=sorted(students, key=lambda st: (st.percentage, st.student.name)),
             checkin_minutes=self._checkins(rows, started),
@@ -416,6 +435,7 @@ class StatsService:
         for lec in lectures:
             by_offering[_id(lec["offering_id"])].append(lec)
         rosters = await self._rosters(list(by_offering))
+        briefs = await self.academic.lookup(list(by_offering)) if by_offering else {}
         started = {_id(lec["id"]): _ts(lec["started_at"]) for lec in lectures}
         lecture_offering = {_id(lec["id"]): _id(lec["offering_id"]) for lec in lectures}
         rows = await self.records.for_lectures(list(started))
@@ -426,7 +446,10 @@ class StatsService:
             roster = rosters[oid]
             code = lecs[0]["course_code"]
             st = self._standings(
-                roster, lecs, [r for r in rows if lecture_offering[r.lecture_session_id] == oid]
+                roster,
+                lecs,
+                [r for r in rows if lecture_offering[r.lecture_session_id] == oid],
+                self._threshold(briefs.get(oid)),
             )
             courses.append(
                 CourseRate(
@@ -444,7 +467,7 @@ class StatsService:
             (
                 f
                 for f in flagged
-                if f[2].held >= self.at_risk_min and f[2].percentage < self.threshold
+                if f[2].held >= self.at_risk_min and f[2].percentage < f[2].threshold
             ),
             key=lambda f: (f[2].percentage, f[1]),
         )[:LIST_LIMIT]

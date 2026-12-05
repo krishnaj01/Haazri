@@ -45,6 +45,7 @@ def brief(o: CourseOffering) -> OfferingBrief:
         is_active=o.is_active and o.course.is_active,
         professor_ids=[p.professor_id for p in o.professors],
         primary_professor_id=primary,
+        attendance_threshold=o.attendance_threshold,
     )
 
 
@@ -85,6 +86,7 @@ class OfferingService:
                         "course": o.course,
                         "semester": o.semester,
                         "is_active": o.is_active,
+                        "attendance_threshold": o.attendance_threshold,
                         "professors": profs,
                         "enrolled_count": counts.get(o.id, 0),
                         "created_at": o.created_at,
@@ -160,7 +162,11 @@ class OfferingService:
                 "This course is already offered in that semester", code="offering_exists"
             )
         await self._check_professors(body.professor_ids)
-        o = CourseOffering(course_id=body.course_id, semester_id=body.semester_id)
+        o = CourseOffering(
+            course_id=body.course_id,
+            semester_id=body.semester_id,
+            attendance_threshold=body.attendance_threshold,
+        )
         self._assign(o, body.professor_ids, body.primary_professor_id)
         self.offerings.add(o)
         await self.db.flush()
@@ -173,6 +179,7 @@ class OfferingService:
             course_id=str(body.course_id),
             semester_id=str(body.semester_id),
             professor_ids=[str(p) for p in body.professor_ids],
+            attendance_threshold=body.attendance_threshold,
         )
         try:
             await self.db.commit()
@@ -209,8 +216,16 @@ class OfferingService:
         o = await self.offerings.get_or_404(offering_id, for_update=True)
         if body.is_active is not None:
             o.is_active = body.is_active
+        if "attendance_threshold" in body.model_fields_set:
+            o.attendance_threshold = body.attendance_threshold
         audit(
-            self.db, actor, AuditEventType.OFFERING_UPDATED, "offering", o.id, is_active=o.is_active
+            self.db,
+            actor,
+            AuditEventType.OFFERING_UPDATED,
+            "offering",
+            o.id,
+            is_active=o.is_active,
+            attendance_threshold=o.attendance_threshold,
         )
         await self.db.commit()
         return o
