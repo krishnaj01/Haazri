@@ -23,6 +23,7 @@ Workspace can run it by editing one configuration file.
 - [Configuration reference](#configuration-reference)
 - [Development](#development)
 - [Project layout](#project-layout)
+- [Acknowledgements](#acknowledgements)
 - [License](#license)
 
 ## Features
@@ -272,6 +273,11 @@ frontend/
   src/config/             runtime config and institution helpers
 assets/screenshots/       images used in this README
 ```
+
+## Acknowledgements
+
+The frontend is built on [React DaisyUI Client Template](https://github.com/Slok9931/React_DaisyUI_Client_Template)
+by [Slok Tulsyan](https://github.com/Slok9931), which provided its base layout and UI component kit.
 
 ## License
 
