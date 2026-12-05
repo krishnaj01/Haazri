@@ -34,3 +34,6 @@ React_DaisyUI_Client_Template-main.zip
 
 # Local documentation (not committed)
 docs/
+
+# Local test data (removed from history; kept on disk only)
+samples/
