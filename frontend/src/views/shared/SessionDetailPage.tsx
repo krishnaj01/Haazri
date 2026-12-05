@@ -59,8 +59,8 @@ export default function SessionDetailPage() {
   const [confirm, setConfirm] = useState<SessionTransition | null>(null);
   const [busy, setBusy] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
-  // Ticks while live; Date.now() keeps it current right after a stop/reopen re-render.
-  const now = Math.max(useNow(5000, session?.status === 'ACTIVE'), Date.now());
+  // Ticks while live, and refreshes as soon as check-in is stopped or reopened (its deadline changes).
+  const now = useNow(5000, session?.status === 'ACTIVE', session?.check_in_closes_at);
   const navigate = useNavigate();
   const c = useChartColors();
   const { data: course } = useApiQuery(
