@@ -93,8 +93,11 @@ class AuthFlowService:
         return f"{origin or self.settings.frontend_url.rstrip('/')}{path}{query}"
 
     def _domain_allowed(self, ident: OIDCIdentity) -> bool:
-        # Both the Workspace (`hd`) and the address itself must belong to the institution.
+        # Both the Workspace (`hd`) and the address itself must belong to the institution
+        # (or, in dev/test only, the exact address is listed in `test_login_emails`).
         institution = self.settings.institution
+        if ident.email_verified and self.settings.is_test_login(ident.email):
+            return True
         return (
             ident.email_verified
             and (ident.hosted_domain or "").lower() in institution.email_domains

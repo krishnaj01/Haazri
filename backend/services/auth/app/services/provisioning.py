@@ -48,7 +48,7 @@ class ProvisioningService:
             def err(code: str, message: str, i: int = i, email: str = email) -> None:
                 errors.append(ProvisionError(index=i, email=email, code=code, message=message))
 
-            if not institution.email_allowed(email):
+            if not (institution.email_allowed(email) or self.settings.is_test_login(email)):
                 err("email_domain_not_allowed", f"Email must end with {domains}")
                 continue
             if email in seen:

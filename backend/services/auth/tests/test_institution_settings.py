@@ -15,3 +15,12 @@ def test_rp_name_defaults_to_the_short_name() -> None:
     inst = Institution(short_name="ABC College")
     assert Settings(institution=inst).rp_name == "Haazri · ABC College"
     assert Settings(institution=inst, webauthn_rp_name="Custom").rp_name == "Custom"
+
+
+def test_test_login_emails_are_normalised_and_refused_in_prod() -> None:
+    import pytest
+
+    s = Settings(test_login_emails=[" Tester@Gmail.com "])
+    assert s.is_test_login("tester@gmail.com") and not s.is_test_login("other@gmail.com")
+    with pytest.raises(ValueError, match="production"):
+        Settings(environment="prod", test_login_emails=["tester@gmail.com"])

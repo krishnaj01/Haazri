@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 
 from common.config import BaseServiceSettings, CommaList
 
@@ -28,6 +28,11 @@ class Settings(BaseServiceSettings):
 
     # WebAuthn relying party.
     webauthn_rp_id: str = "localhost"
+    # DEV/TESTING ONLY: these exact addresses may sign in (and be provisioned) even though they
+    # are outside `institution.email_domains` / not in a Google Workspace — e.g. a personal Gmail
+    # test student. Google must still report the email as verified. Refused in production.
+    test_login_emails: CommaList = Field(default_factory=list)
+
     # Empty = "Haazri · <institution short_name>" (see `rp_name`).
     webauthn_rp_name: str = ""
     webauthn_origins: CommaList = Field(default_factory=lambda: ["https://localhost:5173"])
@@ -38,6 +43,16 @@ class Settings(BaseServiceSettings):
 
     # Audit summary days are cut in the institute's time zone.
     report_timezone: str = "Asia/Kolkata"
+
+    @model_validator(mode="after")
+    def _no_test_logins_in_prod(self) -> "Settings":
+        self.test_login_emails = [e.strip().lower() for e in self.test_login_emails if e.strip()]
+        if self.is_prod and self.test_login_emails:
+            raise ValueError("test_login_emails must be empty in production")
+        return self
+
+    def is_test_login(self, email: str) -> bool:
+        return email.strip().lower() in self.test_login_emails
 
     @property
     def rp_name(self) -> str:

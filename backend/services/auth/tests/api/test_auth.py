@@ -75,6 +75,17 @@ class TestGoogleLogin:
         assert "error" not in query(resp)
         assert await db.scalar(select(User).where(User.email == email)) is not None
 
+    async def test_listed_test_login_skips_domain_rules(self, client, oidc, db, settings) -> None:
+        settings.test_login_emails = ["tester@gmail.com"]
+        resp = await login(client, oidc, identity("Tester@gmail.com", hd=None))
+        assert "error" not in query(resp)
+        denied = await login(client, oidc, identity("other@gmail.com", hd=None))
+        assert query(denied)["error"] == ["domain_not_allowed"]
+        unverified = await login(
+            client, oidc, identity("tester@gmail.com", hd=None, verified=False)
+        )
+        assert query(unverified)["error"] == ["domain_not_allowed"]
+
     async def test_invalid_state_rejected(self, client) -> None:
         resp = await client.get(
             "/api/v1/auth/google/callback", params={"code": "x", "state": "nope"}
