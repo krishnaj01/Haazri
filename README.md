@@ -23,6 +23,7 @@ Workspace can run it by editing one configuration file.
 - [Configuration reference](#configuration-reference)
 - [Development](#development)
 - [Project layout](#project-layout)
+- [License](#license)
 
 ## Features
 
@@ -271,3 +272,7 @@ frontend/
   src/config/             runtime config and institution helpers
 assets/screenshots/       images used in this README
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Krishna Jhanwar
