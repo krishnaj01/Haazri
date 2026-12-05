@@ -65,7 +65,8 @@ export default function ImportsPage() {
         title="Imports"
         description="Upload CSV files that match a template. The server checks every row: rows with errors are listed (and can be downloaded as CSV or PDF), every other new row is saved, and rows already in the system are skipped — so fixing a file and uploading it again is safe."
       />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      {/* items-start: each card keeps its own height (the list must not stretch to the details card). */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <Card bordered className="min-w-0 shadow-sm">
           <CardBody>
             <CardTitle>{getIconComponent('Layers', 18)} What to upload</CardTitle>
